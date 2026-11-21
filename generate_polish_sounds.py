@@ -12,6 +12,9 @@
   * lw2_kiss — «Стирка», финал: воздушный поцелуй пельмешка (тон вверх + мягкий чмок).
   * kc_munch1, kc_munch2 — жевание мишки. Были острыми шумовыми щелчками (центр спектра 7 кГц), которые
     4 раза подряд в одном ритме звучали как автоматная очередь. Теперь это округлое «ням» без верхов.
+  * fanfare_short, fx_fanfare, fx_legendary_fanfare, confetti_rain, firework, rainbow_salute — «успех» (вступление,
+    «Шарики», конфетти). Была голая синусоида-арпеджио, «писк»; теперь мягкая шкатулка из деревянных нот и колокольчика.
+  * fx_sh_yum (любимое угощение), pet_munch_1/2 (жевание) в «Пушистиках» — тёплое «ням» вместо странного тона.
   * все «говорящие» файлы (praise_*, peekaboo_*, yum_voice, voice_hint_*, voice_arrow_*, voice_name_*,
     voice_shape_*, phone_hi_*) — были роботом espeak-ng. Живой голос в этом окружении сделать нельзя,
     поэтому слова заменены короткими музыкальными знаками (кукушка вместо «Ку-ку!», колокольчики
@@ -352,6 +355,42 @@ def s_phone_hi(midi, rooster):
     return finish(reverb(buf, 0.14), 0.68, 50.0)
 
 
+# ───────────────────────── праздник и кормление ─────────────────────────
+# Раньше «успех» играл голую синусоиду-арпеджио (fx_fanfare, fx_legendary_fanfare, fanfare_short,
+# confetti_rain, firework, rainbow_salute): резкий «писк» на вступлении, в «Шариках» и других играх.
+# Теперь это мягкая шкатулка: деревянные ноты пентатоники До мажор и тихий колокольчик, без верхов.
+
+def s_cheer(notes, step, tail_midi, total, gain=0.8, tail_gain=0.28):
+    buf = np.zeros(int(total * SR))
+    for i, m in enumerate(notes):
+        place(buf, pluck(m, 0.45, 6.5, gain, 0.06), i * step, 1.0)
+    at = len(notes) * step
+    for k, m in enumerate(tail_midi):
+        place(buf, glass(mtof(m), 0.7, 5.0), at + k * 0.05, tail_gain)
+    return finish(reverb(buf, 0.16), 0.7, 60.0, 8.0)
+
+
+def s_fanfare_short():
+    return s_cheer((72, 76, 79), 0.09, (84,), 0.52)
+
+
+def s_fanfare():
+    return s_cheer((72, 76, 79, 84), 0.11, (88, 91), 0.95)
+
+
+def s_big_cheer():
+    return s_cheer((72, 74, 76, 79, 81, 84, 88), 0.095, (91, 96), 1.2, 0.72, 0.26)
+
+
+def s_yum_happy():
+    """Тёплое «ням-ням!» при любимом угощении: два мягких тона вверх и сердечко-колокольчик."""
+    buf = np.zeros(int(0.9 * SR))
+    place(buf, pluck(67, 0.35, 8.0, 0.85, 0.05), 0.0, 1.0)
+    place(buf, pluck(72, 0.45, 7.0, 0.9, 0.05), 0.14, 1.0)
+    place(buf, glass(mtof(84), 0.5, 6.0), 0.28, 0.22)
+    return finish(reverb(buf, 0.12), 0.68, 50.0, 6.0)
+
+
 # ───────────────────────── сборка ─────────────────────────
 
 def jobs():
@@ -361,6 +400,15 @@ def jobs():
         "fx_zone_transition": s_zone_transition,
         "kc_munch1": lambda: s_munch(1.0, 0.0),
         "kc_munch2": lambda: s_munch(1.13, 1.7),
+        "pet_munch_1": lambda: s_munch(0.92, 0.6),
+        "pet_munch_2": lambda: s_munch(1.06, 2.3),
+        "fx_sh_yum": s_yum_happy,
+        "fanfare_short": s_fanfare_short,
+        "fx_fanfare": s_fanfare,
+        "fx_legendary_fanfare": s_big_cheer,
+        "confetti_rain": s_big_cheer,
+        "firework": s_big_cheer,
+        "rainbow_salute": s_fanfare,
     }
     for i, hz in enumerate(RAIN_DROP_HZ):
         j[f"rain_drop{i + 1}"] = (lambda hz=hz: s_rain_drop(hz))

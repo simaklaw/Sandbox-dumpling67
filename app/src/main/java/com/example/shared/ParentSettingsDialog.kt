@@ -46,6 +46,7 @@ fun ParentSettingsDialog(
     // Parent preferences
     var vibrationEnabled by remember { mutableStateOf(prefs.getBoolean("pref_vibration", true)) }
     var selectedRestTimer by remember { mutableStateOf(prefs.getString("pref_rest_timer", "off") ?: "off") }
+    var calmMotion by remember { mutableStateOf(prefs.getBoolean(PREF_CALM_MOTION, false)) }
     var showOldSections by remember { mutableStateOf(prefs.getBoolean("pref_old_sections", false)) }
 
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -137,6 +138,41 @@ fun ParentSettingsDialog(
                     Switch(
                         checked = musicOn,
                         onCheckedChange = { onToggleMusic() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = ColorPurple,
+                            checkedTrackColor = ColorBgSoft
+                        )
+                    )
+                }
+
+                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+
+                // 🌿 Спокойные анимации: меньше конфетти и мягче подсказки (действует со следующего экрана)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "🌿 Спокойные анимации",
+                            style = PlayTypography.bodyLarge,
+                            fontSize = 15.sp,
+                            color = ColorInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Меньше конфетти и вспышек, мягкие подсказки",
+                            fontSize = 11.5.sp,
+                            color = ColorInk.copy(alpha = 0.6f)
+                        )
+                    }
+                    Switch(
+                        checked = calmMotion,
+                        onCheckedChange = {
+                            calmMotion = it
+                            prefs.edit().putBoolean(PREF_CALM_MOTION, it).apply()
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = ColorPurple,
                             checkedTrackColor = ColorBgSoft

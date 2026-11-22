@@ -34,12 +34,12 @@ enum class FolderType {
 data class FolderInfo(val title: String, val icon: String, val color: Color)
 
 val FOLDER_INFO: Map<FolderType, FolderInfo> = mapOf(
-    FolderType.ADVENTURE to FolderInfo("Приключения", "🗺️", ColorGreen),
-    FolderType.SHOOTING to FolderInfo("Меткость", "🎯", ColorOrange),
-    FolderType.CREATIVE to FolderInfo("Творчество", "🎨", ColorPink),
-    FolderType.HOME to FolderInfo("Дом и кухня", "🍳", ColorYellow),
-    FolderType.NATURE to FolderInfo("Зверята", "🐾", ColorBlue),
-    FolderType.CALM to FolderInfo("Антистресс", "🫧", ColorPurple)
+    FolderType.ADVENTURE to FolderInfo("Приключения", "🗺️", IslandGreen),
+    FolderType.SHOOTING to FolderInfo("Меткость", "🎯", IslandOrange),
+    FolderType.CREATIVE to FolderInfo("Творчество", "🎨", IslandPink),
+    FolderType.HOME to FolderInfo("Дом и кухня", "🍳", IslandYellow),
+    FolderType.NATURE to FolderInfo("Зверята", "🐾", IslandTeal),
+    FolderType.CALM to FolderInfo("Антистресс", "🫧", IslandPurple)
 )
 
 data class FolderItem(
@@ -65,7 +65,7 @@ data class FolderSection(
  */
 val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
     FolderType.ADVENTURE to listOf(
-        FolderSection("Приключения", "🗺️", ColorGreen, listOf(
+        FolderSection("Приключения", "🗺️", IslandGreen, listOf(
             FolderItem("Зелик: Приключение", "🔫", 28, ColorGreen, R.drawable.room_28),
             FolderItem("Комната Зелика", "👽", 27, ColorGreen, R.drawable.room_27),
             FolderItem("Монстрики и забег", "👾", 32, ColorOrange, R.drawable.room_32),
@@ -77,7 +77,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
         ))
     ),
     FolderType.SHOOTING to listOf(
-        FolderSection("Меткость", "🎯", ColorOrange, listOf(
+        FolderSection("Меткость", "🎯", IslandOrange, listOf(
             FolderItem("Тир", "🦆", 31, ColorOrange, R.drawable.room_31),
             FolderItem("Лук", "🏹", 4, ColorPink, R.drawable.room_4),
             FolderItem("Шарики", "🎈", 7, ColorBlue, R.drawable.room_7),
@@ -88,7 +88,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
         ))
     ),
     FolderType.CREATIVE to listOf(
-        FolderSection("Творчество", "🎨", ColorPink, listOf(
+        FolderSection("Творчество", "🎨", IslandPink, listOf(
             FolderItem("Рисование", "🎨", 9, ColorGreen, R.drawable.room_9),
             FolderItem("Кинетический песок", "🏖️", 22, ColorOrange, R.drawable.room_22),
             FolderItem("Песочница с формочками", "🏖️", 40, ColorYellow, R.drawable.room_40),
@@ -97,21 +97,21 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
         ))
     ),
     FolderType.HOME to listOf(
-        FolderSection("Кухня", "🍳", ColorPurple, listOf(
+        FolderSection("Кухня", "🍳", IslandPurple, listOf(
             FolderItem("Кормление", "🍎", 1, ColorPink, R.drawable.room_1),
             FolderItem("Кастрюля чудес", "🍲", 37, ColorOrange, R.drawable.room_37),
             FolderItem("Нарезка овощей", "🔪", 36, ColorGreen, R.drawable.room_36),
             FolderItem("Сыпучести", "🌾", 6, ColorYellow, R.drawable.room_6),
             FolderItem("Поваренок", "👨‍🍳", 51, ColorPink, R.drawable.room_51)
         )),
-        FolderSection("Хозяйство и магазин", "🧺", ColorBlue, listOf(
+        FolderSection("Хозяйство и магазин", "🧺", IslandBlue, listOf(
             FolderItem("Пузырьковая стиралка", "🫧", 38, ColorBlue, R.drawable.room_38),
             FolderItem("Автомойка для игрушек", "🚗", 41, ColorOrange, R.drawable.room_41),
             FolderItem("Магазин пельменей", "🛒", 42, ColorPink, R.drawable.room_42)
         ))
     ),
     FolderType.NATURE to listOf(
-        FolderSection("Зверята", "🐾", ColorBlue, listOf(
+        FolderSection("Зверята", "🐾", IslandTeal, listOf(
             FolderItem("Зверята", "🐮", 0, ColorPurple, R.drawable.room_0),
             FolderItem("Пушистики", "🐹", 47, ColorPink, R.drawable.room_47),
             FolderItem("Аквариум", "🐠", 30, ColorBlue, R.drawable.room_30),
@@ -120,7 +120,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
         ))
     ),
     FolderType.CALM to listOf(
-        FolderSection("Антистресс", "🫧", ColorPurple, listOf(
+        FolderSection("Антистресс", "🫧", IslandPurple, listOf(
             FolderItem("Смешинки", "😜", 21, ColorYellow, R.drawable.room_21),
             FolderItem("Детский телефончик", "📱", 23, ColorPink, R.drawable.room_23),
             FolderItem("Кнопочная радость", "🔴", 34, ColorPink, R.drawable.room_34),
@@ -288,9 +288,9 @@ private fun SectionHeader(sec: FolderSection) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .background(sec.color, RoundedCornerShape(20.dp))
-                .border(BorderStroke(2.5.dp, ColorInk), RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .background(sec.color, SwallowtailShape())
+                .border(BorderStroke(2.5.dp, ColorInk), SwallowtailShape())
+                .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 6.dp)
         ) {
             Text(sec.icon, fontSize = 22.sp)
             Spacer(Modifier.width(8.dp))

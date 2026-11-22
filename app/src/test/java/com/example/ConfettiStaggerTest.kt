@@ -37,3 +37,21 @@ class ConfettiStaggerTest {
         assertTrue(sizes[0] < sizes[1] && sizes[1] < sizes[2])
     }
 }
+
+class AttentionFrameTest {
+    @Test
+    fun restsAfterMotionAndCalmIsSmaller() {
+        for (k in com.example.shared.Attention.values()) {
+            val rest = com.example.shared.attentionFrame(k, 0.8f)
+            assertEquals(1f, rest.scale, 0f); assertEquals(0f, rest.rotation, 0f); assertEquals(0f, rest.translateY, 0f)
+            var loud = 0f; var calm = 0f
+            for (i in 0..44) {
+                val p = i / 100f
+                val a = com.example.shared.attentionFrame(k, p); val c = com.example.shared.attentionFrame(k, p, com.example.shared.CALM_FACTOR)
+                loud = maxOf(loud, kotlin.math.abs(a.scale - 1f) + kotlin.math.abs(a.rotation) + kotlin.math.abs(a.translateY))
+                calm = maxOf(calm, kotlin.math.abs(c.scale - 1f) + kotlin.math.abs(c.rotation) + kotlin.math.abs(c.translateY))
+            }
+            assertTrue("$k", loud > 0f && calm < loud)
+        }
+    }
+}

@@ -40,8 +40,11 @@ class ConfettiSystem(private val rnd: Random = Random.Default) {
 
     fun alive() = particles.isNotEmpty() || rockets.isNotEmpty()
 
+    /** Доля частиц, которые реально добавляются (1 — все; в спокойном режиме [CALM_FACTOR]). */
+    var density = 1f
+
     private fun add(p: Particle) {
-        if (particles.size < MAX_PARTICLES) particles.add(p)
+        if (particles.size < MAX_PARTICLES && (density >= 1f || rnd.nextFloat() < density)) particles.add(p)
     }
 
     private fun f() = rnd.nextFloat()
@@ -153,6 +156,7 @@ class ConfettiSystem(private val rnd: Random = Random.Default) {
 @Composable
 fun ConfettiOverlay(system: ConfettiSystem, modifier: Modifier = Modifier.fillMaxSize()) {
     var tick by mutableIntStateOf(0)
+    system.density = if (rememberCalmMotion()) CALM_FACTOR else 1f
     LaunchedEffect(system.revision) {
         var last = 0L
         while (system.alive()) {

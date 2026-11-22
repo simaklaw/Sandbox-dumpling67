@@ -75,7 +75,7 @@ fun CandyCard(
             .drawBehind {
                 // объёмная кромка (тёмное основание) + мягкая тень под ней
                 drawRoundRect(
-                    color = Color(0x33000000),
+                    color = IslandShadow.copy(alpha = 0.22f),
                     topLeft = Offset(0f, 5.dp.toPx()),
                     size = size,
                     cornerRadius = CornerRadius(32.dp.toPx())

@@ -54,6 +54,8 @@ import com.example.shared.ColorInk
 import com.example.shared.HintHand
 import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
+import com.example.shared.ConfettiOverlay
+import com.example.shared.ConfettiSystem
 import com.example.shared.Feedback
 import com.example.shared.FeedbackTier
 import com.example.shared.rememberHaptics
@@ -159,8 +161,7 @@ fun ShapeSorterScreen(
     var level by remember(age.id) { mutableIntStateOf(try { prefs.getInt(levelKey, 0).coerceIn(0, maxLevel) } catch (e: Exception) { 0 }) }
     var levelUpBanner by remember { mutableStateOf(false) }
     val neutral = !age.isToddler2 && level >= 4
-    val fx = remember { SorterFx() }
-    var fxTick by remember { mutableIntStateOf(0) }
+    val fx = remember { ConfettiSystem() }
 
     val kinds = remember(round, level, age.id) {
         SorterShapeKind.values().toList().shuffled().take(counts[level])
@@ -200,8 +201,7 @@ fun ShapeSorterScreen(
                     scope.launch {
                         // хлопушки с двух сторон
                         feedback.fire(FeedbackTier.BIG, "fx_popper") // один тик на всю хлопушку
-                        fx.popper(sizePx.width.toFloat(), sizePx.height.toFloat(), left = true)
-                        fx.popper(sizePx.width.toFloat(), sizePx.height.toFloat(), left = false)
+                        fx.cannons(sizePx.width.toFloat(), sizePx.height.toFloat())
                         delay(450)
                         // три залпа салюта
                         for (k in 0 until 3) {
@@ -419,21 +419,7 @@ fun ShapeSorterScreen(
             }
 
             // Частицы салюта и хлопушек
-            LaunchedEffect(celebrating) {
-                var last = 0L
-                while (celebrating || fx.alive()) {
-                    withFrameNanosEco { now ->
-                        val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
-                        last = now
-                        fx.step(dt)
-                        fxTick++
-                    }
-                }
-            }
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                @Suppress("UNUSED_VARIABLE") val t = fxTick
-                fx.draw(this)
-            }
+            ConfettiOverlay(fx)
 
             // Плашка уровня
             Row(
@@ -480,67 +466,6 @@ fun ShapeSorterScreen(
                         modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc }
                     )
                 }
-            }
-        }
-    }
-}
-
-/** Частицы: конфетти из хлопушек, ракеты и взрывы салюта. */
-private class SorterFx {
-    private class P(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Color, var life: Float, val size: Float, val strip: Boolean, val g: Float)
-    private class R(var x: Float, var y: Float, val topY: Float, val vy: Float)
-    private val ps = ArrayList<P>()
-    private val rockets = ArrayList<R>()
-    private val cols = listOf(Color(0xFFFF5252), Color(0xFFFFD740), Color(0xFF40C4FF), Color(0xFF69F0AE), Color(0xFFE040FB), Color(0xFFFF9100), Color.White)
-    fun alive() = ps.isNotEmpty() || rockets.isNotEmpty()
-
-    fun popper(w: Float, h: Float, left: Boolean) {
-        val ox = if (left) w * 0.04f else w * 0.96f
-        val oy = h * 0.96f
-        val dir = if (left) 1f else -1f
-        repeat(70) {
-            val a = (-60f + Math.random().toFloat() * 45f) * Math.PI.toFloat() / 180f
-            val sp = (500f + Math.random().toFloat() * 900f)
-            ps.add(P(ox, oy, dir * kotlin.math.cos(a) * sp * 0.8f, kotlin.math.sin(a) * sp * 1.25f,
-                cols.random(), 1.9f + Math.random().toFloat(), 8f + Math.random().toFloat() * 10f, Math.random() < 0.5, 700f))
-        }
-    }
-    fun rocket(x: Float, fromY: Float, topY: Float) { rockets.add(R(x, fromY, topY, -(fromY - topY) / 0.52f)) }
-    fun burst(x: Float, y: Float) {
-        val c1 = cols.random(); val c2 = cols.random()
-        repeat(80) {
-            val a = it / 80f * 6.2832f
-            val sp = 220f + Math.random().toFloat() * 360f
-            ps.add(P(x, y, kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp, if (it % 2 == 0) c1 else c2, 1.3f + Math.random().toFloat() * 0.5f, 7f, false, 260f))
-        }
-        repeat(25) {
-            val a = Math.random().toFloat() * 6.2832f
-            val sp = Math.random().toFloat() * 140f
-            ps.add(P(x, y, kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp, Color.White, 1f, 5f, false, 200f))
-        }
-    }
-    fun step(dt: Float) {
-        val ri = rockets.iterator()
-        while (ri.hasNext()) {
-            val r = ri.next(); r.y += r.vy * dt
-            ps.add(P(r.x, r.y, (Math.random().toFloat() - 0.5f) * 40f, 60f, Color(0xFFFFE082), 0.35f, 5f, false, 0f))
-            if (r.y <= r.topY) ri.remove()
-        }
-        val it = ps.iterator()
-        while (it.hasNext()) {
-            val p = it.next()
-            p.vy += p.g * dt; p.vx *= (1f - 0.9f * dt); p.x += p.vx * dt; p.y += p.vy * dt
-            p.life -= dt
-            if (p.life <= 0f) it.remove()
-        }
-    }
-    fun draw(d: androidx.compose.ui.graphics.drawscope.DrawScope) {
-        for (p in ps) {
-            val a = p.life.coerceIn(0f, 1f)
-            if (p.strip) {
-                d.drawLine(p.color.copy(alpha = a), Offset(p.x, p.y), Offset(p.x - p.vx * 0.03f, p.y - p.vy * 0.03f), p.size * 0.5f)
-            } else {
-                d.drawCircle(p.color.copy(alpha = a), p.size * (0.5f + 0.5f * a), Offset(p.x, p.y))
             }
         }
     }

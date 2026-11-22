@@ -56,6 +56,13 @@ internal const val INTRO_FINAL = 6.4f * INTRO_SPEED
 internal const val INTRO_TOTAL = 9.6f * INTRO_SPEED
 private const val INTRO_FADE = 0.5f
 
+// Гость с другой планеты: падает в логотип, приземляется и машет (спрайт-лист 6×6 по 320 px, 15 кадров/с)
+internal const val INTRO_ALIEN_START = INTRO_FINAL - 0.05f
+private const val ALIEN_LAND = 0.30f // с этой секунды спрайта ступни касаются «земли»
+private const val ALIEN_FRAMES = 36
+private const val ALIEN_FPS = 15f
+private const val ALIEN_CELL = 320
+
 private val CONFETTI = listOf(
     Color(0xFFFF4D5E), Color(0xFFFF9F1C), Color(0xFFFFD23F), Color(0xFF5BD75B), Color(0xFF3FA9F5), Color(0xFFFF5FA2)
 )
@@ -109,6 +116,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
     val cradle = ImageBitmap.imageResource(R.drawable.intro_cradle)
     val assembly = ImageBitmap.imageResource(R.drawable.intro_assembly)
     val final = ImageBitmap.imageResource(R.drawable.intro_final)
+    val alien = ImageBitmap.imageResource(R.drawable.intro_alien_sheet)
     val particles = remember { IntroParticles() }
     val layerPaint = remember { Paint() }
     val star = remember { starPath() }
@@ -140,6 +148,8 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                     once(5 + i, INTRO_ASSEMBLY + 0.14f * i) { soundManager.play(INTRO_NOTES[i], 0.5f) }
                 }
                 once(10, INTRO_FINAL) { soundManager.play("fanfare_short", 0.8f) }
+                once(11, INTRO_ALIEN_START) { soundManager.play("whoosh_soft", 0.5f) }
+                once(12, INTRO_ALIEN_START + ALIEN_LAND) { soundManager.play("pop", 0.7f) }
                 if (t >= INTRO_TOTAL && !finished) {
                     finished = true
                     onFinished()
@@ -157,7 +167,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
             }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawIntro(t, cradle, assembly, final, particles, layerPaint, star)
+            drawIntro(t, cradle, assembly, final, alien, particles, layerPaint, star)
         }
     }
 }
@@ -231,8 +241,10 @@ private fun DrawScope.drawFeathered(
     }
 }
 
+private fun bobFinal(t: Float, u: Float): Float = sin(t * 1.6f) * 4f * u
+
 private fun DrawScope.drawIntro(
-    t: Float, cradle: ImageBitmap, assembly: ImageBitmap, final: ImageBitmap,
+    t: Float, cradle: ImageBitmap, assembly: ImageBitmap, final: ImageBitmap, alien: ImageBitmap,
     p: IntroParticles, paint: Paint, star: Path
 ) {
     val w = size.width
@@ -317,6 +329,34 @@ private fun DrawScope.drawIntro(
             glow(c, (10f + 14f * tw) * u, GOLD_LIGHT, 0.6f * tw * finA)
             drawStar(star, c, (3f + 5f * tw) * u, t * 2f + i, GOLD_LIGHT, 0.9f * tw * finA)
         }
+    }
+
+    // гость: падает справа-снизу от логотипа, приземляется с «приседанием» и машет рукой
+    val at = t - INTRO_ALIEN_START
+    if (at >= 0f) {
+        val frame = min((at * ALIEN_FPS).toInt(), ALIEN_FRAMES - 1)
+        val cell = IntSize(ALIEN_CELL, ALIEN_CELL)
+        val dw = imgW * 0.30f
+        val feet = Offset(center.x + imgW * 0.33f, center.y + imgW * 0.455f + bobFinal(t, u))
+        val fall = if (at < ALIEN_LAND) { val q = 1f - at / ALIEN_LAND; q * q * imgW * 0.75f } else 0f
+        val land = clamp01((at - ALIEN_LAND + 0.25f) / 0.25f)
+        // тень на облаке: растёт по мере приближения
+        drawOval(
+            Color(0xFF5B7FA8).copy(alpha = 0.22f * land),
+            topLeft = Offset(feet.x - dw * 0.30f * land, feet.y - dw * 0.04f),
+            size = Size(dw * 0.60f * land, dw * 0.09f)
+        )
+        val a = clamp01(at / 0.08f)
+        val top = feet.y - fall - dw * (272f / ALIEN_CELL)
+        drawImage(
+            image = alien,
+            srcOffset = IntOffset((frame % 6) * ALIEN_CELL, (frame / 6) * ALIEN_CELL),
+            srcSize = cell,
+            dstOffset = IntOffset((feet.x - dw / 2f).roundToInt(), top.roundToInt()),
+            dstSize = IntSize(dw.roundToInt(), dw.roundToInt()),
+            alpha = a,
+            filterQuality = FilterQuality.High
+        )
     }
 
     // взрыв: конфетти и звёзды разлетаются из центра и падают

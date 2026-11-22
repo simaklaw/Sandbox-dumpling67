@@ -55,6 +55,7 @@ private fun clawMime(path: String): String = when {
     path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
     path.endsWith(".png") -> "image/png"
     path.endsWith(".json") -> "application/json"
+    path.endsWith(".webp") -> "image/webp"
     else -> "application/octet-stream"
 }
 

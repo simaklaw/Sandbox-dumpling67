@@ -4,6 +4,7 @@
  * физика призов — собственная (сферы + капсулы когтя), управление — джойстик и кнопка.
  */
 import * as THREE from './three.module.min.js';
+import { loadAlien, rigAlien, poseAlien } from './alien3d.js';
 import { SPECIES, SPECIES_BY_ID, RARITY, makePlushMesh, randomSpecies } from './plush.js';
 import { Showcase } from './showcase.js';
 
@@ -111,19 +112,50 @@ scene.add(machine);
 }
 
 // ───────────────────────── зелёный инопланетянин на крыше ─────────────────────────
-// Картинка с прозрачностью (alien.png) лежит на крыше автомата, откинувшись назад, как игрушка.
-{
-  const tex = new THREE.TextureLoader().load('./alien.png');
-  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, toneMapped: false });
-  const h = 3.8, w = h * 311 / 512;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2, 0); // точка опоры у ног
-  const toy = new THREE.Mesh(geo, mat);
-  toy.position.set(3.7, 10.55, 1.2);
-  toy.rotation.set(-0.55, 0, -0.28); // полулёжа, откинувшись назад и набок
-  toy.renderOrder = 4;
-  scene.add(toy);
+// Живая 3D-игрушка (alien3d.js): полулёжа на крыше, дышит, качает антеннами, изредка машет,
+// следит головой за когтем и радуется выигрышу. Не загрузилась модель — крыша просто пустая.
+const alienToy = { a: null, g: null, cheer: 0, wave: 0, nextWave: 5, t: 0 };
+loadAlien('./').then((a) => {
+  rigAlien(a);
+  const g = new THREE.Group();
+  const k = 2.0;                       // модель высотой 1.9 → ~3.8 единицы
+  a.mesh.scale.setScalar(k);
+  a.mesh.position.y = 0.95 * k;        // ступни в точке опоры
+  g.add(a.mesh);
+  g.position.set(3.2, 10.55, 1.2);
+  g.rotation.set(-0.55, 0, -0.28);     // полулёжа, откинувшись назад и набок
+  scene.add(g);
+  alienToy.a = a; alienToy.g = g;
+  poseAlien(a, {});
+}).catch(() => {});
+function updateAlienToy(dt) {
+  const T = alienToy;
+  if (!T.a) return;
+  T.t += dt;
+  T.nextWave -= dt;
+  if (T.nextWave <= 0 && T.wave <= 0 && T.cheer <= 0) { T.wave = 1.6; T.nextWave = 8 + Math.random() * 6; }
+  T.wave = Math.max(0, T.wave - dt);
+  T.cheer = Math.max(0, T.cheer - dt);
+  const t = T.t;
+  let armR = 0.15 + 0.05 * Math.sin(t * 1.3), armL = 0.15 + 0.05 * Math.sin(t * 1.1 + 1);
+  let sy = 1 + 0.012 * Math.sin(t * 2.0);
+  if (T.wave > 0) {
+    const e = Math.min(1, (1.6 - T.wave) * 5, T.wave * 5);
+    armR = 0.15 + e * (0.9 + 0.22 * Math.sin(t * 14));
+  }
+  if (T.cheer > 0) {
+    const e = Math.min(1, (2.4 - T.cheer) * 6, T.cheer * 4);
+    const bob = Math.abs(Math.sin(t * 9));
+    armR = armL = 0.15 + e * (1.0 + 0.15 * Math.sin(t * 18));
+    sy = 1 + e * 0.07 * bob;
+    T.g.position.y = 10.55 + e * 0.25 * bob;
+  } else T.g.position.y = 10.55;
+  const toward = Math.max(-1, Math.min(1, (claw.x - 3.2) / 8));
+  poseAlien(T.a, {
+    arm: [armR, armL], sy,
+    tilt: 0.06 * Math.sin(t * 0.8) - 0.1 * toward * 0, yaw: -0.5 * toward + 0.08 * Math.sin(t * 0.6),
+    antR: 0.05 * Math.sin(t * 2.3), antL: 0.05 * Math.sin(t * 2.0 + 1.2),
+  });
 }
 
 // ───────────────────────── коготь ─────────────────────────
@@ -611,6 +643,7 @@ function winPrize(p) {
   album[p.sp.id] = (album[p.sp.id] || 0) + 1;
   store.set('claw_album', album);
   bridge('prize', total);
+  alienToy.cheer = 2.4;
   winQueue.push({ sp: p.sp, value: p.value, bonus, combo, isNew, total });
   updateHud();
 }
@@ -680,6 +713,7 @@ function loop(now) {
   collectPrizes();
   syncPrizeMeshes(dt);
   if (frame % 6 === 0) updateGripMeter();
+  if (frame % 2 === 0) updateAlienToy(dt * 2);
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   frame++;
   renderer.render(scene, camera);

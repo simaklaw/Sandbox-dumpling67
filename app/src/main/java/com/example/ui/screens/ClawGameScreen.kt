@@ -26,6 +26,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
+import com.example.shared.Feedback
+import com.example.shared.FeedbackTier
 import com.example.shared.rememberHaptics
 import java.io.ByteArrayInputStream
 
@@ -73,6 +75,7 @@ fun ClawGameScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
+    val feedback = remember(soundManager, haptics) { Feedback(soundManager, haptics) }
     val main = remember { Handler(Looper.getMainLooper()) }
 
     LaunchedEffect(soundManager) {
@@ -94,21 +97,24 @@ fun ClawGameScreen(
                 ClawBridge { name, value ->
                     when (name) {
                         "start" -> { soundManager.play("whoosh") }
-                        "drop" -> { soundManager.play("boing"); haptics.vibrateShort() }
-                        "grab" -> { soundManager.play("pop"); haptics.vibratePop() }
-                        "prize" -> { soundManager.play("bell_ding"); haptics.vibrateShort() }
+                        "drop" -> feedback.fire(FeedbackTier.SMALL, "boing")
+                        "grab" -> feedback.fire(FeedbackTier.MEDIUM, "pop")
+                        "prize" -> { soundManager.play("bell_ding") } // вибро даёт следующее за ним «win»
                         "miss" -> { soundManager.playFxRaw("fx_squeak", 0.6f, 1.2f) }
-                        "slip" -> { soundManager.playFxRaw("fx_squeak", 0.7f, 0.8f); haptics.vibrateShort() }
+                        "slip" -> { soundManager.playFxRaw("fx_squeak", 0.7f, 0.8f); feedback.fire(FeedbackTier.SMALL) }
                         "win" -> {
                             // value = «звук|редкость»; поздравление: фанфара по редкости, затем голос зверька
                             val parts = value.split("|")
                             val snd = parts.getOrNull(0).orEmpty()
                             val rarity = parts.getOrNull(1)?.toIntOrNull() ?: 1
-                            soundManager.playFxRaw(if (rarity >= 4) "fx_legendary_fanfare" else if (rarity >= 3) "btn_tada" else "fx_magic_sparkle", 0.9f)
+                            feedback.fire(
+                                if (rarity >= 4) FeedbackTier.BIG else if (rarity >= 3) FeedbackTier.MEDIUM else FeedbackTier.SMALL,
+                                if (rarity >= 4) "fx_legendary_fanfare" else if (rarity >= 3) "btn_tada" else "fx_magic_sparkle",
+                                raw = true
+                            )
                             if (snd in CLAW_ANIMAL_SOUNDS) {
                                 main.postDelayed({ soundManager.playFxRaw(snd, 1.0f) }, 600)
                             }
-                            haptics.vibratePop()
                         }
                         "over" -> { soundManager.play("fanfare_short") }
                     }

@@ -225,6 +225,14 @@ private class AbacusState(val rods: Int, val beads: Int) {
     var w = 1f
     var h = 1f
     val particles = BbParticles(48)
+    // скорость пальца (доля хода в секунду) и инерция после отпускания
+    var vel = 0f
+    var lastMoveMs = 0L
+    var glideRod = -1
+    var glideBead = -1
+    var glideV = 0f
+    var glidePush = false
+    val scratch = FloatArray(beads)
 
     init {
         // косточки (диаметр D) вплотную: шаг между центрами = D / длина хода
@@ -262,7 +270,27 @@ internal fun BbAbacus(ctx: BbCtx, modifier: Modifier = Modifier) {
         ctx.buzz()
     }
 
-    val tick = rememberBbTick { dt -> st.particles.update(dt, 480f * dens) }
+    val tick = rememberBbTick { dt ->
+        var redraw = st.particles.update(dt, 480f * dens)
+        if (st.glideBead >= 0) {
+            val r = st.glideRod
+            val i = st.glideBead
+            System.arraycopy(st.pos[r], 0, st.scratch, 0, st.beads)
+            val nv = bbAbacusGlide(st.pos[r], i, st.glideV, dt, st.gap)
+            var pushed = false
+            for (j in 0 until st.beads) if (j != i && st.pos[r][j] != st.scratch[j]) pushed = true
+            if (pushed && !st.glidePush) knock(r, i) // косточка толкнула соседей — «клак»
+            st.glidePush = pushed
+            if (nv == 0f) {
+                knock(r, i) // косточка доехала до упора или остановилась
+                st.glideBead = -1
+                checkDone()
+            }
+            st.glideV = nv
+            redraw = true
+        }
+        redraw
+    }
 
     Canvas(
         modifier = modifier
@@ -271,6 +299,9 @@ internal fun BbAbacus(ctx: BbCtx, modifier: Modifier = Modifier) {
             .bbGesture(
                 onDown = { p ->
                     ctx.touch()
+                    st.glideBead = -1 // пойманную на лету косточку можно схватить снова
+                    st.vel = 0f
+                    st.lastMoveMs = SystemClock.uptimeMillis()
                     st.grabRod = -1
                     st.grabBead = -1
                     st.lastPushed = 0
@@ -292,7 +323,12 @@ internal fun BbAbacus(ctx: BbCtx, modifier: Modifier = Modifier) {
                     val i = st.grabBead
                     if (r >= 0) {
                         val target = (p.y + st.grabDy - trackY0()) / trackLen()
+                        val before = st.pos[r][i]
                         val pushed = bbAbacusDrag(st.pos[r], i, target, st.gap)
+                        val nowMs = SystemClock.uptimeMillis()
+                        val dtS = max(1L, nowMs - st.lastMoveMs) / 1000f
+                        st.lastMoveMs = nowMs
+                        st.vel = st.vel * 0.55f + ((st.pos[r][i] - before) / dtS) * 0.45f
                         val lo = i * st.gap
                         val hi = 1f - (st.beads - 1 - i) * st.gap
                         val end = st.pos[r][i] <= lo + 0.001f || st.pos[r][i] >= hi - 0.001f
@@ -313,8 +349,17 @@ internal fun BbAbacus(ctx: BbCtx, modifier: Modifier = Modifier) {
                         checkDone()
                         tick.bump()
                     }
+                    // щелчок пальцем: отпустили на скорости — косточка катится дальше сама
+                    if (!wasTap && r >= 0 && SystemClock.uptimeMillis() - st.lastMoveMs < 90L && abs(st.vel) > 0.9f) {
+                        st.glideRod = r
+                        st.glideBead = i
+                        st.glideV = st.vel.coerceIn(-5f, 5f)
+                        st.glidePush = false
+                        ctx.audio.play(BbSound.WHOOSH, 1.4f, 0.5f)
+                    }
                     st.grabRod = -1
                     st.grabBead = -1
+                    tick.bump()
                 }
             )
     ) {
@@ -355,6 +400,8 @@ private val XYLO_COLORS = listOf(
 
 private class XyloState {
     val flash = FloatArray(8)
+    var sweepCount = 0
+    var sweepMs = 0L
     var played = 0
     var w = 1f
     var h = 1f
@@ -386,9 +433,9 @@ internal fun BbXylophone(ctx: BbCtx, modifier: Modifier = Modifier) {
         redraw
     }
 
-    fun hit(row: Int) {
+    fun hit(row: Int, speed: Float = 0f) {
         val note = noteOf(row)
-        ctx.audio.xylo(note)
+        ctx.audio.xylo(note, bbStrikeVolume(speed, dens))
         ctx.buzz()
         st.flash[row] = 1f
         st.played = st.played or (1 shl note)
@@ -397,6 +444,16 @@ internal fun BbXylophone(ctx: BbCtx, modifier: Modifier = Modifier) {
         val y = st.h * 0.04f + rowH * (row + 0.5f)
         st.particles.burst(st.w * 0.5f + (Random.nextFloat() - 0.5f) * width * 0.8f, y, ctx.n(5), 180f * dens, 0.6f, 6f * dens, listOf(XYLO_COLORS[(spread(row) * 7f + 0.5f).toInt()], Color.White), BB_STAR)
         if (bbXyloDone(st.played)) ctx.reward(BbElement.XYLOPHONE)
+        // быстрый проход пальцем по 4+ пластинкам подряд — «радуга»: все пластинки вспыхивают волной
+        val now = SystemClock.uptimeMillis()
+        st.sweepCount = if (now - st.sweepMs < 260L) st.sweepCount + 1 else 1
+        st.sweepMs = now
+        if (st.sweepCount == 4) {
+            for (b in 0 until bars) st.flash[b] = 1f
+            ctx.audio.play(BbSound.LAMP, 1.5f, 0.7f)
+            ctx.thump()
+            st.particles.burst(st.w * 0.5f, st.h * 0.5f, ctx.n(10), 260f * dens, 0.8f, 7f * dens, XYLO_COLORS, BB_STAR)
+        }
     }
 
     Canvas(
@@ -406,10 +463,14 @@ internal fun BbXylophone(ctx: BbCtx, modifier: Modifier = Modifier) {
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val last = HashMap<Long, Int>()
+                    val lastY = HashMap<Long, Float>()
+                    val lastT = HashMap<Long, Long>()
                     val first = awaitFirstDown(requireUnconsumed = false)
                     ctx.touch()
                     val row0 = rowAt(first.position.y)
                     last[first.id.value] = row0
+                    lastY[first.id.value] = first.position.y
+                    lastT[first.id.value] = SystemClock.uptimeMillis()
                     if (row0 >= 0) hit(row0)
                     tick.bump()
                     do {
@@ -420,7 +481,12 @@ internal fun BbXylophone(ctx: BbCtx, modifier: Modifier = Modifier) {
                                 val row = rowAt(ch.position.y)
                                 if (last[id] != row) {
                                     last[id] = row
-                                    if (row >= 0) hit(row)
+                                    val nowT = SystemClock.uptimeMillis()
+                                    val dtS = max(1L, nowT - (lastT[id] ?: nowT)) / 1000f
+                                    val speed = abs(ch.position.y - (lastY[id] ?: ch.position.y)) / dtS
+                                    lastY[id] = ch.position.y
+                                    lastT[id] = nowT
+                                    if (row >= 0) hit(row, speed)
                                 }
                                 ch.consume()
                             } else {
@@ -541,6 +607,10 @@ internal fun BbWheel(ctx: BbCtx, modifier: Modifier = Modifier) {
             .bbGesture(
                 onDown = { p ->
                     ctx.touch()
+                    if (abs(st.omega) > 220f) { // поймали раскрученное колесо: «стоп!» отзывается в пальцах
+                        ctx.audio.play(BbSound.THUNK, 1.3f, 0.6f)
+                        ctx.buzz()
+                    }
                     st.dragging = true
                     st.omega = 0f
                     st.vel = 0f

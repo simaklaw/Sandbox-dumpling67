@@ -9,6 +9,8 @@ import com.example.screens.Busyboard.BbPanel
 import com.example.screens.Busyboard.BbPanelEvent
 import com.example.screens.Busyboard.BbSpring
 import com.example.screens.Busyboard.bbAbacusDrag
+import com.example.screens.Busyboard.bbAbacusGlide
+import com.example.screens.Busyboard.bbStrikeVolume
 import com.example.screens.Busyboard.bbAbacusRowRight
 import com.example.screens.Busyboard.bbAward
 import com.example.screens.Busyboard.bbComplete
@@ -284,5 +286,42 @@ class BusyboardRulesTest {
         assertTrue("хаос не должен длиться дольше автовыбивания", t < 3.5f)
         assertFalse(p.power)
         assertTrue(p.tick(1f).isEmpty())
+    }
+
+    @Test
+    fun abacusGlideRollsToWallAndStops() {
+        val gap = 1f / (4 + 1.6f)
+        val pos = FloatArray(4) { it * gap }
+        var v = 3f
+        var steps = 0
+        while (v != 0f && steps < 600) {
+            v = bbAbacusGlide(pos, 3, v, 0.016f, gap)
+            steps++
+        }
+        assertEquals("косточка должна остановиться", 0f, v, 0f)
+        assertTrue("и доехать до правого упора", pos[3] >= 1f - 0.002f)
+        assertTrue("за разумное время", steps < 300)
+    }
+
+    @Test
+    fun abacusGlideFadesInTheMiddleAndPushesNeighbours() {
+        val gap = 1f / (4 + 1.6f)
+        val pos = FloatArray(4) { it * gap }
+        var v = 0.5f
+        var steps = 0
+        while (v != 0f && steps < 600) {
+            v = bbAbacusGlide(pos, 0, v, 0.016f, gap)
+            steps++
+        }
+        assertEquals(0f, v, 0f)
+        assertTrue("косточка 0 сдвинулась", pos[0] > 0.01f)
+        for (j in 1 until 4) assertTrue("соседи не налезают", pos[j] - pos[j - 1] >= gap - 1e-4f)
+    }
+
+    @Test
+    fun strikeVolumeGrowsWithSpeedAndStaysInRange() {
+        assertEquals(0.7f, bbStrikeVolume(0f, 2f), 0.001f)
+        assertEquals(1.0f, bbStrikeVolume(99999f, 2f), 0.001f)
+        assertTrue(bbStrikeVolume(1000f, 2f) > bbStrikeVolume(200f, 2f))
     }
 }

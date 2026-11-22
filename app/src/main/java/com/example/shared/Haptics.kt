@@ -25,7 +25,18 @@ class Haptics(private val context: Context? = null) {
         }
     }
 
+    /** Общий для всех экранов предохранитель: события чаще [HAPTIC_GAP_MS] не дребезжат (один тик на причину). */
+    private fun gate(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        synchronized(Haptics) {
+            if (now - lastTickMs < HAPTIC_GAP_MS) return false
+            lastTickMs = now
+            return true
+        }
+    }
+
     fun vibrateShort() {
+        if (!gate()) return
         try {
             vibrator?.let { v ->
                 if (v.hasVibrator()) {
@@ -41,6 +52,7 @@ class Haptics(private val context: Context? = null) {
     }
 
     fun vibratePop() {
+        if (!gate()) return
         try {
             vibrator?.let { v ->
                 if (v.hasVibrator()) {
@@ -60,6 +72,7 @@ class Haptics(private val context: Context? = null) {
     }
 
     fun vibrateSquish() {
+        if (!gate()) return
         try {
             vibrator?.let { v ->
                 if (v.hasVibrator()) {
@@ -79,6 +92,7 @@ class Haptics(private val context: Context? = null) {
     }
 
     fun vibrateWater() {
+        if (!gate()) return
         try {
             vibrator?.let { v ->
                 if (v.hasVibrator()) {
@@ -159,6 +173,8 @@ class Haptics(private val context: Context? = null) {
     }
 
     fun click() = vibrateShort()
+
+    private companion object { private var lastTickMs = 0L }
 
     fun vibrate(durationMs: Long) {
         try {

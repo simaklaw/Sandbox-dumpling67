@@ -199,6 +199,25 @@ internal fun bbAbacusDrag(pos: FloatArray, i: Int, target: Float, gap: Float): I
     return pushed
 }
 
+/**
+ * Инерция косточки после щелчка пальцем: скорость [v] (доля хода в секунду) гаснет трением, косточка едет
+ * до упора (расталкивая соседей) или пока не остановится. Возвращает новую скорость; 0f — движение закончено.
+ */
+internal fun bbAbacusGlide(pos: FloatArray, i: Int, v: Float, dt: Float, gap: Float): Float {
+    if (v == 0f) return 0f
+    val before = pos[i]
+    bbAbacusDrag(pos, i, before + v * dt, gap)
+    val lo = i * gap
+    val hi = 1f - (pos.size - 1 - i) * gap
+    val atWall = pos[i] <= lo + 0.001f || pos[i] >= hi - 0.001f
+    val next = v * kotlin.math.exp(-3.4f * dt)
+    return if (atWall || kotlin.math.abs(next) < 0.06f) 0f else next
+}
+
+/** Сила удара по пластинке ксилофона от скорости пальца (px/с): тихий касание 0,7, быстрый удар 1,0. */
+internal fun bbStrikeVolume(speedPxPerSec: Float, dens: Float): Float =
+    (0.7f + 0.3f * (speedPxPerSec / (1400f * dens)).coerceIn(0f, 1f))
+
 /** Ряд собран справа: все косточки прижаты к правому краю. */
 internal fun bbAbacusRowRight(pos: FloatArray, gap: Float, eps: Float = 0.02f): Boolean {
     val n = pos.size

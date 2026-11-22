@@ -54,6 +54,8 @@ import com.example.shared.ColorInk
 import com.example.shared.HintHand
 import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
+import com.example.shared.Feedback
+import com.example.shared.FeedbackTier
 import com.example.shared.rememberHaptics
 import com.example.shared.scene.SceneBackground
 import com.example.shared.scene.SceneTheme
@@ -139,6 +141,7 @@ fun ShapeSorterScreen(
     val age = LocalAgeProfile.current
     val haptics = rememberHaptics()
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
+    val feedback = remember(soundManager, haptics) { Feedback(soundManager, haptics) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { soundManager.preloadRaw(listOf("fx_popper", "fx_rocket", "fx_boom")) }
 
@@ -194,13 +197,11 @@ fun ShapeSorterScreen(
             fun checkComplete() {
                 if (!celebrating && pieces.all { it.isSnapped }) {
                     celebrating = true
-                    haptics.vibratePop()
                     scope.launch {
                         // хлопушки с двух сторон
-                        soundManager.play("fx_popper", volume = 1f)
+                        feedback.fire(FeedbackTier.BIG, "fx_popper") // один тик на всю хлопушку
                         fx.popper(sizePx.width.toFloat(), sizePx.height.toFloat(), left = true)
                         fx.popper(sizePx.width.toFloat(), sizePx.height.toFloat(), left = false)
-                        haptics.vibratePop()
                         delay(450)
                         // три залпа салюта
                         for (k in 0 until 3) {
@@ -209,9 +210,8 @@ fun ShapeSorterScreen(
                             val by = sizePx.height * (0.22f + Math.random().toFloat() * 0.16f)
                             fx.rocket(bx, sizePx.height.toFloat(), by)
                             delay(520)
-                            soundManager.play("fx_boom", volume = 0.9f)
+                            feedback.fire(FeedbackTier.MEDIUM, "fx_boom")
                             fx.burst(bx, by)
-                            haptics.vibratePop()
                             delay(380)
                         }
                         delay(900)
@@ -238,9 +238,8 @@ fun ShapeSorterScreen(
                     val wi = windows.indexOfFirst { it.id == window.id }
                     if (i >= 0) pieces[i] = pieces[i].copy(isSnapped = true, isAnimatingToWindow = false)
                     if (wi >= 0) windows[wi] = windows[wi].copy(isFilled = true)
-                    soundManager.play("snap_in")
+                    feedback.fire(FeedbackTier.MEDIUM, "snap_in")
                     soundManager.play(window.kind.voiceSoundKey) // голос: «Круг!»
-                    haptics.vibratePop()
                     checkComplete()
                 }
             }

@@ -90,3 +90,5 @@ sand_press_*, sand_scrape_*, sand_wave (кинетический песок) —
 ## Чистка звука (2026-11): мягкие замены и мелодия меню
 Скрипт `generate_soft_replacements.py` (синтез numpy + ffmpeg, оригинал, лицензии не нужны) заменяет резкие звуки Смешинок (`sm_*`), Зелика (`zb_*`), наград (`cw2_reward`, `lw2_reward`, `lw2_success`, `btn_tada`), `star_collect`, `pet_mouse_*`, `btn_cymbal` мелодичными (маллет, глиссандо) и приводит остальные клиппующие и слишком громкие файлы к стандарту: моно 44,1 кГц, пик не выше 0,72, RMS около -18 дБ. Имена файлов не менялись. Оригиналы остаются в `app/src/main/raw_backup/` (в git не попадают): повторный запуск читает исходник оттуда. `--verify` проверяет итог и запускается в CI.
 Фоновая мелодия меню `menu_music.ogg` генерируется `generate_menu_music.py` (оригинал, CC0).
+
+Фоны уровней «Комнаты Зелика» (zr_bg_*.webp) — Tom Wood, «Pixel Landscape Library»; собирает tools/landscapes/export.py из unitypackage.

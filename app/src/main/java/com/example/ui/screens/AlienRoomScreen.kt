@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -84,7 +85,9 @@ private class AlienFrames(
     val walk: List<ImageBitmap>,
     val run: List<ImageBitmap>,
     val jump: List<ImageBitmap>,
-    val hurt: List<ImageBitmap>
+    val hurt: List<ImageBitmap>,
+    /** Фоны уровней (zr_bg_<индекс уровня>), пейзажи Tom Wood «Pixel Landscape Library». */
+    val bg: List<ImageBitmap>
 )
 
 @Composable
@@ -122,7 +125,13 @@ private fun rememberAlienFrames(): AlienFrames {
         ImageBitmap.imageResource(R.drawable.alien_hurt_3),
         ImageBitmap.imageResource(R.drawable.alien_hurt_4)
     )
-    return remember { AlienFrames(idle, walk, run, jump, hurt) }
+    val bg = listOf(
+        ImageBitmap.imageResource(R.drawable.zr_bg_0), ImageBitmap.imageResource(R.drawable.zr_bg_1),
+        ImageBitmap.imageResource(R.drawable.zr_bg_2), ImageBitmap.imageResource(R.drawable.zr_bg_3),
+        ImageBitmap.imageResource(R.drawable.zr_bg_4), ImageBitmap.imageResource(R.drawable.zr_bg_5),
+        ImageBitmap.imageResource(R.drawable.zr_bg_6), ImageBitmap.imageResource(R.drawable.zr_bg_7)
+    )
+    return remember { AlienFrames(idle, walk, run, jump, hurt, bg) }
 }
 
 private val CRYSTAL_COLORS = listOf(
@@ -910,36 +919,57 @@ private fun DrawScope.zrDrawLevel(w: ZrWorld, dp: Float, frames: AlienFrames, fi
     withTransform({ scale(dp, dp, Offset.Zero) }) {
         // небо
         drawRect(Brush.verticalGradient(listOf(th.skyTop, th.skyBottom), startY = 0f, endY = gy), Offset.Zero, Size(vw, vh))
-        if (th.stars) {
-            val r = Random(5)
-            repeat(50) {
-                val sx = r.nextFloat() * vw
-                val sy = r.nextFloat() * gy * 0.7f
-                val ph = r.nextFloat() * 6.28f
-                drawCircle(Color.White.copy(alpha = 0.4f + 0.4f * sin(t * 1.6f + ph)), 1.2f + (ph % 1.5f), Offset(sx, sy))
+        val bgImg = frames.bg.getOrNull(w.lv.index)
+        if (bgImg != null) {
+            // пейзаж: квадрат во весь экран по большей стороне, при беге медленно «уезжает» (параллакс)
+            val side = max(vw, vh)
+            val prog = (cam / max(1f, w.lv.len - vw)).coerceIn(0f, 1f)
+            drawImage(
+                bgImg, dstOffset = IntOffset((-(side - vw) * prog).toInt(), (-(side - vh) * 0.35f).toInt()),
+                dstSize = IntSize(side.toInt() + 1, side.toInt() + 1), filterQuality = FilterQuality.Medium
+            )
+            if (th.stars) {
+                // ночные уровни: к картинке добавлены мерцающие звёзды
+                val r = Random(5)
+                repeat(24) {
+                    val sx = r.nextFloat() * vw
+                    val sy = r.nextFloat() * gy * 0.45f
+                    val ph = r.nextFloat() * 6.28f
+                    drawCircle(Color.White.copy(alpha = 0.3f + 0.4f * sin(t * 1.6f + ph)), 1.2f + (ph % 1.2f), Offset(sx, sy))
+                }
             }
         } else {
-            drawCircle(Color(0xFFFFF59D), 22f, Offset(vw * 0.8f, 46f))
-            for (k in 0 until 3) {
-                val cx = ((k * 330f - cam * 0.08f - t * 6f) % (vw + 200f) + (vw + 200f)) % (vw + 200f) - 100f
-                drawOval(Color.White.copy(alpha = 0.7f), Offset(cx - 50f, 40f + k * 22f), Size(110f, 30f))
-                drawOval(Color.White.copy(alpha = 0.7f), Offset(cx - 20f, 28f + k * 22f), Size(70f, 34f))
+            if (th.stars) {
+                val r = Random(5)
+                repeat(50) {
+                    val sx = r.nextFloat() * vw
+                    val sy = r.nextFloat() * gy * 0.7f
+                    val ph = r.nextFloat() * 6.28f
+                    drawCircle(Color.White.copy(alpha = 0.4f + 0.4f * sin(t * 1.6f + ph)), 1.2f + (ph % 1.5f), Offset(sx, sy))
+                }
+            } else {
+                drawCircle(Color(0xFFFFF59D), 22f, Offset(vw * 0.8f, 46f))
+                for (k in 0 until 3) {
+                    val cx = ((k * 330f - cam * 0.08f - t * 6f) % (vw + 200f) + (vw + 200f)) % (vw + 200f) - 100f
+                    drawOval(Color.White.copy(alpha = 0.7f), Offset(cx - 50f, 40f + k * 22f), Size(110f, 30f))
+                    drawOval(Color.White.copy(alpha = 0.7f), Offset(cx - 20f, 28f + k * 22f), Size(70f, 34f))
+                }
             }
-        }
-        // дальние холмы / горы (параллакс)
-        for (layer in 0 until 2) {
-            val sp = if (layer == 0) 0.2f else 0.4f
-            val hp = Path()
-            hp.moveTo(0f, vh)
-            var xx = 0f
-            while (xx <= vw + 40f) {
-                val wx = xx + cam * sp
-                val hh = (if (layer == 0) 90f else 54f) + sin(wx * 0.006f + layer) * 26f + sin(wx * 0.017f) * 12f
-                hp.lineTo(xx, gy - hh)
-                xx += 30f
+            // дальние холмы / горы (параллакс)
+            for (layer in 0 until 2) {
+                val sp = if (layer == 0) 0.2f else 0.4f
+                val hp = Path()
+                hp.moveTo(0f, vh)
+                var xx = 0f
+                while (xx <= vw + 40f) {
+                    val wx = xx + cam * sp
+                    val hh = (if (layer == 0) 90f else 54f) + sin(wx * 0.006f + layer) * 26f + sin(wx * 0.017f) * 12f
+                    hp.lineTo(xx, gy - hh)
+                    xx += 30f
+                }
+                hp.lineTo(vw, vh); hp.close()
+                drawPath(hp, if (layer == 0) th.hill2 else th.hill)
             }
-            hp.lineTo(vw, vh); hp.close()
-            drawPath(hp, if (layer == 0) th.hill2 else th.hill)
         }
 
         // вода: всё ниже уровня земли, где нет суши

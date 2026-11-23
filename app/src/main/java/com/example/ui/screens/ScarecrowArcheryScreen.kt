@@ -102,7 +102,7 @@ fun ScarecrowArcheryScreen(
 
     // Particle Systems (Max 20 particles pool)
     val particles = remember { mutableStateListOf<ArcheryParticle>() }
-    val confettiList = remember { mutableStateListOf<ArcheryConfetti>() }
+    val confetti = remember { com.example.shared.ConfettiSystem() }
 
     // Режим мишени: стоит на месте или проезжает справа налево
     var movingMode by remember { mutableStateOf(false) }
@@ -304,21 +304,8 @@ fun ScarecrowArcheryScreen(
                                     stuck.blowAwayVy = -Random.nextFloat() * 400f - 150f
                                 }
 
-                                // 1-second burst of 20 soft confetti pieces
-                                repeat(20) {
-                                    confettiList.add(
-                                        ArcheryConfetti(
-                                            x = scarecrowCenterPx.x + (Random.nextFloat() - 0.5f) * 120f,
-                                            y = scarecrowCenterPx.y + (Random.nextFloat() - 0.5f) * 120f,
-                                            vx = (Random.nextFloat() - 0.5f) * 450f,
-                                            vy = -Random.nextFloat() * 500f - 100f,
-                                            rotation = Random.nextFloat() * 360f,
-                                            vRot = (Random.nextFloat() - 0.5f) * 500f,
-                                            color = listOf(ColorPink, ColorYellow, ColorGreen, ColorOrange, ColorBlue).random(),
-                                            size = Random.nextFloat() * 10f + 8f
-                                        )
-                                    )
-                                }
+                                confetti.burst(scarecrowCenterPx.x, scarecrowCenterPx.y, 40)
+                                confetti.stars(scarecrowCenterPx.x, scarecrowCenterPx.y, 10)
                             } else {
                                 hitDotsCount = nextHits
                             }
@@ -359,21 +346,6 @@ fun ScarecrowArcheryScreen(
                     p.alpha = (1.0f - p.ageSec / p.lifeSec).coerceIn(0f, 1f)
                     if (p.ageSec >= p.lifeSec) {
                         particles.removeAt(i)
-                    }
-                }
-
-                for (i in confettiList.indices.reversed()) {
-                    val c = confettiList[i]
-                    c.ageSec += dt
-                    c.vy += 600f * dt
-                    c.x += c.vx * dt
-                    c.y += c.vy * dt
-                    c.rotation += c.vRot * dt
-                    if (c.ageSec >= 1.0f) {
-                        c.alpha = (1.0f - (c.ageSec - 1.0f) / 0.4f).coerceIn(0f, 1f)
-                    }
-                    if (c.ageSec >= 1.4f) {
-                        confettiList.removeAt(i)
                     }
                 }
 
@@ -630,19 +602,9 @@ fun ScarecrowArcheryScreen(
                     style = Stroke(width = 1.5.dp.toPx())
                 )
             }
-
-            // 8. Draw Confetti Celebrations
-            confettiList.forEach { c ->
-                rotate(degrees = c.rotation, pivot = Offset(c.x, c.y)) {
-                    drawRoundRect(
-                        color = c.color.copy(alpha = c.alpha),
-                        topLeft = Offset(c.x - c.size / 2, c.y - c.size / 4),
-                        size = Size(c.size, c.size / 2),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                    )
-                }
-            }
         }
+
+        com.example.shared.ConfettiOverlay(confetti)
 
         // Top UI Layer: 7-Hit Dots Indicator & Broom Button
         Row(

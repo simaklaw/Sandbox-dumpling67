@@ -95,19 +95,3 @@ data class ArcheryParticle(
     var lifeSec: Float = 0.5f,
     var ageSec: Float = 0f
 )
-
-/**
- * Confetti particle for the 7-hit celebration.
- */
-data class ArcheryConfetti(
-    var x: Float,
-    var y: Float,
-    var vx: Float,
-    var vy: Float,
-    var rotation: Float,
-    var vRot: Float,
-    val color: Color,
-    val size: Float,
-    var alpha: Float = 1.0f,
-    var ageSec: Float = 0f
-)

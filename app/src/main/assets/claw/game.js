@@ -111,10 +111,12 @@ scene.add(machine);
   box(machine, [-3.5, 1.75, 1.9], [3, 3, 0.2], chute);
 }
 
-// ───────────────────────── зелёный инопланетянин на крыше ─────────────────────────
-// Живая 3D-игрушка (alien3d.js): полулёжа на крыше, дышит, качает антеннами, изредка машет,
-// следит головой за когтем и радуется выигрышу. Не загрузилась модель — крыша просто пустая.
-const alienToy = { a: null, g: null, cheer: 0, wave: 0, nextWave: 5, t: 0 };
+// ───────────────────────── Зелик на крыше ─────────────────────────
+// Живая 3D-игрушка (alien3d.js). Балуется на крыше: пляшет, прыгает, крутится, машет, иногда подскальзывается
+// у края и удерживает равновесие. Следит головой за когтем; когда игрок выиграл — поворачивается к нему лицом,
+// хлопает и машет. Не загрузилась модель — крыша просто пуста.
+const ZBASE = { x: 2.8, y: 10.55, z: 4.4 }; // ближе к переднему краю крыши (z до 5.25), чтобы ступни были видны
+const alienToy = { a: null, g: null, t: 0, act: null, actT: 0, actDur: 1, nextAct: 2.5, last: '', cheer: 0, face: 0, slipSent: false };
 loadAlien('./').then((a) => {
   rigAlien(a);
   const g = new THREE.Group();
@@ -122,39 +124,96 @@ loadAlien('./').then((a) => {
   a.mesh.scale.setScalar(k);
   a.mesh.position.y = 0.95 * k;        // ступни в точке опоры
   g.add(a.mesh);
-  g.position.set(3.2, 10.55, 1.2);
-  g.rotation.set(-0.55, 0, -0.28);     // полулёжа, откинувшись назад и набок
+  g.position.set(ZBASE.x, ZBASE.y, ZBASE.z);
   scene.add(g);
   alienToy.a = a; alienToy.g = g;
   poseAlien(a, {});
 }).catch(() => {});
+
+const ZACTS = { dance: 3.0, hop: 1.5, spin: 1.2, wave: 1.8, slip: 1.9 };
+const ez = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => { x = ez(x); return x * x * (3 - 2 * x); };
+
+function pickAct(T) {
+  const names = Object.keys(ZACTS).filter((n) => n !== T.last);
+  const n = names[(Math.random() * names.length) | 0];
+  T.act = n; T.actT = 0; T.actDur = ZACTS[n]; T.last = n; T.slipSent = false;
+}
+
+/** Тело = базовая поза + вклад текущего действия. dt — секунды игрового времени. */
 function updateAlienToy(dt) {
   const T = alienToy;
   if (!T.a) return;
   T.t += dt;
-  T.nextWave -= dt;
-  if (T.nextWave <= 0 && T.wave <= 0 && T.cheer <= 0) { T.wave = 1.6; T.nextWave = 8 + Math.random() * 6; }
-  T.wave = Math.max(0, T.wave - dt);
-  T.cheer = Math.max(0, T.cheer - dt);
   const t = T.t;
-  let armR = 0.15 + 0.05 * Math.sin(t * 1.3), armL = 0.15 + 0.05 * Math.sin(t * 1.1 + 1);
-  let sy = 1 + 0.012 * Math.sin(t * 2.0);
-  if (T.wave > 0) {
-    const e = Math.min(1, (1.6 - T.wave) * 5, T.wave * 5);
-    armR = 0.15 + e * (0.9 + 0.22 * Math.sin(t * 14));
+  T.cheer = Math.max(0, T.cheer - dt);
+  const cheering = T.cheer > 0;
+  if (cheering) T.act = null;
+  else if (!T.act) { T.nextAct -= dt; if (T.nextAct <= 0) pickAct(T); }
+  else { T.actT += dt; if (T.actT >= T.actDur) { T.act = null; T.nextAct = 1.2 + Math.random() * 2.2; } }
+  // лицом к игроку: плавно при радости и при махании, иначе следим за когтем
+  const wantFace = cheering || T.act === 'wave' ? 1 : 0;
+  T.face += (wantFace - T.face) * Math.min(1, dt * 6);
+  const toward = Math.max(-1, Math.min(1, (claw.x - ZBASE.x) / 8));
+
+  let armR = 0.12 + 0.05 * Math.sin(t * 1.3), armL = 0.12 + 0.05 * Math.sin(t * 1.1 + 1);
+  let sy = 1 + 0.015 * Math.sin(t * 2.2);
+  let tilt = 0.05 * Math.sin(t * 0.8), yaw = (1 - T.face) * (-0.55 * toward) + 0.06 * Math.sin(t * 0.6) * (1 - T.face);
+  let bodyYaw = (1 - T.face) * -0.3 * toward, bodyRotX = 0.06, bodyRotZ = 0;
+  let dx = 0, dy = 0, dz = 0, antAmp = 0.05;
+
+  if (cheering) {
+    // хлопает над головой, пританцовывает на месте, в конце машет правой рукой
+    const e = smooth(Math.min(1, (3.0 - T.cheer) * 5, T.cheer * 3));
+    const clap = 0.5 + 0.5 * Math.sin(t * 17);
+    armR = armL = 0.12 + e * (0.55 + 0.5 * clap);
+    if (T.cheer < 0.9) { armL = 0.12 + e * 0.15; armR = 0.12 + e * (0.95 + 0.22 * Math.sin(t * 14)); }
+    const bob = Math.abs(Math.sin(t * 8));
+    dy = e * 0.4 * bob; sy = 1 + e * (0.08 * bob - 0.05 * (1 - bob));
+    tilt = 0.1 * Math.sin(t * 8) * e; antAmp = 0.12;
+    bodyRotZ = 0.08 * Math.sin(t * 8) * e;
+  } else if (T.act === 'dance') {
+    const u = T.actT / T.actDur, env = smooth(Math.min(u * 6, (1 - u) * 6)), w = t * 9;
+    armR = 0.12 + env * (0.75 + 0.7 * Math.sin(w)); armL = 0.12 + env * (0.75 - 0.7 * Math.sin(w));
+    armR = Math.max(0.05, armR); armL = Math.max(0.05, armL);
+    bodyRotZ = env * 0.2 * Math.sin(w); tilt = env * 0.25 * Math.sin(w + 0.6);
+    dy = env * 0.28 * Math.abs(Math.sin(w)); dx = env * 0.35 * Math.sin(w * 0.5);
+    sy = 1 + env * 0.07 * Math.cos(w * 2); antAmp = 0.1; yaw = env * 0.4 * Math.sin(w * 0.5);
+  } else if (T.act === 'hop') {
+    const u = T.actT / T.actDur, v = Math.abs(Math.sin(Math.PI * 2 * u));
+    dy = 1.0 * v * (1 - 0.25 * u);
+    sy = 1 + 0.12 * v - 0.16 * Math.pow(1 - v, 5);
+    armR = armL = 0.12 + 0.95 * v; antAmp = 0.1; bodyRotX = 0.06 - 0.1 * v;
+  } else if (T.act === 'spin') {
+    const u = T.actT / T.actDur;
+    bodyYaw = smooth(u) * Math.PI * 2; yaw = 0; dy = 0.5 * Math.sin(Math.PI * u);
+    armR = armL = 0.12 + 0.55 * Math.sin(Math.PI * u); sy = 1 + 0.06 * Math.sin(Math.PI * u); antAmp = 0.14;
+  } else if (T.act === 'wave') {
+    const u = T.actT / T.actDur, env = smooth(Math.min(u * 5, (1 - u) * 5));
+    armR = 0.12 + env * (0.95 + 0.22 * Math.sin(t * 14)); tilt = 0.12 * env * Math.sin(t * 3); dy = 0.06 * env * Math.abs(Math.sin(t * 7));
+  } else if (T.act === 'slip') {
+    // подскальзывается у края: съезжает вперёд-вправо, машет руками, качается и выпрямляется
+    const u = T.actT / T.actDur;
+    if (!T.slipSent && u > 0.05) { T.slipSent = true; bridge('toy_slip', ''); }
+    const slide = smooth(u / 0.3), back = u > 0.3 ? smooth((u - 0.3) / 0.45) : 0;
+    const k = slide * (1 - back);
+    dx = 0.9 * k; dz = 0.6 * k;
+    const damp = u > 0.3 ? Math.exp(-5 * (u - 0.3)) : 1, osc = u > 0.3 ? Math.cos(16 * (u - 0.3)) : 1;
+    bodyRotX = 0.06 + 0.55 * slide * damp * (u > 0.3 ? osc : 1);
+    bodyRotZ = -0.28 * slide * damp * (u > 0.3 ? osc : 1);
+    const flail = u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2;
+    armR = 0.12 + flail * (0.65 + 0.6 * Math.sin(t * 22)); armL = 0.12 + flail * (0.65 + 0.6 * Math.sin(t * 22 + Math.PI));
+    armR = Math.max(0.05, armR); armL = Math.max(0.05, armL);
+    sy = 1 + 0.06 * slide * damp - (u > 0.75 && u < 0.9 ? 0.08 : 0);
+    yaw = 0.3 * Math.sin(t * 18) * flail; antAmp = 0.16;
+    if (u > 0.78) dy = 0.25 * Math.sin(Math.PI * ez((u - 0.78) / 0.15)); // облегчённый подпрыг
   }
-  if (T.cheer > 0) {
-    const e = Math.min(1, (2.4 - T.cheer) * 6, T.cheer * 4);
-    const bob = Math.abs(Math.sin(t * 9));
-    armR = armL = 0.15 + e * (1.0 + 0.15 * Math.sin(t * 18));
-    sy = 1 + e * 0.07 * bob;
-    T.g.position.y = 10.55 + e * 0.25 * bob;
-  } else T.g.position.y = 10.55;
-  const toward = Math.max(-1, Math.min(1, (claw.x - 3.2) / 8));
+  const G = T.g;
+  G.position.set(ZBASE.x + dx, ZBASE.y + dy, ZBASE.z + dz);
+  G.rotation.set(bodyRotX, bodyYaw, bodyRotZ);
   poseAlien(T.a, {
-    arm: [armR, armL], sy,
-    tilt: 0.06 * Math.sin(t * 0.8) - 0.1 * toward * 0, yaw: -0.5 * toward + 0.08 * Math.sin(t * 0.6),
-    antR: 0.05 * Math.sin(t * 2.3), antL: 0.05 * Math.sin(t * 2.0 + 1.2),
+    arm: [armR, armL], sy, tilt, yaw,
+    antR: antAmp * Math.sin(t * 2.3 + (cheering ? t * 6 : 0)), antL: antAmp * Math.sin(t * 2.0 + 1.2 + (cheering ? t * 6 : 0)),
   });
 }
 
@@ -646,7 +705,7 @@ function winPrize(p) {
   store.set('claw_album', album);
   bridge('prize', total);
   reportPlush(p.sp);
-  alienToy.cheer = 2.4;
+  alienToy.cheer = 3.0;
   winQueue.push({ sp: p.sp, value: p.value, bonus, combo, isNew, total });
   updateHud();
 }
@@ -690,6 +749,7 @@ function collectPrizes() {
 // ───────────────────────── цикл ─────────────────────────
 let last = performance.now();
 let frame = 0;
+let preRoll = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
@@ -697,8 +757,19 @@ function loop(now) {
   if (document.hidden) return;
   if (presenting || (winQueue.length && mode !== 'ready')) {
     // мини-презентация выигрыша: игра на паузе, время не идёт
-    if (!presenting) showWin(winQueue.shift());
+    if (!presenting) {
+      // сначала Зелик поворачивается к игроку и радуется, потом показываем игрушку
+      preRoll += dt;
+      if (frame % 2 === 0) updateAlienToy(dt * 2);
+      frame++;
+      renderer.render(scene, camera);
+      if (preRoll < 1.7) return;
+      preRoll = 0;
+      showWin(winQueue.shift());
+    }
     presentT += dt;
+    if (frame % 2 === 0) updateAlienToy(dt * 2);
+    frame++;
     showcase.update(dt);
     if (presentT > 5.5) endWin();
     renderer.render(scene, camera);
@@ -729,6 +800,6 @@ requestAnimationFrame(loop);
 window.__claw = { claw, get prizes() { return prizes; }, get score() { return score; }, startGame, get mode() { return mode; } };
 
 // отладка в браузере: index.html?debug (в приложении адрес без параметров)
-if (location.search.includes('debug')) window.__claw = { showWin, SPECIES, mode: () => mode };
+if (location.search.includes('debug')) Object.assign(window.__claw, { showWin, SPECIES, alienToy, ZACTS });
 
 SPECIES.filter((s) => album[s.id]).forEach(reportPlush);

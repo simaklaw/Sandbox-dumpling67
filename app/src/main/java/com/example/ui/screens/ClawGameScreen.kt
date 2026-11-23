@@ -96,6 +96,7 @@ fun ClawGameScreen(
             addJavascriptInterface(
                 ClawBridge { name, value ->
                     when (name) {
+                        "toy_slip" -> { soundManager.playFxRaw("fx_squeak", 0.35f, 1.5f) } // Зелик чуть не упал (без вибро)
                         "collect" -> com.example.shared.ClawCollection.record(context, value)
                         "start" -> { soundManager.play("whoosh") }
                         "drop" -> feedback.fire(FeedbackTier.SMALL, "boing")

@@ -30,7 +30,6 @@ import com.example.screens.FolderScreen
 import com.example.screens.FOLDER_INFO
 import com.example.screens.FolderType
 import com.example.screens.MineScreen
-import com.example.screens.RecentGames
 import com.example.screens.folderTypeForPage
 import com.example.screens.HomeScreen
 import com.example.shared.*
@@ -275,7 +274,6 @@ fun MainAppScreen(
     // Игра, открытая из «Моё», возвращает туда же, а не в её мир
     var gameReturnsToMine by remember { mutableStateOf(false) }
     val openGame: (Int, String) -> Unit = { index, title ->
-        RecentGames.push(adContext.applicationContext, index)
         gameReturnsToMine = activeScreenState is AppScreenState.Mine
         activeScreenState = AppScreenState.Game(index, title)
     }

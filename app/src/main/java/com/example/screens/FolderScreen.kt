@@ -149,29 +149,6 @@ fun visibleWorlds(canPlay: (Int) -> Boolean): List<FolderType> =
 fun folderTypeForPage(pageIndex: Int): FolderType? =
     FOLDER_ITEMS.entries.firstOrNull { (_, list) -> list.any { it.pageIndex == pageIndex } }?.key
 
-/** Карточка игры из каталога по индексу (для «Продолжить»). */
-fun findFolderItem(pageIndex: Int): FolderItem? =
-    FOLDER_ITEMS.values.flatten().firstOrNull { it.pageIndex == pageIndex }
-
-/** Последние игры ребёнка: хранятся в настройках, самая свежая первой. */
-object RecentGames {
-    private const val KEY = "recent_games"
-    private const val MAX = 4
-
-    fun load(ctx: Context): List<Int> = try {
-        (ctx.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE).getString(KEY, "") ?: "")
-            .split(";").mapNotNull { it.toIntOrNull() }.filter { findFolderItem(it) != null }.distinct().take(MAX)
-    } catch (e: Exception) { emptyList() }
-
-    fun push(ctx: Context, pageIndex: Int) {
-        if (findFolderItem(pageIndex) == null) return
-        try {
-            val list = (listOf(pageIndex) + load(ctx)).distinct().take(MAX)
-            ctx.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE).edit().putString(KEY, list.joinToString(";")).apply()
-        } catch (e: Exception) { /* не критично */ }
-    }
-}
-
 @Composable
 fun FolderScreen(
     modifier: Modifier = Modifier,

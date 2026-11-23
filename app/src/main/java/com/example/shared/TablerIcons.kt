@@ -11,12 +11,13 @@ import androidx.compose.ui.unit.dp
 // ФАЙЛ СГЕНЕРИРОВАН tools/tabler_icons/build.py — руками не править.
 // Tabler Icons, лицензия MIT (https://github.com/tabler/tabler-icons). Цвет задаётся через Icon(tint = ...).
 
-private fun tabler(name: String, vararg paths: String): ImageVector =
+private fun tabler(name: String, vararg paths: String, fill: Color? = null, stroke: Color = Color.Black): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (d in paths) {
             addPath(
                 pathData = PathParser().parsePathString(d).toNodes(),
-                stroke = SolidColor(Color.Black),
+                fill = fill?.let { SolidColor(it) },
+                stroke = SolidColor(stroke),
                 strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
@@ -149,6 +150,14 @@ object TablerIcons {
             "M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3",
             "M11 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
             "M12 12l0 2.5"
+        )
+    }
+    val Star: ImageVector by lazy {
+        tabler(
+            "Star",
+            "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245",
+            fill = Color(0xFFFFC83D),
+            stroke = Color(0xFF5A3A26)
         )
     }
 }

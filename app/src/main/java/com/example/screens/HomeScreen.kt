@@ -10,8 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import com.example.shared.i18n.Text
@@ -30,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shared.*
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,7 +76,7 @@ fun HomeScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        PlayBackdrop(Modifier.matchParentSize())
+        HomeBackdrop(Modifier.matchParentSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -108,16 +108,17 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .padding(end = 8.dp)
-                            .size(46.dp)
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White, ColorYellow)), CircleShape)
+                            .size(50.dp)
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF1C8), ColorYellow)), CircleShape)
                             .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
-                    ) { Text(text = "🧸", fontSize = 26.sp) }
+                            .clip(CircleShape)
+                    ) { ZelikBadge(Modifier.fillMaxSize()) }
                     Text(
                         text = "Детская площадка",
-                        style = PlayTypography.titleLarge,
                         fontSize = 24.sp,
-                        color = ColorInk,
-                        fontWeight = FontWeight.Black
+                        color = Color(0xFFFFF4DC),
+                        fontWeight = FontWeight.Black,
+                        style = PlayTypography.titleLarge.copy(shadow = androidx.compose.ui.graphics.Shadow(IslandShadow.copy(alpha = 0.55f), Offset(0f, 4f), 8f))
                     )
                 }
 
@@ -132,7 +133,12 @@ fun HomeScreen(
                             .clickable { onToggleMusic() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = if (musicOn) "🎵" else "🔇", fontSize = 24.sp)
+                        Icon(
+                            imageVector = if (musicOn) TablerIcons.Music else TablerIcons.MusicOff,
+                            contentDescription = "Музыка",
+                            tint = ColorInk,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                     // 🌐 Язык RU / EN
                     Box(
@@ -155,29 +161,9 @@ fun HomeScreen(
 
             val canPlayNow = canPlay
             val worlds = remember(canPlayNow) { visibleWorlds(canPlayNow) }
-            val recents = remember(canPlayNow) { RecentGames.load(context).filter { canPlayNow(it) }.take(3) }
 
-            // «Продолжить»: последние игры одним касанием (пока ничего не играли — полоски нет)
-            if (recents.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("▶", fontSize = 20.sp, color = ColorInk, fontWeight = FontWeight.Black)
-                    recents.forEach { idx ->
-                        val item = findFolderItem(idx) ?: return@forEach
-                        RecentChip(
-                            item = item,
-                            modifier = Modifier.weight(1f),
-                            soundManager = soundManager,
-                            haptics = haptics,
-                            onClick = { onNavigateToGame(item.pageIndex, item.title) }
-                        )
-                    }
-                    repeat(3 - recents.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+            // Праздничная гирлянда вместо полоски «Продолжить»
+            Bunting(Modifier.fillMaxWidth().height(34.dp).padding(bottom = 8.dp))
 
             // Шесть миров 2×3: большие тайлы, внутри видно, какие игры там живут
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -287,7 +273,7 @@ fun ParentGearButton(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = if (showLabel) 16.dp else 0.dp)) {
             Icon(
-                imageVector = Icons.Default.Settings,
+                imageVector = TablerIcons.Settings,
                 contentDescription = "Родителям",
                 tint = ColorInk,
                 modifier = Modifier.size(if (showLabel) 26.dp else 32.dp)
@@ -331,43 +317,6 @@ fun HomeScreenCard(
 }
 
 
-/** Мини-карточка «Продолжить»: значок и название последней игры. */
-@Composable
-private fun RecentChip(
-    item: FolderItem,
-    modifier: Modifier,
-    soundManager: SoundManager,
-    haptics: Haptics,
-    onClick: () -> Unit
-) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = modifier
-            .height(64.dp)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(item.color, Color.White, 0.5f), item.color)), shape)
-            .border(BorderStroke(2.5.dp, ColorInk), shape)
-            .plasticineClickable(haptics = haptics) {
-                soundManager.play("pop")
-                onClick()
-            }
-            .padding(horizontal = 6.dp)
-    ) {
-        if (item.iconRes != null) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(id = item.iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(44.dp)
-            )
-        } else {
-            Text(item.icon, fontSize = 24.sp)
-        }
-        Spacer(Modifier.width(2.dp))
-        Text(item.title, fontSize = 11.sp, fontWeight = FontWeight.Black, color = ColorInk, maxLines = 2, lineHeight = 12.sp)
-    }
-}
-
 /** Большая кнопка «Моё»: коллекция монстриков, стикеры, монетки. */
 @Composable
 private fun MineButton(modifier: Modifier, soundManager: SoundManager, haptics: Haptics, onClick: () -> Unit) {
@@ -385,8 +334,58 @@ private fun MineButton(modifier: Modifier, soundManager: SoundManager, haptics: 
             }
             .testTag("mine_button")
     ) {
-        Text("⭐", fontSize = 24.sp)
+        Icon(TablerIcons.Star, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(8.dp))
         Text("Моё", fontSize = 20.sp, fontWeight = FontWeight.Black, color = ColorInk)
+    }
+}
+
+/** Логотип-значок: мордочка Зелика из спрайта заставки (кадр после приземления). */
+@Composable
+private fun ZelikBadge(modifier: Modifier) {
+    val sheet = androidx.compose.ui.res.imageResource(com.example.R.drawable.intro_alien_sheet)
+    Canvas(modifier) {
+        val cell = 320
+        val frame = 14
+        val s = size.minDimension * 1.35f // обрезаем по кругу: лицо крупнее
+        drawImage(
+            image = sheet,
+            srcOffset = androidx.compose.ui.unit.IntOffset((frame % 6) * cell + 40, (frame / 6) * cell + 8),
+            srcSize = androidx.compose.ui.unit.IntSize(cell - 80, cell - 80),
+            dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - s) / 2f).toInt(), ((size.height - s) / 2f + size.height * 0.12f).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(s.toInt(), s.toInt()),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.High
+        )
+    }
+}
+
+/** Гирлянда флажков под заголовком: провисает дугой и слегка покачивается. */
+@Composable
+private fun Bunting(modifier: Modifier) {
+    val t by rememberInfiniteTransition(label = "bunting").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart), label = "swing"
+    )
+    val colors = listOf(IslandPink, IslandYellow, IslandTeal, IslandPurple, IslandOrange, IslandBlue, IslandGreen)
+    Canvas(modifier) {
+        val w = size.width; val sag = size.height * 0.34f
+        val flags = 15
+        val rope = androidx.compose.ui.graphics.Path()
+        fun ropeY(x: Float): Float { val u = x / w; return 3f + 4f * sag * u * (1f - u) }
+        rope.moveTo(0f, ropeY(0f))
+        for (i in 1..40) rope.lineTo(w * i / 40f, ropeY(w * i / 40f))
+        drawPath(rope, IslandShadow.copy(alpha = 0.55f), style = Stroke(2f * density))
+        for (i in 0 until flags) {
+            val x = w * (i + 0.5f) / flags
+            val fw = w / flags * 0.62f
+            val fh = size.height * 0.52f
+            val y = ropeY(x)
+            val swing = sin((t * 2f * PI.toFloat()) + i * 0.7f) * 0.12f
+            val tip = Offset(x + swing * fh, y + fh)
+            val flag = androidx.compose.ui.graphics.Path().apply {
+                moveTo(x - fw / 2f, y); lineTo(x + fw / 2f, y); lineTo(tip.x, tip.y); close()
+            }
+            drawPath(flag, colors[i % colors.size])
+            drawPath(flag, Color.White.copy(alpha = 0.35f), style = Stroke(1.2f * density))
+        }
     }
 }

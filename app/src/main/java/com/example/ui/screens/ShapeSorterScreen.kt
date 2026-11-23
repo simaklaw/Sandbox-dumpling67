@@ -56,7 +56,11 @@ import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.ConfettiOverlay
 import com.example.shared.ConfettiSystem
+import com.example.shared.Attention
 import com.example.shared.Feedback
+import com.example.shared.attention
+import com.example.shared.StaggerFrom
+import com.example.shared.staggerWave
 import com.example.shared.FeedbackTier
 import com.example.shared.rememberHaptics
 import com.example.shared.scene.SceneBackground
@@ -162,6 +166,8 @@ fun ShapeSorterScreen(
     var levelUpBanner by remember { mutableStateOf(false) }
     val neutral = !age.isToddler2 && level >= 4
     val fx = remember { ConfettiSystem() }
+    // волна подсветки окошек при победе: индекс окошка → яркость 0..1
+    val glow = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
 
     val kinds = remember(round, level, age.id) {
         SorterShapeKind.values().toList().shuffled().take(counts[level])
@@ -199,6 +205,12 @@ fun ShapeSorterScreen(
                 if (!celebrating && pieces.all { it.isSnapped }) {
                     celebrating = true
                     scope.launch {
+                        // окошки вспыхивают волной от центра
+                        launch {
+                            staggerWave(windows.size, 110, StaggerFrom.CENTER) { i ->
+                                scope.launch { animate(1f, 0f, animationSpec = tween(600)) { v, _ -> glow[i] = v } }
+                            }
+                        }
                         // хлопушки с двух сторон
                         feedback.fire(FeedbackTier.BIG, "fx_popper") // один тик на всю хлопушку
                         fx.cannons(sizePx.width.toFloat(), sizePx.height.toFloat())
@@ -319,13 +331,20 @@ fun ShapeSorterScreen(
                 drawPath(shelf, Color(0xFFC78C4E).copy(alpha = 0.75f))
                 drawPath(shelf, ColorInk, style = Stroke(width = 3.dp.toPx()))
 
-                for (win in windows) {
+                for ((wi, win) in windows.withIndex()) {
                     // Тёмное «отверстие» в форме фигурки
                     val hole = sorterShapePath(win.kind, win.centerPos.x, win.centerPos.y, ps * 0.56f)
                     drawPath(hole, Color(0xFF4A3A55))
                     // 2 года: контур цвета фигурки (подсказка). 3–5: «тень» — окошко без цветной подсказки
                     val outline = if (age.isToddler2) win.kind.color.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f)
                     drawPath(hole, outline, style = Stroke(width = 3.dp.toPx()))
+                    val g = glow[wi] ?: 0f
+                    if (g > 0f) {
+                        drawPath(
+                            sorterShapePath(win.kind, win.centerPos.x, win.centerPos.y, ps * (0.56f + 0.2f * g)),
+                            Color.White.copy(alpha = g), style = Stroke(width = 6.dp.toPx())
+                        )
+                    }
                     // 2 года: подсвечиваем окошко, пока фигурку тащат
                     if (age.isToddler2 && !win.isFilled && draggingKind == win.kind) {
                         drawPath(
@@ -343,6 +362,8 @@ fun ShapeSorterScreen(
                         modifier = Modifier
                             .offset { IntOffset((p.currentPos.x - ps / 2f).roundToInt(), (p.currentPos.y - ps / 2f).roundToInt()) }
                             .size((ps / dens).dp)
+                            // до первого касания первая фигурка слегка покачивается: «возьми меня»
+                            .let { m -> if (!interacted && p.id == pieces.firstOrNull()?.id) m.attention(Attention.WOBBLE) else m }
                             .zIndex(if (p.isDragging || p.isAnimatingToWindow) 10f else 1f)
                             .graphicsLayer {
                                 val s = if (p.isDragging) 1.12f else 1f

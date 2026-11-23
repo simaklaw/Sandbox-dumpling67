@@ -14,6 +14,7 @@ import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -680,9 +681,7 @@ fun AnimalFeedingScreen(
         }
 
         // Confetti Canvas for 3-heart satiety celebration!
-        if (isConfettiActive) {
-            ConfettiSplashLayer()
-        }
+        ConfettiSplashLayer(active = isConfettiActive)
 
         // Particle Burst Canvas
         particles.forEach { p ->
@@ -710,27 +709,16 @@ fun AnimalFeedingScreen(
     }
 }
 
+/** Праздник при трёх сердечках: два залпа конфетти с краёв через общую систему (с уровнем BIG). */
 @Composable
-fun ConfettiSplashLayer() {
-    val items = remember { List(25) { Random.nextInt(360) } }
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        items.forEachIndexed { idx, angle ->
-            val radian = angle * Math.PI / 180f
-            val distance = 300f * (idx % 3 + 1) / 3f
-            val x = (size.width / 2f) + (distance * Math.cos(radian)).toFloat()
-            val y = (size.height / 3f) + (distance * Math.sin(radian)).toFloat()
-
-            drawCircle(
-                color = when (idx % 4) {
-                    0 -> ColorPink
-                    1 -> ColorYellow
-                    2 -> ColorBlue
-                    else -> ColorGreen
-                },
-                radius = 12f,
-                center = Offset(x, y)
-            )
-        }
+fun ConfettiSplashLayer(active: Boolean) {
+    val system = remember { com.example.shared.ConfettiSystem() }
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    LaunchedEffect(active) {
+        if (active && size.width > 0) system.celebrate(com.example.shared.FeedbackTier.BIG, size.width.toFloat(), size.height.toFloat())
+    }
+    Box(modifier = Modifier.fillMaxSize().onSizeChanged { size = it }) {
+        com.example.shared.ConfettiOverlay(system)
     }
 }
 

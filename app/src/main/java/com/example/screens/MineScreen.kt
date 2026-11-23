@@ -50,6 +50,7 @@ fun MineScreen(
     val house = remember { loadHouse(context) }
     val wallet = remember { loadWallet(context) }
     val best = remember { try { context.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE).getInt("mr_best", 0) } catch (e: Exception) { 0 } }
+    val album = remember { ClawCollection.load(context) }
     val stickers by repository.allStickers.collectAsStateWithLifecycle(initialValue = emptyList())
     val mineInfo = FolderInfo("Моё", "⭐", ColorYellow)
 
@@ -122,7 +123,24 @@ fun MineScreen(
                 }
 
                 MineSection("🧸 Плюшевая коллекция", ColorPurple) {
-                    Text("Выигрывай игрушки в Хваталке — они попадут в альбом.", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                    if (album.plushes.isEmpty()) {
+                        Text("Выигрывай игрушки в Хваталке — они попадут в альбом.", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                    } else {
+                        Text("Собрано: ${album.plushes.size} из ${album.total}", fontSize = 14.sp, fontWeight = FontWeight.Black, color = ColorInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                        album.plushes.chunked(5).forEach { row ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                row.forEach { pl ->
+                                    Box(
+                                        Modifier.weight(1f).aspectRatio(1f)
+                                            .background(Color.White, RoundedCornerShape(16.dp))
+                                            .border(BorderStroke(2.dp, ColorInk), RoundedCornerShape(16.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text(pl.emoji, fontSize = 28.sp) }
+                                }
+                                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
                     MineGoButton("🕹️ В Хваталку", ColorPurple, soundManager, haptics) { onOpenGame(49, "Хваталка") }
                 }
                 Spacer(Modifier.height(8.dp))

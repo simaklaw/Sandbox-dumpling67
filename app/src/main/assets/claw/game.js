@@ -441,6 +441,8 @@ let best = store.get('claw_best', 0);
 let topList = store.get('claw_top', []);
 let album = store.get('claw_album', {});
 const albumCount = () => SPECIES.filter((s) => album[s.id]).length;
+// альбом «Моё» живёт в приложении: сообщаем о выигрыше (и о том, что выиграно раньше)
+const reportPlush = (s) => bridge('collect', [s.id, s.emoji, s.name, SPECIES.length].join('|'));
 
 function updateHud() {
   $('scoreV').textContent = String(score);
@@ -643,6 +645,7 @@ function winPrize(p) {
   album[p.sp.id] = (album[p.sp.id] || 0) + 1;
   store.set('claw_album', album);
   bridge('prize', total);
+  reportPlush(p.sp);
   alienToy.cheer = 2.4;
   winQueue.push({ sp: p.sp, value: p.value, bonus, combo, isNew, total });
   updateHud();
@@ -724,3 +727,8 @@ resetClaw();
 updateHud();
 requestAnimationFrame(loop);
 window.__claw = { claw, get prizes() { return prizes; }, get score() { return score; }, startGame, get mode() { return mode; } };
+
+// отладка в браузере: index.html?debug (в приложении адрес без параметров)
+if (location.search.includes('debug')) window.__claw = { showWin, SPECIES, mode: () => mode };
+
+SPECIES.filter((s) => album[s.id]).forEach(reportPlush);

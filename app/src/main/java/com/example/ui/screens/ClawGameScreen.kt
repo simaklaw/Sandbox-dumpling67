@@ -96,6 +96,7 @@ fun ClawGameScreen(
             addJavascriptInterface(
                 ClawBridge { name, value ->
                     when (name) {
+                        "collect" -> com.example.shared.ClawCollection.record(context, value)
                         "start" -> { soundManager.play("whoosh") }
                         "drop" -> feedback.fire(FeedbackTier.SMALL, "boing")
                         "grab" -> feedback.fire(FeedbackTier.MEDIUM, "pop")

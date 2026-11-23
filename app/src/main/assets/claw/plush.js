@@ -3,6 +3,7 @@
  * (цвета лежат в вершинах), поэтому каждый приз — один вызов отрисовки. Внешних моделей и картинок нет.
  */
 import * as THREE from './three.module.min.js';
+import { MODELS } from './plush_models.js';
 
 const UNIT_SPHERE = new THREE.SphereGeometry(1, 14, 10);
 const UNIT_CONE = new THREE.ConeGeometry(1, 1, 10, 1);
@@ -257,6 +258,12 @@ export const SPECIES = [
       a.e(0, -0.14, 0.62, 0.07, 0.1, 0.08, '#8ea7bd');
       a.e(0, -0.3, -0.42, 0.06, 0.1, 0.06, '#9fb6cb');
     } },
+  // Готовые 3D-модели животных (Quaternius, CC0): поза покоя, цвет в вершинах; сборка — tools/quaternius/build.py
+  { id: 'horse', name: 'Лошадка Звёздочка', emoji: '🐴', rarity: 2, r: 0.64, snd: 'animal_horse_1', fact: 'Лошадки быстро бегают и громко ржут: иго-го!', model: 'horse' },
+  { id: 'alpaca', name: 'Альпака Пушинка', emoji: '🦙', rarity: 3, r: 0.62, snd: '', fact: 'Альпаки живут высоко в горах, а их шерсть очень тёплая.', model: 'alpaca' },
+  { id: 'shiba', name: 'Сиба-ину Моти', emoji: '🐕', rarity: 2, r: 0.56, snd: 'animal_dog_happy', fact: 'Сиба-ину — смешные собачки из Японии, они похожи на лисичек.', model: 'shiba' },
+  { id: 'husky', name: 'Хаски Метелица', emoji: '🐕', rarity: 2, r: 0.58, snd: 'animal_dog_2', fact: 'Хаски возят санки по снегу и совсем не боятся мороза.', model: 'husky' },
+  { id: 'deer', name: 'Оленёнок Лесик', emoji: '🦌', rarity: 3, r: 0.62, snd: '', fact: 'Олени живут в лесу, а у пап-оленей вырастают ветвистые рога.', model: 'deer' },
   { id: 'unicorn', name: 'Единорожка Радуга', emoji: '🦄', rarity: 4, r: 0.66, snd: '', fact: 'Единорог — волшебный зверь из сказок.',
     build(a) {
       base(a, { fur: '#ffffff', belly: '#fdf3ff', foot: '#ffd04a' });
@@ -313,14 +320,45 @@ function mergeParts(parts) {
   return out;
 }
 
+const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const b64 = (d) => { const s = atob(d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+
+/** Геометрия из блока plush_models.js (формат описан в tools/quaternius/build.py). */
+function modelGeometry(m) {
+  const buf = b64(m.d), v = m.v;
+  const q = new Uint16Array(buf.slice(0, v * 6));
+  const nr = new Int8Array(buf.slice(v * 6, v * 9));
+  const cb = new Uint8Array(buf.slice(v * 9, v * 12));
+  const ix = new Uint16Array(buf.slice(v * 12, v * 12 + m.i * 2));
+  const pos = new Float32Array(v * 3), nor = new Float32Array(v * 3), col = new Float32Array(v * 3);
+  const lut = new Float32Array(256).map((_, i) => srgbToLinear(i / 255));
+  for (let k = 0; k < v; k++) {
+    for (let c = 0; c < 3; c++) {
+      pos[k * 3 + c] = m.min[c] + (q[k * 3 + c] / 65535) * (m.max[c] - m.min[c]);
+      nor[k * 3 + c] = nr[k * 3 + c] / 127;
+      col[k * 3 + c] = lut[cb[k * 3 + c]];
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
+  return g;
+}
+
 const geoCache = {};
 /** Геометрия зверя: по центру, высота ≈ 2r (чуть больше), чтобы сфера физики с ним совпадала. */
 export function plushGeometry(id) {
   if (geoCache[id]) return geoCache[id];
   const sp = SPECIES_BY_ID[id];
-  const b = new Builder();
-  sp.build(b);
-  const g = mergeParts(b.parts);
+  let g;
+  if (sp.model) g = modelGeometry(MODELS[sp.model]);
+  else {
+    const b = new Builder();
+    sp.build(b);
+    g = mergeParts(b.parts);
+  }
   g.computeBoundingBox();
   const bb = g.boundingBox;
   const h = bb.max.y - bb.min.y, w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);

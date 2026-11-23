@@ -122,13 +122,7 @@ fun ParentSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "🎵 Фоновая музыка",
-                            style = PlayTypography.bodyLarge,
-                            fontSize = 15.sp,
-                            color = ColorInk,
-                            fontWeight = FontWeight.Bold
-                        )
+                        IconLabel(TablerIcons.Music, "Фоновая музыка")
                         Text(
                             text = "Звуки игр, голоса и зверята остаются включёнными",
                             fontSize = 11.5.sp,
@@ -154,13 +148,7 @@ fun ParentSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "🌿 Спокойные анимации",
-                            style = PlayTypography.bodyLarge,
-                            fontSize = 15.sp,
-                            color = ColorInk,
-                            fontWeight = FontWeight.Bold
-                        )
+                        IconLabel(TablerIcons.Leaf, "Спокойные анимации")
                         Text(
                             text = "Меньше конфетти и вспышек, мягкие подсказки",
                             fontSize = 11.5.sp,
@@ -188,13 +176,7 @@ fun ParentSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Вибрация (тактильный отклик)",
-                        style = PlayTypography.bodyLarge,
-                        fontSize = 15.sp,
-                        color = ColorInk,
-                        fontWeight = FontWeight.Bold
-                    )
+                    IconLabel(TablerIcons.Vibration, "Вибрация (тактильный отклик)")
                     Switch(
                         checked = vibrationEnabled,
                         onCheckedChange = {
@@ -218,7 +200,9 @@ fun ParentSettingsDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("🎤 Свои голоса (записать «Молодец!»)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ColorInk)
+                    Icon(TablerIcons.Microphone, contentDescription = null, tint = ColorInk, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Свои голоса (записать «Молодец!»)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ColorInk)
                 }
 
                 Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
@@ -355,6 +339,8 @@ fun ParentSettingsDialog(
                     shape = ShapeSmall,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Icon(TablerIcons.Trash, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = "Сбросить прогресс",
                         color = Color(0xFFC62828),

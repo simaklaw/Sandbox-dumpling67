@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -343,7 +345,7 @@ private fun MineButton(modifier: Modifier, soundManager: SoundManager, haptics: 
 /** Логотип-значок: мордочка Зелика из спрайта заставки (кадр после приземления). */
 @Composable
 private fun ZelikBadge(modifier: Modifier) {
-    val sheet = androidx.compose.ui.res.imageResource(com.example.R.drawable.intro_alien_sheet)
+    val sheet = ImageBitmap.imageResource(com.example.R.drawable.intro_alien_sheet)
     Canvas(modifier) {
         val cell = 320
         val frame = 14

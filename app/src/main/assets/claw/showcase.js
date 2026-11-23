@@ -115,11 +115,11 @@ export class Showcase {
     this.cam.aspect = this.aspect;
     this.cam.updateProjectionMatrix();
     const visW = VIS_H * this.aspect;
-    const landscape = this.aspect > 1.15;
+    const landscape = false; // приложение только портретное: зверёк в верхней части, карточка внизу
     // в альбомной ориентации текст справа, зверёк слева; в портретной зверёк выше середины, текст снизу
     this.homeX = landscape ? -visW * 0.2 : 0;
-    this.homeY = landscape ? -0.1 : 0.55;
-    this.targetH = landscape ? Math.min(2.6, VIS_H * 0.62) : Math.min(2.4, visW * 0.7);
+    this.homeY = landscape ? -0.1 : 0.85;
+    this.targetH = landscape ? Math.min(2.6, VIS_H * 0.62) : Math.min(1.6, visW * 0.8);
     this.group.position.set(this.homeX, this.homeY, 0);
     this.sun.position.set(this.homeX, this.homeY, -2);
     if (this.mesh) this.fitMesh();

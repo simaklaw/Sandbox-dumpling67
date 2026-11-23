@@ -120,24 +120,26 @@ fun PopItScreen(
     fun colorOf(c: Int, r: Int): Color = piColor(boardIdx, board, c, r, frame)
 
     fun toggle(i: Int) {
+        // вдавленную ячейку повторным нажатием не вернуть: только «Перевернуть» или «Сброс»
+        if (pushed[i]) return
         val c = i % board.cols; val r = i / board.cols
-        pushed[i] = !pushed[i]
+        pushed[i] = true
         val (cell, ox, oy) = layout(canvasSize)
         val cx = ox + (c + 0.5f) * cell; val cy = oy + (r + 0.5f) * cell
         val idx = 1 + ((c + r) % 6)
         val now = System.currentTimeMillis()
         if (now - lastSound > 22) {
             lastSound = now
-            sm.play(if (pushed[i]) "pi_in_$idx" else "pi_out_$idx", volume = 1f, rate = 0.98f + Random.nextFloat() * 0.05f)
+            sm.play("pi_in_$idx", volume = 1f, rate = 0.98f + Random.nextFloat() * 0.05f)
         }
-        if (pushed[i]) haptics.vibrate(14L) else haptics.vibrate(8L)
+        haptics.vibrate(14L)
         val col = colorOf(c, r)
         for (k in 0 until 5) {
             val a = Random.nextFloat() * 2f * PI.toFloat(); val s = cell * (0.02f + Random.nextFloat() * 0.04f)
             sparks.add(PiSpark(cx, cy, cos(a) * s, sin(a) * s, 1f, col.copy(alpha = 0.9f)))
         }
         recount()
-        if (count == total() && pushed[i]) { celebrate = 1f; soundPlayer.playSparkleChime(); haptics.vibrateSquish() }
+        if (count == total()) { celebrate = 1f; soundPlayer.playSparkleChime(); haptics.vibrateSquish() }
     }
 
     fun flipBoard() {
@@ -267,9 +269,17 @@ private fun DrawScope.drawBoard(
             drawCircle(Brush.radialGradient(listOf(Color(0xFFC4B5FD), base), Offset(ox + (c + 0.5f) * cell, oy + (r + 0.5f) * cell), cell * 0.8f), cell * 0.7f, Offset(ox + (c + 0.5f) * cell, oy + (r + 0.5f) * cell))
         }
     } else {
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(ox - 22f + 4f, oy - 22f + 10f), Size(w + 44f, h + 44f), CornerRadius(60f))
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFA78BFA), base, Color(0xFF5B21B6)), Offset(ox, oy), Offset(ox + w, oy + h)), Offset(ox - 22f, oy - 22f), Size(w + 44f, h + 44f), CornerRadius(60f))
-        drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(ox - 22f, oy - 22f), Size(w + 44f, h + 44f), CornerRadius(60f), style = Stroke(3f))
+        // толстая ребристая рамка: объёмный борт, внутренняя фаска и «пол» под ячейками
+        val pad = 26f
+        val rim = Size(w + pad * 2, h + pad * 2)
+        drawRoundRect(Color.Black.copy(alpha = 0.32f), Offset(ox - pad + 4f, oy - pad + 12f), rim, CornerRadius(64f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFC4B5FD), base, Color(0xFF4C1D95)), Offset(ox - pad, oy - pad), Offset(ox + w + pad, oy + h + pad)), Offset(ox - pad, oy - pad), rim, CornerRadius(64f))
+        drawRoundRect(Color.White.copy(alpha = 0.40f), Offset(ox - pad, oy - pad), rim, CornerRadius(64f), style = Stroke(3f))
+        val lip = 11f
+        val inner = Size(w + (pad - lip) * 2, h + (pad - lip) * 2)
+        drawRoundRect(Color(0xFF3B1A78).copy(alpha = 0.55f), Offset(ox - pad + lip, oy - pad + lip), inner, CornerRadius(48f), style = Stroke(7f))
+        drawRoundRect(Color.White.copy(alpha = 0.28f), Offset(ox - pad + lip + 5f, oy - pad + lip + 5f), Size(inner.width - 10f, inner.height - 10f), CornerRadius(44f), style = Stroke(2.5f))
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF5B21B6), Color(0xFF6D28D9)), oy - pad, oy + h + pad), Offset(ox - pad + lip + 3f, oy - pad + lip + 3f), Size(inner.width - 6f, inner.height - 6f), CornerRadius(42f))
     }
     // фактура силикона: мелкая «зернистость» листа
     for (k in 0 until 160) {
@@ -281,6 +291,7 @@ private fun DrawScope.drawBoard(
         val i = r * board.cols + c
         drawPopCell(Offset(ox + (c + 0.5f) * cell, oy + (r + 0.5f) * cell), cell * 0.40f, colorOf(c, r), anim[i], i, board.style)
     }
+    if (boardIdx != 1 && boardIdx != 2) drawRibs(board, boardIdx, ox, oy, cell)
     for (s in sparks) drawCircle(s.c.copy(alpha = s.life.coerceIn(0f, 1f)), 5f * s.life.coerceIn(0.3f, 1f), Offset(s.x, s.y))
     if (celebrate > 0f) {
         val t = 1f - celebrate
@@ -358,4 +369,20 @@ private fun DrawScope.drawPopCell(ctr: Offset, R: Float, col: Color, aRaw: Float
         drawCircle(deep.copy(alpha = 0.75f), rr, ctr, style = Stroke(R * 0.06f))
         drawCircle(Color.White.copy(alpha = 0.22f), rr * 1.07f, Offset(cx, cy + R * 0.03f), style = Stroke(1.6f))
     }
+}
+
+/** Рёбра-перегородки между рядами ячеек, как у настоящего поп-ита: вертикальные у всех, горизонтальные — кроме «Радуги». */
+private fun DrawScope.drawRibs(board: PiBoard, boardIdx: Int, ox: Float, oy: Float, cell: Float) {
+    val w = cell * board.cols; val h = cell * board.rows
+    val t = cell * 0.085f
+    fun rib(x: Float, y: Float, rw: Float, rh: Float, vertical: Boolean) {
+        val radius = CornerRadius(minOf(rw, rh) / 2f)
+        drawRoundRect(Color.Black.copy(alpha = 0.30f), Offset(x + (if (vertical) 3f else 0f), y + (if (vertical) 0f else 3f)), Size(rw, rh), radius)
+        val br = if (vertical) Brush.horizontalGradient(listOf(Color(0xFFDDD6FE), Color(0xFF8B5CF6), Color(0xFF5B21B6)), x, x + rw)
+                 else Brush.verticalGradient(listOf(Color(0xFFDDD6FE), Color(0xFF8B5CF6), Color(0xFF5B21B6)), y, y + rh)
+        drawRoundRect(br, Offset(x, y), Size(rw, rh), radius)
+        drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(x, y), Size(rw, rh), radius, style = Stroke(1.5f))
+    }
+    for (c in 1 until board.cols) rib(ox + c * cell - t / 2f, oy, t, h, true)
+    if (boardIdx != 0) for (r in 1 until board.rows) rib(ox, oy + r * cell - t / 2f, w, t, false)
 }

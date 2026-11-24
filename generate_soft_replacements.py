@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Чистка звука: Смешинки/Зелик/раннер/успех + все клиппующие семьи (fx_it_*, lw2_*, cw2_*, sw_*, btn_*).
+"""Чистка звука: Смешинки/Зелик/раннер/успех + все клиппующие семьи (lw2_*, cw2_*, sw_*, btn_*).
 Имена НЕ меняются. Погоду/музыку/лупы/bb2_/животных/голоса/_en НЕ трогаем.
 Стандарт: моно 44.1k OGG q4, пик<=0.72, RMS -22..-13.
 Запуск: --dry | (боевой) | --verify | --only=zb_
@@ -161,21 +161,11 @@ NORMALIZE = {
     "fx_magic_sparkle", "fx_sparkle_chime", "fx_chime", "star_burst", "rainbow_chime", "chime", "pickup",
     "sw_rage", "sw_warn", "sw_hit",
 }
-# Шаг 0 (аудит): всё, что реально клиппует (пик > 1.0) вне исключений: fx_it_* (награды/удары
-# монстриков и Зелика), lw2_*, cw2_*, sw_*, btn_*, sg_shot, fx_bd_flap, decor_*, шумовые.
+# Шаг 0 (аудит): всё, что реально клиппует (пик > 1.0) вне исключений: lw2_*, cw2_*, sw_*, btn_*, sg_shot, fx_bd_flap, decor_*, шумовые.
 NORMALIZE |= {
  "btn_cymbal", "btn_magic", "btn_rocket", "btn_zip", "cw2_arrive", "cw2_foam", "cw2_honk",
  "cw2_reward", "cw2_rinse", "cw2_scrub", "cw2_sparkle", "decor_cloud", "decor_crayon", "decor_kite",
- "fx_bd_flap", "fx_it_drg_10", "fx_it_drg_11", "fx_it_drg_19", "fx_it_drg_20", "fx_it_drg_21",
- "fx_it_drp_1", "fx_it_drp_11", "fx_it_drp_14", "fx_it_drp_17", "fx_it_drp_18", "fx_it_drp_19",
- "fx_it_drp_2", "fx_it_drp_22", "fx_it_drp_27", "fx_it_drp_28", "fx_it_drp_3", "fx_it_drp_30",
- "fx_it_drp_31", "fx_it_drp_32", "fx_it_drp_4", "fx_it_drp_5", "fx_it_drp_6", "fx_it_drp_7",
- "fx_it_drp_8", "fx_it_dst_11", "fx_it_dst_18", "fx_it_dst_21", "fx_it_dst_6", "fx_it_dst_7",
- "fx_it_dst_9", "fx_it_eqp_10", "fx_it_eqp_11", "fx_it_eqp_12", "fx_it_eqp_13", "fx_it_eqp_6",
- "fx_it_eqp_8", "fx_it_eqp_9", "fx_it_inv_1", "fx_it_inv_10", "fx_it_inv_12", "fx_it_inv_15",
- "fx_it_inv_3", "fx_it_inv_4", "fx_it_inv_5", "fx_it_pck_11", "fx_it_pck_17", "fx_it_pck_18",
- "fx_it_pck_19", "fx_it_pck_2", "fx_it_pck_20", "fx_it_pck_22", "fx_it_pck_24", "fx_it_pck_25",
- "fx_it_pck_6", "fx_it_pck_9", "fx_ui_click", "kite_swoosh", "lw2_drop", "lw2_open", "lw2_pin",
+ "fx_bd_flap", "fx_ui_click", "kite_swoosh", "lw2_drop", "lw2_open", "lw2_pin",
  "lw2_pop", "lw2_powder", "lw2_reward", "lw2_stain", "lw2_start", "lw2_success", "parachute_open",
  "sg_shot", "shoot", "sm_giggle", "sm_hic", "sm_party", "sm_smooch", "sm_sneeze", "sm_tickle",
  "sm_yawn", "steam", "sw_boom", "sw_chomp", "sw_crunch", "sw_dash", "sw_miss", "sw_start",

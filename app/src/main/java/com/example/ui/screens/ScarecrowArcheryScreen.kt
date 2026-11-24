@@ -9,16 +9,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -28,17 +26,75 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.screens.Archery.*
 import com.example.shared.*
-import com.example.shared.scene.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.*
 import kotlin.random.Random
+
+// Физика в dp: на любой плотности экрана стрела летит одинаково (раньше был подогнанный множитель 2.2).
+private const val GRAVITY_DP = 1120f   // dp/с²
+private const val LAUNCH_K = 14.3f     // скорость (dp/с) на каждый dp натяжения
+private const val MAX_PULL_DP = 150f
+private const val MIN_PULL_DP = 28f
+private const val ARROW_LEN_DP = 64f
+private const val MAX_TRAIL = 12
+private const val MAX_FLYING = 4
+private const val RELOAD_SEC = 0.32f
+
+/** Минимальное расстояние от траектории до цели (цель может ехать со скоростью targetVx). */
+private fun closestApproach(start: Offset, v0: Offset, g: Float, target: Offset, targetVx: Float): Float {
+    var best = Float.MAX_VALUE
+    var p = start
+    var v = v0
+    var t = 0f
+    val dt = 1f / 90f
+    while (t < 2.4f) {
+        v = Offset(v.x, v.y + g * dt)
+        p = Offset(p.x + v.x * dt, p.y + v.y * dt)
+        t += dt
+        val d = (p - Offset(target.x + targetVx * t, target.y)).getDistance()
+        if (d < best) best = d
+        if (v.y > 0f && p.y > target.y + 500f) break
+    }
+    return best
+}
+
+/**
+ * Мягкая помощь прицела: если выстрел прошёл рядом с чучелом, чуть довернуть вектор в сторону попадания.
+ * Далёкие промахи не трогаем — стрела честно улетает мимо.
+ */
+private fun assistLaunch(start: Offset, v: Offset, g: Float, target: Offset, targetVx: Float, radius: Float): Offset {
+    val base = closestApproach(start, v, g, target, targetVx)
+    if (base > radius || base < radius * 0.12f) return v
+    var bestV = v
+    var bestD = base
+    for (k in -10..10) {
+        val a = k * PI.toFloat() / 180f
+        val rv = Offset(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a))
+        val d = closestApproach(start, rv, g, target, targetVx)
+        if (d < bestD) { bestD = d; bestV = rv }
+    }
+    return lerp(v, bestV, 0.65f)
+}
+
+/** Зона попадания в системе чучела (u — пикселей на «dp чучела»). null — мимо. */
+private fun hitZoneAt(lx: Float, ly: Float, u: Float): HitZone? {
+    // голова и шляпа
+    if (hypot(lx, ly + 40f * u) <= 48f * u) return HitZone.HEAD
+    if (abs(lx) <= 58f * u && ly in (-108f * u)..(-62f * u)) return HitZone.HEAD
+    // руки
+    if (lx in (-139f * u)..(-40f * u) && abs(ly - 23f * u) <= 26f * u) return HitZone.LEFT_ARM
+    if (lx in (40f * u)..(139f * u) && abs(ly - 23f * u) <= 26f * u) return HitZone.RIGHT_ARM
+    // туловище и шест
+    if (abs(lx) <= 50f * u && ly in (-4f * u)..(118f * u)) return HitZone.BODY
+    if (abs(lx) <= 14f * u && ly in (118f * u)..(200f * u)) return HitZone.BODY
+    return null
+}
 
 @Composable
 fun ScarecrowArcheryScreen(
@@ -53,24 +109,15 @@ fun ScarecrowArcheryScreen(
     val haptics = rememberHaptics()
     val coroutineScope = rememberCoroutineScope()
 
-    // Preferences for first-launch hint
     val prefs = remember { context.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE) }
     var isFirstLaunch by remember { mutableStateOf(prefs.getBoolean("first_launch_archery", true)) }
-
-    // Selected Arrow State
-    var selectedArrowType by remember { mutableStateOf(ArrowType.NORMAL) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showIdleHint by remember { mutableStateOf(false) }
 
-    // Big Pop-out Badge Animation (150 dp in center on arrow selection)
-    var bigBadgeArrow by remember { mutableStateOf<ArrowType?>(null) }
-    val badgeScale = remember { Animatable(0f) }
-    val badgeAlpha = remember { Animatable(0f) }
-
-    // Hit dots counter (0 to 7)
+    // Счётчик попаданий (0..7)
     var hitDotsCount by remember { mutableIntStateOf(0) }
 
-    // Scarecrow Animations
+    // Анимации чучела
     val scarecrowIdleTransition = rememberInfiniteTransition(label = "scarecrowIdle")
     val idleSwayDeg by scarecrowIdleTransition.animateFloat(
         initialValue = -2.2f,
@@ -81,6 +128,12 @@ fun ScarecrowArcheryScreen(
         ),
         label = "idleSway"
     )
+    val skyShift by scarecrowIdleTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(120_000, easing = LinearEasing)),
+        label = "skyShift"
+    )
 
     val scarecrowWobbleAngle = remember { Animatable(0f) }
     val scarecrowHatOffsetY = remember { Animatable(0f) }
@@ -89,18 +142,25 @@ fun ScarecrowArcheryScreen(
     val scarecrowRightArmWave = remember { Animatable(0f) }
     val scarecrowSpinAngle = remember { Animatable(0f) }
 
-    // Bow Drag / Slingshot State
+    // Лук: натяжение тетивы
     var bowCenterPx by remember { mutableStateOf(Offset.Zero) }
-    var bowWidthPx by remember { mutableFloatStateOf(0f) }
     var isDraggingBow by remember { mutableStateOf(false) }
-    var bowDragOffsetPx by remember { mutableStateOf(Offset.Zero) } // Relative to bow center
+    var bowDragOffsetPx by remember { mutableStateOf(Offset.Zero) } // относительно центра лука
 
-    // Arrow Physics State
-    var activeFlyingArrow by remember { mutableStateOf<FlyingArrow?>(null) }
+    // Дрожание тетивы после выстрела и перезарядка
+    var vibDir by remember { mutableStateOf(Offset(0f, 1f)) }
+    var vibAmpPx by remember { mutableFloatStateOf(0f) }
+    var vibT by remember { mutableFloatStateOf(0f) }
+    var stringVibPx by remember { mutableFloatStateOf(0f) }
+    var reloadSec by remember { mutableFloatStateOf(0f) }
+
+    // Стрелы
+    val flyingArrows = remember { mutableStateListOf<FlyingArrow>() }
     val stuckArrows = remember { mutableStateListOf<StuckArrow>() }
     val groundArrows = remember { mutableStateListOf<StuckArrow>() }
+    var frameTick by remember { mutableIntStateOf(0) }
 
-    // Particle Systems (Max 20 particles pool)
+    // Частицы
     val particles = remember { mutableStateListOf<ArcheryParticle>() }
     val confetti = remember { com.example.shared.ConfettiSystem() }
 
@@ -109,20 +169,50 @@ fun ScarecrowArcheryScreen(
     var scarecrowXFrac by remember { mutableFloatStateOf(0.5f) }
     var scarecrowVxPx by remember { mutableFloatStateOf(0f) }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
+    var canvasHeightPx by remember { mutableFloatStateOf(0f) }
     val dens = LocalDensity.current.density
 
-    // Scarecrow Visual Center and Bounds
     var scarecrowCenterPx by remember { mutableStateOf(Offset.Zero) }
     var scarecrowScale by remember { mutableFloatStateOf(1f) }
 
-    // Inactivity 6s hint monitor after changing arrow
     LaunchedEffect(lastInteractionTime) {
         showIdleHint = false
         delay(6000)
         showIdleHint = true
     }
 
-    // Physics Simulation Loop (Frame Rate Sync)
+    fun spawnPuff(at: Offset, head: Boolean) {
+        repeat(if (head) 9 else 7) {
+            val a = Random.nextFloat() * 2f * PI.toFloat()
+            val sp = (Random.nextFloat() * 220f + 70f) * dens / 2.75f
+            particles.add(
+                ArcheryParticle(
+                    x = at.x, y = at.y, vx = cos(a) * sp, vy = sin(a) * sp - 60f,
+                    color = if (it % 2 == 0) Color(0xFFFFE082) else Color(0xFFD7CCC8),
+                    radius = (Random.nextFloat() * 4f + 4f) * dens
+                )
+            )
+        }
+        particles.add(ArcheryParticle(x = at.x, y = at.y, vx = 0f, vy = 0f, color = ColorWhite, radius = 8f * dens, lifeSec = 0.35f, ring = true))
+        while (particles.size > 40) particles.removeAt(0)
+    }
+
+    fun shoot(from: Offset, velocity: Offset, power: Float) {
+        if (flyingArrows.size >= MAX_FLYING) flyingArrows.removeAt(0)
+        flyingArrows.add(
+            FlyingArrow(
+                id = System.nanoTime(),
+                position = from,
+                velocity = velocity,
+                angleDeg = atan2(velocity.y, velocity.x) * 180f / PI.toFloat()
+            )
+        )
+        reloadSec = RELOAD_SEC
+        soundHelper.playShoot(power)
+        haptics.vibrate(20)
+    }
+
+    // Цикл физики
     LaunchedEffect(Unit) {
         var lastTimeNanos = 0L
         while (isActive) {
@@ -133,13 +223,13 @@ fun ScarecrowArcheryScreen(
                 }
                 val dt = ((nowNanos - lastTimeNanos) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
                 lastTimeNanos = nowNanos
+                frameTick++
 
-                // 0. Движение чучела (режим «мишень едет»)
+                // Движение чучела (режим «мишень едет»)
                 if (movingMode) {
                     scarecrowXFrac -= dt * 0.13f
                     scarecrowVxPx = -0.13f * canvasWidthPx
                     if (scarecrowXFrac < -0.3f) {
-                        // уехало — справа появляется следующее чучело
                         scarecrowXFrac = 1.3f
                         stuckArrows.clear()
                         soundHelper.playScarecrowGiggle()
@@ -151,246 +241,182 @@ fun ScarecrowArcheryScreen(
                     } else scarecrowXFrac = 0.5f
                 }
 
-                // 1. Update flying arrow
-                activeFlyingArrow?.let { arrow ->
+                // Дрожание тетивы и перезарядка
+                if (reloadSec > 0f) reloadSec = max(0f, reloadSec - dt)
+                if (vibAmpPx > 0f) {
+                    vibT += dt
+                    val decay = exp(-8f * vibT)
+                    stringVibPx = vibAmpPx * decay * cos(52f * vibT)
+                    if (decay < 0.03f) { vibAmpPx = 0f; stringVibPx = 0f }
+                }
+
+                // Стрелы: подшаги, чтобы быстрая стрела не пролетала сквозь чучело
+                val g = GRAVITY_DP * dens
+                val u = dens * scarecrowScale
+                val groundY = canvasHeightPx * 0.84f
+                val iter = flyingArrows.iterator()
+                while (iter.hasNext()) {
+                    val arrow = iter.next()
                     arrow.ageSec += dt
+                    val speed = arrow.velocity.getDistance()
+                    val steps = ceil(speed * dt / (9f * dens)).toInt().coerceIn(1, 14)
+                    val sdt = dt / steps
+                    var finished = false
+                    for (s in 0 until steps) {
+                        arrow.velocity = Offset(arrow.velocity.x, arrow.velocity.y + g * sdt)
+                        arrow.position = Offset(arrow.position.x + arrow.velocity.x * sdt, arrow.position.y + arrow.velocity.y * sdt)
 
-                    // Soft Guidance towards scarecrow center if trajectory passes near
-                    if (scarecrowCenterPx != Offset.Zero) {
-                        val toTarget = (scarecrowCenterPx + Offset(scarecrowVxPx * 0.35f, 0f)) - arrow.position
-                        val distToCenter = toTarget.getDistance()
-                        if (distToCenter < 240f && !arrow.isAssisted) {
-                            arrow.isAssisted = true
-                            val correction = toTarget * 0.35f * dt * 4f
-                            arrow.velocity = Offset(arrow.velocity.x + correction.x, arrow.velocity.y + correction.y)
-                        }
-                    }
+                        if (scarecrowCenterPx != Offset.Zero) {
+                            val dx = arrow.position.x - scarecrowCenterPx.x
+                            val dy = arrow.position.y - scarecrowCenterPx.y
+                            val ang = (scarecrowWobbleAngle.value + idleSwayDeg + scarecrowSpinAngle.value) * PI.toFloat() / 180f
+                            val lx = dx * cos(ang) + dy * sin(ang)
+                            val ly = -dx * sin(ang) + dy * cos(ang)
+                            val zone = hitZoneAt(lx, ly, u)
+                            if (zone != null) {
+                                arrow.angleDeg = atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()
+                                val head = zone == HitZone.HEAD
+                                soundHelper.playHit(head)
+                                haptics.vibrate(25)
+                                spawnPuff(arrow.position, head)
 
-                    // Parabolic Gravity (1400 dp/s²)
-                    val gravityPx = 1400f * 2.2f // scaled to screen density
-                    arrow.velocity = Offset(
-                        arrow.velocity.x,
-                        arrow.velocity.y + gravityPx * dt
-                    )
-                    arrow.position = Offset(
-                        arrow.position.x + arrow.velocity.x * dt,
-                        arrow.position.y + arrow.velocity.y * dt
-                    )
-                    arrow.angleDeg = (atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat())
-
-                    // Collision Check with Scarecrow
-                    if (scarecrowCenterPx != Offset.Zero) {
-                        val dx = arrow.position.x - scarecrowCenterPx.x
-                        val dy = arrow.position.y - scarecrowCenterPx.y
-
-                        // Generous 120% Hitbox zones
-                        val headRadius = 75f * scarecrowScale
-                        val bodyHalfW = 65f * scarecrowScale
-                        val bodyHalfH = 95f * scarecrowScale
-                        val armLength = 115f * scarecrowScale
-                        val armThickness = 45f * scarecrowScale
-
-                        var hitZone: HitZone? = null
-
-                        if (sqrt(dx * dx + (dy + 90f * scarecrowScale) * (dy + 90f * scarecrowScale)) <= headRadius) {
-                            hitZone = HitZone.HEAD
-                        } else if (abs(dx) <= bodyHalfW && dy in (-20f * scarecrowScale)..(130f * scarecrowScale)) {
-                            hitZone = HitZone.BODY
-                        } else if (dx in (-bodyHalfW - armLength)..(-bodyHalfW) && abs(dy - 10f * scarecrowScale) <= armThickness) {
-                            hitZone = HitZone.LEFT_ARM
-                        } else if (dx in (bodyHalfW)..(bodyHalfW + armLength) && abs(dy - 10f * scarecrowScale) <= armThickness) {
-                            hitZone = HitZone.RIGHT_ARM
-                        }
-
-                        if (hitZone != null) {
-                            // Hit registered!
-                            soundHelper.playHit(arrow.type)
-                            haptics.vibrate(25)
-
-                            // Hit reaction animation
-                            coroutineScope.launch {
-                                when (hitZone) {
-                                    HitZone.HEAD -> {
-                                        soundHelper.playScarecrowGiggle()
-                                        launch {
-                                            scarecrowHatOffsetY.animateTo(-45f, tween(150, easing = FastOutSlowInEasing))
-                                            scarecrowHatOffsetY.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+                                coroutineScope.launch {
+                                    when (zone) {
+                                        HitZone.HEAD -> {
+                                            soundHelper.playScarecrowGiggle()
+                                            launch {
+                                                scarecrowHatOffsetY.animateTo(-45f * dens / 2.75f, tween(150, easing = FastOutSlowInEasing))
+                                                scarecrowHatOffsetY.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+                                            }
+                                            launch {
+                                                scarecrowEyesScale.animateTo(1.4f, tween(150))
+                                                scarecrowEyesScale.animateTo(1.0f, tween(250))
+                                            }
+                                            confetti.stars(arrow.position.x, arrow.position.y, 8)
                                         }
-                                        launch {
-                                            scarecrowEyesScale.animateTo(1.4f, tween(150))
-                                            scarecrowEyesScale.animateTo(1.0f, tween(250))
+                                        HitZone.BODY -> {
+                                            soundHelper.playWobble()
+                                            scarecrowWobbleAngle.animateTo(7f, tween(120))
+                                            scarecrowWobbleAngle.animateTo(-7f, tween(150))
+                                            scarecrowWobbleAngle.animateTo(4f, tween(150))
+                                            scarecrowWobbleAngle.animateTo(0f, tween(180))
                                         }
-                                    }
-                                    HitZone.BODY -> {
-                                        soundHelper.playWobble()
-                                        scarecrowWobbleAngle.animateTo(7f, tween(120))
-                                        scarecrowWobbleAngle.animateTo(-7f, tween(150))
-                                        scarecrowWobbleAngle.animateTo(4f, tween(150))
-                                        scarecrowWobbleAngle.animateTo(0f, tween(180))
-                                    }
-                                    HitZone.LEFT_ARM -> {
-                                        soundHelper.playWobble()
-                                        scarecrowLeftArmWave.animateTo(18f, tween(120))
-                                        scarecrowLeftArmWave.animateTo(-12f, tween(150))
-                                        scarecrowLeftArmWave.animateTo(0f, tween(180))
-                                    }
-                                    HitZone.RIGHT_ARM -> {
-                                        soundHelper.playWobble()
-                                        scarecrowRightArmWave.animateTo(-18f, tween(120))
-                                        scarecrowRightArmWave.animateTo(12f, tween(150))
-                                        scarecrowRightArmWave.animateTo(0f, tween(180))
+                                        HitZone.LEFT_ARM -> {
+                                            soundHelper.playWobble()
+                                            scarecrowLeftArmWave.animateTo(18f, tween(120))
+                                            scarecrowLeftArmWave.animateTo(-12f, tween(150))
+                                            scarecrowLeftArmWave.animateTo(0f, tween(180))
+                                        }
+                                        HitZone.RIGHT_ARM -> {
+                                            soundHelper.playWobble()
+                                            scarecrowRightArmWave.animateTo(-18f, tween(120))
+                                            scarecrowRightArmWave.animateTo(12f, tween(150))
+                                            scarecrowRightArmWave.animateTo(0f, tween(180))
+                                        }
                                     }
                                 }
-                            }
 
-                            // Spawn 6 soft particles of arrow color
-                            repeat(7) {
-                                val pAngle = Random.nextFloat() * 2f * PI.toFloat()
-                                val pSpeed = Random.nextFloat() * 220f + 60f
-                                particles.add(
-                                    ArcheryParticle(
-                                        x = arrow.position.x,
-                                        y = arrow.position.y,
-                                        vx = cos(pAngle) * pSpeed,
-                                        vy = sin(pAngle) * pSpeed - 60f,
-                                        color = arrow.type.particleColor,
-                                        radius = Random.nextFloat() * 6f + 5f
+                                // Стрела втыкается чуть глубже точки касания, в системе координат чучела
+                                val dirX = cos(arrow.angleDeg * PI.toFloat() / 180f)
+                                val dirY = sin(arrow.angleDeg * PI.toFloat() / 180f)
+                                val ex = dx + dirX * 6f * dens
+                                val ey = dy + dirY * 6f * dens
+                                if (stuckArrows.size >= 10) stuckArrows.removeAt(0)
+                                stuckArrows.add(
+                                    StuckArrow(
+                                        id = arrow.id,
+                                        localOffset = Offset(ex * cos(ang) + ey * sin(ang), -ex * sin(ang) + ey * cos(ang)),
+                                        angleDeg = arrow.angleDeg - ang * 180f / PI.toFloat(),
+                                        hitZone = zone
                                     )
                                 )
-                            }
 
-                            // Keep pool size under 20
-                            while (particles.size > 20) {
-                                particles.removeAt(0)
-                            }
-
-                            // Store stuck item in scarecrow local space
-                            val currentAngle = (scarecrowWobbleAngle.value + idleSwayDeg + scarecrowSpinAngle.value) * PI.toFloat() / 180f
-                            val relX = dx * cos(-currentAngle) - dy * sin(-currentAngle)
-                            val relY = dx * sin(-currentAngle) + dy * cos(-currentAngle)
-
-                            // Cap at 10 stuck items: oldest item starts fading
-                            if (stuckArrows.size >= 10) {
-                                stuckArrows.removeAt(0)
-                            }
-
-                            stuckArrows.add(
-                                StuckArrow(
-                                    id = arrow.id,
-                                    type = arrow.type,
-                                    localOffset = Offset(relX, relY),
-                                    angleDeg = arrow.angleDeg - (scarecrowWobbleAngle.value + idleSwayDeg + scarecrowSpinAngle.value),
-                                    hitZone = hitZone
-                                )
-                            )
-
-                            // Advance Hit Dots counter
-                            val nextHits = hitDotsCount + 1
-                            if (nextHits >= 7) {
-                                // 7-Hit Auto-Clear Celebration!
-                                hitDotsCount = 0
-                                soundHelper.playFanfare()
-
-                                // 360 degree spin
-                                coroutineScope.launch {
-                                    scarecrowSpinAngle.animateTo(360f, tween(800, easing = FastOutSlowInEasing))
-                                    scarecrowSpinAngle.snapTo(0f)
+                                val nextHits = hitDotsCount + 1
+                                if (nextHits >= 7) {
+                                    hitDotsCount = 0
+                                    soundHelper.playFanfare()
+                                    coroutineScope.launch {
+                                        scarecrowSpinAngle.animateTo(360f, tween(800, easing = FastOutSlowInEasing))
+                                        scarecrowSpinAngle.snapTo(0f)
+                                    }
+                                    stuckArrows.forEach { stuck ->
+                                        stuck.isBlowingAway = true
+                                        stuck.blowAwayVx = (Random.nextFloat() - 0.5f) * 600f * dens / 2.75f
+                                        stuck.blowAwayVy = (-Random.nextFloat() * 400f - 150f) * dens / 2.75f
+                                    }
+                                    confetti.burst(scarecrowCenterPx.x, scarecrowCenterPx.y, 40)
+                                    confetti.stars(scarecrowCenterPx.x, scarecrowCenterPx.y, 10)
+                                } else {
+                                    hitDotsCount = nextHits
                                 }
-
-                                // Arrows blow away in centrifugal directions
-                                stuckArrows.forEach { stuck ->
-                                    stuck.isBlowingAway = true
-                                    stuck.blowAwayVx = (Random.nextFloat() - 0.5f) * 600f
-                                    stuck.blowAwayVy = -Random.nextFloat() * 400f - 150f
-                                }
-
-                                confetti.burst(scarecrowCenterPx.x, scarecrowCenterPx.y, 40)
-                                confetti.stars(scarecrowCenterPx.x, scarecrowCenterPx.y, 10)
-                            } else {
-                                hitDotsCount = nextHits
+                                finished = true
+                                break
                             }
-
-                            activeFlyingArrow = null
                         }
-                    }
 
-                    // Ground hit or out-of-bounds miss
-                    if (activeFlyingArrow != null) {
-                        val groundY = bowCenterPx.y + 40f
-                        if (arrow.position.y >= groundY && arrow.velocity.y > 0) {
-                            // Stuck in ground for 3 seconds, then fades softly
+                        if (arrow.velocity.y > 0f && arrow.position.y >= groundY) {
                             soundHelper.playThud()
+                            spawnPuff(Offset(arrow.position.x, groundY), false)
                             groundArrows.add(
                                 StuckArrow(
                                     id = arrow.id,
-                                    type = arrow.type,
                                     localOffset = Offset(arrow.position.x, groundY),
-                                    angleDeg = arrow.angleDeg.coerceIn(30f, 85f),
+                                    angleDeg = (atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()).coerceIn(35f, 80f),
                                     hitZone = null
                                 )
                             )
-                            activeFlyingArrow = null
-                        } else if (arrow.position.x < -100f || arrow.position.x > 1500f || arrow.position.y > 2500f) {
-                            activeFlyingArrow = null
+                            finished = true
+                            break
                         }
                     }
+                    if (!finished) {
+                        arrow.angleDeg = atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()
+                        arrow.trail.addLast(arrow.position)
+                        while (arrow.trail.size > MAX_TRAIL) arrow.trail.removeFirst()
+                        if (arrow.position.x < -150f * dens || arrow.position.x > canvasWidthPx + 150f * dens || arrow.position.y > canvasHeightPx + 200f * dens) {
+                            finished = true
+                        }
+                    }
+                    if (finished) iter.remove()
                 }
 
-                // 2. Update Particles & Confetti
+                // Частицы
                 for (i in particles.indices.reversed()) {
                     val p = particles[i]
                     p.ageSec += dt
-                    p.vy += 800f * dt
-                    p.x += p.vx * dt
-                    p.y += p.vy * dt
-                    p.alpha = (1.0f - p.ageSec / p.lifeSec).coerceIn(0f, 1f)
-                    if (p.ageSec >= p.lifeSec) {
-                        particles.removeAt(i)
+                    if (p.ring) {
+                        p.radius += 380f * dens / 2.75f * dt
+                    } else {
+                        p.vy += 800f * dens / 2.75f * dt
+                        p.x += p.vx * dt
+                        p.y += p.vy * dt
                     }
+                    p.alpha = (1.0f - p.ageSec / p.lifeSec).coerceIn(0f, 1f)
+                    if (p.ageSec >= p.lifeSec) particles.removeAt(i)
                 }
 
-                // 3. Update Stuck Arrows blowing away
+                // Улетающие стрелы
                 for (i in stuckArrows.indices.reversed()) {
                     val st = stuckArrows[i]
                     if (st.isBlowingAway) {
                         st.localOffset = Offset(st.localOffset.x + st.blowAwayVx * dt, st.localOffset.y + st.blowAwayVy * dt)
-                        st.blowAwayVy += 600f * dt
+                        st.blowAwayVy += 600f * dens / 2.75f * dt
                         st.alpha -= dt * 1.8f
-                        if (st.alpha <= 0f) {
-                            stuckArrows.removeAt(i)
-                        }
+                        if (st.alpha <= 0f) stuckArrows.removeAt(i)
                     }
                 }
 
-                // 4. Update Ground Arrows (fade after 3s)
+                // Стрелы в траве гаснут через 3 с
                 val nowMs = System.currentTimeMillis()
                 for (i in groundArrows.indices.reversed()) {
                     val ga = groundArrows[i]
-                    val elapsed = nowMs - ga.timestamp
-                    if (elapsed > 3000L) {
+                    if (nowMs - ga.timestamp > 3000L) {
                         ga.alpha -= dt * 2f
-                        if (ga.alpha <= 0f) {
-                            groundArrows.removeAt(i)
-                        }
+                        if (ga.alpha <= 0f) groundArrows.removeAt(i)
                     }
                 }
             }
         }
-    }
-
-    val archeryDecors = remember {
-        listOf(
-            DecorSpec(DecorKind.SUN, 0.88f, 0.08f, 76f),
-            DecorSpec(DecorKind.CLOUD, 0.16f, 0.10f, 84f),
-            DecorSpec(DecorKind.CLOUD, 0.58f, 0.12f, 76f),
-            DecorSpec(DecorKind.PUMPKIN, 0.88f, 0.72f, 80f),
-            DecorSpec(DecorKind.PUMPKIN, 0.12f, 0.78f, 76f),
-            DecorSpec(DecorKind.SUNFLOWER, 0.86f, 0.52f, 96f),
-            DecorSpec(DecorKind.BUTTERFLY, 0.18f, 0.28f, 60f),
-            DecorSpec(DecorKind.BIRD, 0.82f, 0.28f, 60f),
-            DecorSpec(DecorKind.FLOWER, 0.08f, 0.54f, 64f),
-            DecorSpec(DecorKind.TREE, 0.08f, 0.38f, 84f)
-        )
     }
 
     Box(
@@ -402,23 +428,13 @@ fun ScarecrowArcheryScreen(
                 detectTapGestures(
                     onTap = {
                         // Лёгкий режим: тап по экрану — стрела сама летит в чучело
-                        if (activeFlyingArrow == null && bowCenterPx != Offset.Zero && scarecrowCenterPx != Offset.Zero) {
+                        if (reloadSec <= 0f && bowCenterPx != Offset.Zero && scarecrowCenterPx != Offset.Zero) {
                             val tf = 0.55f
-                            val g = 1400f * 2.2f
-                            val tx = scarecrowCenterPx.x + scarecrowVxPx * tf + (Random.nextFloat() - 0.5f) * 50f
-                            val ty = scarecrowCenterPx.y + (Random.nextFloat() - 0.5f) * 40f
+                            val gp = GRAVITY_DP * dens
+                            val tx = scarecrowCenterPx.x + scarecrowVxPx * tf + (Random.nextFloat() - 0.5f) * 50f * dens / 2.75f
+                            val ty = scarecrowCenterPx.y + (Random.nextFloat() - 0.5f) * 40f * dens / 2.75f
                             val p0 = bowCenterPx
-                            val vx = (tx - p0.x) / tf
-                            val vy = (ty - p0.y) / tf - 0.5f * g * tf
-                            activeFlyingArrow = FlyingArrow(
-                                id = System.currentTimeMillis(),
-                                type = selectedArrowType,
-                                position = p0,
-                                velocity = Offset(vx, vy),
-                                angleDeg = (atan2(vy, vx) * 180f / PI.toFloat())
-                            )
-                            soundHelper.playShoot()
-                            haptics.vibrate(20)
+                            shoot(p0, Offset((tx - p0.x) / tf, (ty - p0.y) / tf - 0.5f * gp * tf), 0.8f)
                         }
                     },
                     onPress = {
@@ -432,74 +448,61 @@ fun ScarecrowArcheryScreen(
                 )
             }
     ) {
-        // 1. Vector 3-Layer Scene Background: FARM
-        SceneBackground(theme = SceneTheme.FARM)
-
-        // 2. Harmless background decor outside the shooting zone
-        DecorLayer(items = archeryDecors)
-        // Main Interactive Garden Canvas (Scarecrow, Bow, Trajectory, Arrows, Confetti)
+        // Главный холст: фон, чучело, лук, стрелы, частицы
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(selectedArrowType) {
-                    val maxPullDistPx = 160.dp.toPx()
-                    val minPullDistPx = 24.dp.toPx()
-                    val touchRadiusPx = 160.dp.toPx()
+                .pointerInput(Unit) {
+                    val maxPullDistPx = MAX_PULL_DP.dp.toPx()
+                    val minPullDistPx = MIN_PULL_DP.dp.toPx()
 
                     detectDragGestures(
-                        onDragStart = { startOffset ->
+                        onDragStart = {
                             lastInteractionTime = System.currentTimeMillis()
                             showIdleHint = false
                             if (isFirstLaunch) {
                                 isFirstLaunch = false
                                 prefs.edit().putBoolean("first_launch_archery", false).apply()
                             }
-
-                            // Check if drag starts near the bow center
-                            val distToBow = (startOffset - bowCenterPx).getDistance()
-                            if (distToBow >= 0f) { // тянуть тетиву можно из любой точки экрана
-                                isDraggingBow = true
-                                bowDragOffsetPx = Offset.Zero
-                                soundHelper.playBowPull()
-                                haptics.vibrate(15)
-                            }
+                            isDraggingBow = true
+                            bowDragOffsetPx = Offset.Zero
+                            vibAmpPx = 0f
+                            stringVibPx = 0f
+                            soundHelper.playBowPull()
+                            haptics.vibrate(15)
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()
                             if (isDraggingBow) {
                                 lastInteractionTime = System.currentTimeMillis()
-                                val nextOffset = bowDragOffsetPx + dragAmount
-                                // Clamp to downward-pull cone and max pull distance
-                                val clampedDist = nextOffset.getDistance().coerceAtMost(maxPullDistPx)
-                                val angle = atan2(nextOffset.y, nextOffset.x)
-                                bowDragOffsetPx = Offset(
-                                    cos(angle) * clampedDist,
-                                    sin(angle) * clampedDist
-                                )
+                                // тянуть можно только вниз: стрела летит вверх
+                                var next = bowDragOffsetPx + dragAmount
+                                next = Offset(next.x, max(0f, next.y))
+                                val dist = next.getDistance()
+                                bowDragOffsetPx = if (dist > maxPullDistPx) next * (maxPullDistPx / dist) else next
                             }
                         },
                         onDragEnd = {
                             if (isDraggingBow) {
                                 val pullDistance = bowDragOffsetPx.getDistance()
                                 val pullDirection = if (pullDistance > 0f) bowDragOffsetPx / pullDistance else Offset(0f, 1f)
+                                val power = (pullDistance / maxPullDistPx).coerceIn(0f, 1f)
 
-                                if (pullDistance >= minPullDistPx) {
-                                    // Valid Shot! Arrow flies opposite to the pull vector
-                                    val launchSpeedPx = pullDistance * 6.5f * 2.2f
-                                    val launchVelocity = -pullDirection * launchSpeedPx
-
-                                    activeFlyingArrow = FlyingArrow(
-                                        id = System.currentTimeMillis(),
-                                        type = selectedArrowType,
-                                        position = bowCenterPx - pullDirection * 20f,
-                                        velocity = launchVelocity,
-                                        angleDeg = (atan2(launchVelocity.y, launchVelocity.x) * 180f / PI.toFloat())
-                                    )
-
-                                    soundHelper.playShoot()
-                                    haptics.vibrate(20)
-                                } else {
-                                    // Too small pull: cancel softly
+                                if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
+                                    val start = bowCenterPx - pullDirection * 20f * dens / 2.75f
+                                    var v = -pullDirection * (pullDistance * LAUNCH_K)
+                                    if (scarecrowCenterPx != Offset.Zero) {
+                                        v = assistLaunch(
+                                            start, v, GRAVITY_DP * dens,
+                                            scarecrowCenterPx + Offset(0f, -10f * dens * scarecrowScale), scarecrowVxPx,
+                                            110f * dens
+                                        )
+                                    }
+                                    shoot(start, v, power)
+                                    vibDir = pullDirection
+                                    vibAmpPx = pullDistance * 0.55f
+                                    vibT = 0f
+                                } else if (pullDistance >= 1f) {
                                     soundManager.play("soft_no")
                                 }
 
@@ -514,24 +517,31 @@ fun ScarecrowArcheryScreen(
                     )
                 }
         ) {
+            @Suppress("UNUSED_VARIABLE")
+            val tick = frameTick // перерисовка каждый кадр, пока что-то летит
             val width = size.width
             val height = size.height
 
-            // Calculate dynamic key positions
             canvasWidthPx = width
+            canvasHeightPx = height
             val sCenter = Offset(width * scarecrowXFrac, height * 0.30f)
             scarecrowCenterPx = sCenter
-            scarecrowScale = (width / 420f).coerceIn(0.85f, 1.25f)
+            scarecrowScale = (width / (320f * density)).coerceIn(0.85f, 1.25f)
 
             val bWidth = width * 0.36f
-            bowWidthPx = bWidth
             val bCenter = Offset(width / 2f, height * 0.68f)
             bowCenterPx = bCenter
 
-            // 1. Draw Decorative Garden Background in Plasticine Style
-            drawGardenBackground(width, height)
+            drawGardenBackground(width, height, skyShift)
 
-            // 2. Draw Scarecrow with all active animations & stuck arrows
+            // Тень чучела на траве
+            val poleBottom = sCenter.y + 200.dp.toPx() * scarecrowScale
+            drawOval(
+                color = Color(0x33000000).copy(alpha = 0.16f),
+                topLeft = Offset(sCenter.x - 60.dp.toPx() * scarecrowScale, poleBottom - 8.dp.toPx()),
+                size = Size(120.dp.toPx() * scarecrowScale, 18.dp.toPx())
+            )
+
             val totalScarecrowAngle = scarecrowWobbleAngle.value + idleSwayDeg + scarecrowSpinAngle.value
             rotate(degrees = totalScarecrowAngle, pivot = sCenter) {
                 drawPlasticineScarecrow(
@@ -545,68 +555,62 @@ fun ScarecrowArcheryScreen(
                 )
             }
 
-            // 3. Draw Stuck Ground Arrows
             groundArrows.forEach { ga ->
-                drawStuckArrowItem(
-                    pos = ga.localOffset,
-                    angleDeg = ga.angleDeg,
-                    type = ga.type,
-                    alpha = ga.alpha
-                )
+                drawStuckArrowItem(pos = ga.localOffset, angleDeg = ga.angleDeg, alpha = ga.alpha)
             }
 
-            // 4. Draw Flying Arrow
-            activeFlyingArrow?.let { fa ->
-                drawFlyingArrowItem(
-                    pos = fa.position,
-                    angleDeg = fa.angleDeg,
-                    type = fa.type
-                )
+            flyingArrows.forEach { fa ->
+                drawArrowTrail(fa.trail)
+                drawFlyingArrowItem(pos = fa.position, angleDeg = fa.angleDeg)
             }
 
-            // 5. Draw Dotted Aiming Trajectory while pulling
-            if (isDraggingBow && bowDragOffsetPx.getDistance() >= 20.dp.toPx()) {
-                val pullDistance = bowDragOffsetPx.getDistance()
-                val pullDirection = bowDragOffsetPx / pullDistance
-                val launchSpeedPx = pullDistance * 6.5f * 2.2f
-                val launchVelocity = -pullDirection * launchSpeedPx
-
+            // Пунктир прицела и шкала силы
+            val pullDist = bowDragOffsetPx.getDistance()
+            val power = (pullDist / MAX_PULL_DP.dp.toPx()).coerceIn(0f, 1f)
+            if (isDraggingBow && pullDist >= 20.dp.toPx()) {
+                val pullDirection = bowDragOffsetPx / pullDist
                 drawDottedTrajectory(
-                    startPos = bCenter - pullDirection * 20f,
-                    initialVelocity = launchVelocity,
-                    gravity = 1400f * 2.2f
+                    startPos = bCenter - pullDirection * 20f * density / 2.75f,
+                    initialVelocity = -pullDirection * (pullDist * LAUNCH_K),
+                    gravity = GRAVITY_DP * density,
+                    power = power
                 )
             }
 
-            // 6. Draw Bow (Wood, Limbs, Bent String, and Loaded Arrow)
             drawPlasticineBow(
                 center = bCenter,
                 width = bWidth,
                 dragOffset = bowDragOffsetPx,
-                loadedArrowType = selectedArrowType,
-                isDragging = isDraggingBow
+                stringVib = vibDir * stringVibPx,
+                power = power,
+                isDragging = isDraggingBow,
+                showArrow = isDraggingBow || (reloadSec <= 0f && flyingArrows.isEmpty())
             )
 
-            // 7. Draw Soft Impact Particles
+            // Частицы и кольца удара
             particles.forEach { p ->
-                drawCircle(
-                    color = p.color.copy(alpha = p.alpha),
-                    radius = p.radius,
-                    center = Offset(p.x, p.y)
-                )
-                // Plasticine ink contour
-                drawCircle(
-                    color = ColorInk.copy(alpha = p.alpha * 0.7f),
-                    radius = p.radius,
-                    center = Offset(p.x, p.y),
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
+                if (p.ring) {
+                    drawCircle(
+                        color = ColorWhite.copy(alpha = p.alpha * 0.9f),
+                        radius = p.radius,
+                        center = Offset(p.x, p.y),
+                        style = Stroke(width = 3.dp.toPx() * p.alpha + 1f)
+                    )
+                } else {
+                    drawCircle(color = p.color.copy(alpha = p.alpha), radius = p.radius, center = Offset(p.x, p.y))
+                    drawCircle(
+                        color = ColorInk.copy(alpha = p.alpha * 0.7f),
+                        radius = p.radius,
+                        center = Offset(p.x, p.y),
+                        style = Stroke(width = 1.5.dp.toPx())
+                    )
+                }
             }
         }
 
         com.example.shared.ConfettiOverlay(confetti)
 
-        // Top UI Layer: 7-Hit Dots Indicator & Broom Button
+        // Верхняя панель: 7 звёздочек и кнопки
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -614,30 +618,36 @@ fun ScarecrowArcheryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Space for HomeButton (which is placed by MainActivity at TopStart)
+            // Место под «домик» (его ставит MainActivity)
             Spacer(modifier = Modifier.size(76.dp))
 
-            // 7 Round Dots Progress Indicator (Non-textual, toddler-friendly)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .background(ColorWhite.copy(alpha = 0.85f), ShapeCard)
+                    .background(ColorWhite.copy(alpha = 0.88f), ShapeCard)
                     .border(BorderStroke(2.5.dp, ColorInk), ShapeCard)
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
                 for (i in 0 until 7) {
-                    val isFilled = i < hitDotsCount
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .border(BorderStroke(2.dp, ColorInk), CircleShape)
-                            .background(if (isFilled) ColorYellow else ColorBgSoft, CircleShape)
+                    val filled = i < hitDotsCount
+                    val pop by animateFloatAsState(
+                        targetValue = if (filled) 1f else 0.82f,
+                        animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium),
+                        label = "starPop"
                     )
+                    Canvas(modifier = Modifier.size(24.dp)) {
+                        drawStarSticker(
+                            center = Offset(size.width / 2f, size.height / 2f),
+                            radius = size.minDimension / 2f * 0.9f * pop,
+                            alpha = 1f,
+                            fill = if (filled) ColorYellow else ColorBgSoft
+                        )
+                    }
                 }
             }
 
-            // 🧹 Broom / Clear Button (72 dp, ALWAYS visible, clean with one tap)
+            // Метла: стряхнуть все стрелы одним нажатием
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -648,17 +658,13 @@ fun ScarecrowArcheryScreen(
                     .plasticineClickable(haptics = haptics) {
                         soundHelper.playWhoosh()
                         haptics.vibrateShort()
-
-                        // Blow away all stuck arrows with wind animation
                         stuckArrows.forEach { stuck ->
                             stuck.isBlowingAway = true
-                            stuck.blowAwayVx = Random.nextFloat() * 450f + 350f
-                            stuck.blowAwayVy = -Random.nextFloat() * 150f - 50f
+                            stuck.blowAwayVx = (Random.nextFloat() * 450f + 350f) * dens / 2.75f
+                            stuck.blowAwayVy = (-Random.nextFloat() * 150f - 50f) * dens / 2.75f
                         }
                         groundArrows.clear()
                         hitDotsCount = 0
-
-                        // Scarecrow sways happily
                         coroutineScope.launch {
                             scarecrowWobbleAngle.animateTo(10f, tween(150))
                             scarecrowWobbleAngle.animateTo(-10f, tween(180))
@@ -667,14 +673,11 @@ fun ScarecrowArcheryScreen(
                     }
                     .testTag("archery_clean_broom_btn")
             ) {
-                Text(
-                    text = "🧹",
-                    fontSize = 32.sp
-                )
+                Canvas(modifier = Modifier.size(40.dp)) { drawBroomIcon() }
             }
         }
 
-        // Переключатель режима: чучело стоит / проезжает справа налево
+        // Режим мишени: стоит / проезжает справа налево
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -700,94 +703,10 @@ fun ScarecrowArcheryScreen(
                 }
                 .testTag("archery_mode_btn")
         ) {
-            Text(text = if (movingMode) "🏃" else "🧍", fontSize = 34.sp)
+            Canvas(modifier = Modifier.size(44.dp)) { drawTargetModeIcon(moving = movingMode) }
         }
 
-        // Arrow Selector Row (3 round buttons, 88 dp each, at the bottom)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp, start = 16.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ArrowType.values().forEach { arrowType ->
-                val isSelected = selectedArrowType == arrowType
-                val buttonScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.15f else 1.0f,
-                    animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
-                    label = "arrowBtnScale"
-                )
-
-                val btnCircleColor = when (arrowType) {
-                    ArrowType.NORMAL -> Color(0xFFFFE08A)
-                    ArrowType.CARROT -> Color(0xFFFFB347)
-                    ArrowType.STAR -> Color(0xFFC9B3FF)
-                }
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .scale(buttonScale)
-                        .size(88.dp)
-                        .border(
-                            BorderStroke(if (isSelected) 4.5.dp else 2.5.dp, ColorInk),
-                            CircleShape
-                        )
-                        .background(btnCircleColor, CircleShape)
-                        .clip(CircleShape)
-                        .plasticineClickable(haptics = haptics) {
-                            if (selectedArrowType != arrowType) {
-                                selectedArrowType = arrowType
-                                soundHelper.playPop()
-                                soundHelper.playArrowVoice(arrowType)
-                                haptics.vibrate(15)
-
-                                // Trigger big pop-out badge in center of screen
-                                bigBadgeArrow = arrowType
-                                coroutineScope.launch {
-                                    badgeScale.snapTo(0f)
-                                    badgeAlpha.snapTo(1f)
-                                    badgeScale.animateTo(1.2f, tween(180, easing = FastOutSlowInEasing))
-                                    badgeScale.animateTo(1.0f, tween(140))
-                                    delay(480)
-                                    badgeAlpha.animateTo(0f, tween(200))
-                                    bigBadgeArrow = null
-                                }
-                            }
-                        }
-                        .testTag("archery_arrow_btn_${arrowType.name.lowercase()}")
-                ) {
-                    Text(
-                        text = arrowType.iconEmoji,
-                        fontSize = 38.sp
-                    )
-                }
-            }
-        }
-
-        // Center Pop-out Badge (150 dp, scale 0 -> 1.2 -> 1.0, fade out over 800 ms)
-        bigBadgeArrow?.let { badgeType ->
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .scale(badgeScale.value)
-                    .size(150.dp)
-                    .border(BorderStroke(4.dp, ColorInk), CircleShape)
-                    .background(ColorWhite.copy(alpha = badgeAlpha.value), CircleShape)
-                    .clip(CircleShape)
-            ) {
-                Text(
-                    text = badgeType.iconEmoji,
-                    fontSize = 76.sp,
-                    modifier = Modifier.graphicsLayer { alpha = badgeAlpha.value }
-                )
-            }
-        }
-
-        // Hint Hand Gesture: Pull down bowstring & release
+        // Подсказка-рука: потяни тетиву вниз и отпусти
         if (isFirstLaunch || showIdleHint) {
             HintHand(
                 from = Offset(bowCenterPx.x / dens, bowCenterPx.y / dens),
@@ -800,83 +719,7 @@ fun ScarecrowArcheryScreen(
 }
 
 /**
- * 🎨 Plasticine garden background (sky, rolling soft hills, fence, soft grass).
- */
-private fun DrawScope.drawGardenBackground(width: Float, height: Float) {
-    // Sky gradient
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFFE1F5FE), Color(0xFFFFF9C4), Color(0xFFE8F5E9)),
-            startY = 0f,
-            endY = height * 0.7f
-        ),
-        size = Size(width, height)
-    )
-
-    // Soft rolling green hill
-    val hillPath = Path().apply {
-        moveTo(0f, height * 0.52f)
-        quadraticBezierTo(width * 0.3f, height * 0.46f, width * 0.65f, height * 0.50f)
-        quadraticBezierTo(width * 0.85f, height * 0.53f, width, height * 0.49f)
-        lineTo(width, height)
-        lineTo(0f, height)
-        close()
-    }
-    drawPath(hillPath, color = Color(0xFFA5D6A7))
-    drawPath(hillPath, color = ColorInk, style = Stroke(width = 3.dp.toPx()))
-
-    // Decorative plasticine fence posts
-    val fenceY = height * 0.53f
-    val fencePostW = 16.dp.toPx()
-    val fencePostH = 45.dp.toPx()
-    val stepX = width / 7f
-
-    for (i in 0..7) {
-        val px = i * stepX + 6.dp.toPx()
-        drawRoundRect(
-            color = Color(0xFFD7CCC8),
-            topLeft = Offset(px, fenceY - fencePostH),
-            size = Size(fencePostW, fencePostH),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-        )
-        drawRoundRect(
-            color = ColorInk,
-            topLeft = Offset(px, fenceY - fencePostH),
-            size = Size(fencePostW, fencePostH),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-            style = Stroke(width = 2.5.dp.toPx())
-        )
-    }
-
-    // Horizontal fence rail
-    drawRoundRect(
-        color = Color(0xFFBCAAA4),
-        topLeft = Offset(0f, fenceY - fencePostH * 0.55f),
-        size = Size(width, 12.dp.toPx()),
-        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-    )
-    drawRoundRect(
-        color = ColorInk,
-        topLeft = Offset(0f, fenceY - fencePostH * 0.55f),
-        size = Size(width, 12.dp.toPx()),
-        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-        style = Stroke(width = 2.5.dp.toPx())
-    )
-
-    // Foreground lush garden grass
-    val grassPath = Path().apply {
-        moveTo(0f, height * 0.64f)
-        quadraticBezierTo(width * 0.4f, height * 0.61f, width, height * 0.65f)
-        lineTo(width, height)
-        lineTo(0f, height)
-        close()
-    }
-    drawPath(grassPath, color = Color(0xFF81C784))
-    drawPath(grassPath, color = ColorInk, style = Stroke(width = 3.dp.toPx()))
-}
-
-/**
- * 🌾 Detailed Plasticine Scarecrow Drawing with 4 Hit Zones.
+ * 🌾 Пластилиновое чучело с четырьмя зонами попадания (зоны — в hitZoneAt).
  */
 private fun DrawScope.drawPlasticineScarecrow(
     center: Offset,
@@ -972,6 +815,15 @@ private fun DrawScope.drawPlasticineScarecrow(
             center = Offset(rightX + armBarW, rightY + armBarH / 2),
             style = inkStroke
         )
+    }
+
+    // Соломенные пучки из рукавов и из-под шляпы
+    for (k in -1..1) {
+        val sx = center.x - 40.dp.toPx() * scale - armBarW - 8.dp.toPx() * scale
+        val sy = center.y + 10.dp.toPx() * scale + armBarH / 2
+        drawLine(Color(0xFFFFCA28), Offset(sx, sy), Offset(sx - 14.dp.toPx() * scale, sy + k * 8.dp.toPx() * scale), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        val rx = center.x + 40.dp.toPx() * scale + armBarW + 8.dp.toPx() * scale
+        drawLine(Color(0xFFFFCA28), Offset(rx, sy), Offset(rx + 14.dp.toPx() * scale, sy + k * 8.dp.toPx() * scale), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
     }
 
     // 3. Body (Straw Burlap Shirt with cute patches)
@@ -1121,316 +973,220 @@ private fun DrawScope.drawPlasticineScarecrow(
 
     // 6. Stuck Arrows & Star Stickers (Rendered in Scarecrow's local frame)
     stuckArrows.forEach { stuck ->
-        val stuckPos = center + stuck.localOffset
         drawStuckArrowItem(
-            pos = stuckPos,
+            pos = center + stuck.localOffset,
             angleDeg = stuck.angleDeg,
-            type = stuck.type,
             alpha = stuck.alpha
         )
     }
 }
 
 /**
- * 🏹 Wooden Plasticine Bow with string tension and loaded arrow.
+ * 🏹 Лук: изогнутые плечи, рукоять, тетива с дрожанием, шкала силы и стрела на тетиве.
  */
 private fun DrawScope.drawPlasticineBow(
     center: Offset,
     width: Float,
     dragOffset: Offset,
-    loadedArrowType: ArrowType,
-    isDragging: Boolean
+    stringVib: Offset,
+    power: Float,
+    isDragging: Boolean,
+    showArrow: Boolean
 ) {
+    val u = density
     val inkStroke = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     val halfW = width / 2f
-    val bowHeight = 48.dp.toPx()
+    val archH = 58f * u
 
-    // Bow limb tip positions
-    val leftTip = Offset(center.x - halfW, center.y - 10.dp.toPx())
-    val rightTip = Offset(center.x + halfW, center.y - 10.dp.toPx())
+    // Плечи сгибаются: концы тянутся к тетиве, середина проседает
+    val tipPull = Offset(dragOffset.x * 0.06f, dragOffset.y * 0.16f)
+    val leftTip = Offset(center.x - halfW, center.y - 10f * u) + tipPull
+    val rightTip = Offset(center.x + halfW, center.y - 10f * u) + tipPull
+    val sag = dragOffset.y * 0.10f
+    val c1 = Offset(center.x - halfW * 0.55f, center.y - archH * 1.28f + sag)
+    val c2 = Offset(center.x + halfW * 0.55f, center.y - archH * 1.28f + sag)
 
-    // Drag displacement (string touch point)
-    val stringCenter = center + dragOffset
-
-    // 1. Draw Bow Wood Arch (flexes slightly when string is pulled)
-    val flexY = dragOffset.y * 0.12f
     val bowArch = Path().apply {
         moveTo(leftTip.x, leftTip.y)
-        quadraticBezierTo(
-            center.x,
-            center.y - bowHeight + flexY,
-            rightTip.x,
-            rightTip.y
+        cubicTo(c1.x, c1.y, c2.x, c2.y, rightTip.x, rightTip.y)
+    }
+    drawPath(bowArch, color = ColorInk, style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bowArch, color = Color(0xFFA1887F), style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bowArch, color = Color(0xFFD7B8A0), style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round))
+
+    // Рукоять посередине дуги (точка кривой Безье при t = 0,5)
+    val midX = (leftTip.x + 3f * c1.x + 3f * c2.x + rightTip.x) / 8f
+    val midY = (leftTip.y + 3f * c1.y + 3f * c2.y + rightTip.y) / 8f
+    val gripW = 18f * u
+    val gripH = 34f * u
+    drawRoundRect(
+        color = Color(0xFF6D4C41),
+        topLeft = Offset(midX - gripW / 2f, midY - gripH / 2f),
+        size = Size(gripW, gripH),
+        cornerRadius = CornerRadius(7f * u, 7f * u)
+    )
+    drawRoundRect(
+        color = ColorInk,
+        topLeft = Offset(midX - gripW / 2f, midY - gripH / 2f),
+        size = Size(gripW, gripH),
+        cornerRadius = CornerRadius(7f * u, 7f * u),
+        style = Stroke(width = 2.5.dp.toPx())
+    )
+    for (k in -1..1) {
+        drawLine(
+            color = ColorInk.copy(alpha = 0.6f),
+            start = Offset(midX - gripW / 2f + 2f * u, midY + k * 8f * u),
+            end = Offset(midX + gripW / 2f - 2f * u, midY + k * 8f * u),
+            strokeWidth = 1.5.dp.toPx()
         )
     }
 
-    // Wooden limb body
-    drawPath(bowArch, color = Color(0xFFA1887F), style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round))
-    drawPath(bowArch, color = Color(0xFFD7CCC8), style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round))
-    drawPath(bowArch, color = ColorInk, style = inkStroke)
-
-    // Bow Limb End Caps
-    drawCircle(color = Color(0xFF5D4037), radius = 6.dp.toPx(), center = leftTip)
-    drawCircle(color = ColorInk, radius = 6.dp.toPx(), center = leftTip, style = Stroke(width = 2.dp.toPx()))
-    drawCircle(color = Color(0xFF5D4037), radius = 6.dp.toPx(), center = rightTip)
-    drawCircle(color = ColorInk, radius = 6.dp.toPx(), center = rightTip, style = Stroke(width = 2.dp.toPx()))
-
-    // 2. Draw Bow String (Taut V-shape when pulled)
-    val stringPath = Path().apply {
-        moveTo(leftTip.x, leftTip.y)
-        lineTo(stringCenter.x, stringCenter.y)
-        lineTo(rightTip.x, rightTip.y)
-    }
-    drawLine(color = Color(0xFFE0E0E0), start = leftTip, end = stringCenter, strokeWidth = 3.dp.toPx())
-    drawLine(color = Color(0xFFE0E0E0), start = stringCenter, end = rightTip, strokeWidth = 3.dp.toPx())
-    drawPath(stringPath, color = ColorInk, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-
-    // 3. Draw Loaded Arrow resting on the bow
-    val pullDist = dragOffset.getDistance()
-    val arrowAngleDeg = if (pullDist > 10f) {
-        val dir = -dragOffset / pullDist
-        (atan2(dir.y, dir.x) * 180f / PI.toFloat())
-    } else {
-        -90f // pointing straight up
+    // Наконечники плеч
+    for (tip in listOf(leftTip, rightTip)) {
+        drawCircle(color = Color(0xFF5D4037), radius = 7f * u, center = tip)
+        drawCircle(color = ColorInk, radius = 7f * u, center = tip, style = Stroke(width = 2.dp.toPx()))
     }
 
-    val arrowNock = stringCenter
-    val arrowLength = 70.dp.toPx()
-    val arrowDir = Offset(cos(arrowAngleDeg * PI.toFloat() / 180f), sin(arrowAngleDeg * PI.toFloat() / 180f))
-    val arrowTip = arrowNock + arrowDir * arrowLength
+    // Тетива: V-образная, когда натянута, дрожит после выстрела
+    val stringCenter = center + dragOffset + stringVib
+    drawLine(color = ColorInk, start = leftTip, end = stringCenter, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(color = ColorInk, start = stringCenter, end = rightTip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(color = Color(0xFFF5F5F5), start = leftTip, end = stringCenter, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(color = Color(0xFFF5F5F5), start = stringCenter, end = rightTip, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
 
-    drawArrowGraphic(
-        startNock = arrowNock,
-        endTip = arrowTip,
-        type = loadedArrowType,
-        angleDeg = arrowAngleDeg,
-        alpha = 1.0f
-    )
+    // Стрела на тетиве
+    if (showArrow) {
+        val pullDist = dragOffset.getDistance()
+        val dir = if (pullDist > 10f) -dragOffset / pullDist else Offset(0f, -1f)
+        val tip = stringCenter + dir * (ARROW_LEN_DP * u)
+        drawArrowGraphic(nock = stringCenter, tip = tip, alpha = 1f)
+    }
+
+    // Шкала силы: дуга вокруг пальца
+    if (isDragging && power > 0.02f) {
+        val r = 34f * u
+        val topLeft = Offset(stringCenter.x - r, stringCenter.y - r)
+        val sz = Size(r * 2f, r * 2f)
+        drawArc(
+            color = ColorWhite.copy(alpha = 0.55f), startAngle = -90f, sweepAngle = 330f, useCenter = false,
+            topLeft = topLeft, size = sz, style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+        )
+        drawArc(
+            color = androidx.compose.ui.graphics.lerp(ColorGreen, Color(0xFFFF7043), power), startAngle = -90f, sweepAngle = 330f * power, useCenter = false,
+            topLeft = topLeft, size = sz, style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+        )
+    }
 }
 
-/**
- * 🎯 Dotted parabolic trajectory guide (8-10 points, fading opacity).
- */
+/** 🎯 Пунктир траектории: цвет зависит от силы, точки гаснут к концу. */
 private fun DrawScope.drawDottedTrajectory(
     startPos: Offset,
     initialVelocity: Offset,
-    gravity: Float
+    gravity: Float,
+    power: Float
 ) {
-    val totalPoints = 9
-    val dtStep = 0.055f
-
+    val totalPoints = 12
+    val dtStep = 0.05f
+    val col = androidx.compose.ui.graphics.lerp(ColorYellow, Color(0xFFFF7043), power)
     for (i in 1..totalPoints) {
         val t = i * dtStep
         val px = startPos.x + initialVelocity.x * t
         val py = startPos.y + initialVelocity.y * t + 0.5f * gravity * t * t
+        val alpha = (1.0f - i.toFloat() / (totalPoints + 1)).coerceIn(0.12f, 0.95f)
+        val r = (5.5.dp.toPx() * (1f - i * 0.045f)).coerceAtLeast(2.2.dp.toPx())
+        drawCircle(color = col.copy(alpha = alpha), radius = r, center = Offset(px, py))
+        drawCircle(color = ColorInk.copy(alpha = alpha), radius = r, center = Offset(px, py), style = Stroke(width = 1.5.dp.toPx()))
+    }
+}
 
-        val alpha = (1.0f - (i.toFloat() / (totalPoints + 1))).coerceIn(0.15f, 0.95f)
-        val dotRadius = (5.5.dp.toPx() * (1f - (i * 0.04f))).coerceAtLeast(2.5.dp.toPx())
-
-        drawCircle(
-            color = ColorYellow.copy(alpha = alpha),
-            radius = dotRadius,
-            center = Offset(px, py)
-        )
-        drawCircle(
-            color = ColorInk.copy(alpha = alpha),
-            radius = dotRadius,
-            center = Offset(px, py),
-            style = Stroke(width = 1.5.dp.toPx())
+/** Белёсый след за летящей стрелой. */
+private fun DrawScope.drawArrowTrail(trail: List<Offset>) {
+    if (trail.size < 2) return
+    for (i in 1 until trail.size) {
+        val f = i.toFloat() / trail.size
+        drawLine(
+            color = ColorWhite.copy(alpha = f * 0.55f),
+            start = trail[i - 1],
+            end = trail[i],
+            strokeWidth = (1f + 5f * f).dp.toPx(),
+            cap = StrokeCap.Round
         )
     }
 }
 
-/**
- * 🏹 Flying arrow in motion.
- */
-private fun DrawScope.drawFlyingArrowItem(
-    pos: Offset,
-    angleDeg: Float,
-    type: ArrowType
-) {
-    val arrowLength = 65.dp.toPx()
+/** 🏹 Летящая стрела: pos — остриё. */
+private fun DrawScope.drawFlyingArrowItem(pos: Offset, angleDeg: Float) {
     val dir = Offset(cos(angleDeg * PI.toFloat() / 180f), sin(angleDeg * PI.toFloat() / 180f))
-    val nock = pos - dir * (arrowLength * 0.7f)
-    val tip = pos + dir * (arrowLength * 0.3f)
-
-    drawArrowGraphic(
-        startNock = nock,
-        endTip = tip,
-        type = type,
-        angleDeg = angleDeg,
-        alpha = 1.0f
-    )
+    drawArrowGraphic(nock = pos - dir * (ARROW_LEN_DP * density), tip = pos, alpha = 1f)
 }
 
-/**
- * 📍 Arrow or Star Sticker stuck in target.
- */
-private fun DrawScope.drawStuckArrowItem(
-    pos: Offset,
-    angleDeg: Float,
-    type: ArrowType,
-    alpha: Float
-) {
-    when (type) {
-        ArrowType.NORMAL, ArrowType.CARROT -> {
-            val arrowLength = 55.dp.toPx()
-            val dir = Offset(cos(angleDeg * PI.toFloat() / 180f), sin(angleDeg * PI.toFloat() / 180f))
-            val nock = pos - dir * arrowLength
-            val tip = pos // Tip is embedded in scarecrow!
+/** 📍 Стрела, воткнувшаяся в чучело или в траву: pos — остриё. */
+private fun DrawScope.drawStuckArrowItem(pos: Offset, angleDeg: Float, alpha: Float) {
+    val dir = Offset(cos(angleDeg * PI.toFloat() / 180f), sin(angleDeg * PI.toFloat() / 180f))
+    drawArrowGraphic(nock = pos - dir * (52f * density), tip = pos, alpha = alpha)
+}
 
-            drawArrowGraphic(
-                startNock = nock,
-                endTip = tip,
-                type = type,
-                angleDeg = angleDeg,
-                alpha = alpha
-            )
+/** Деревянная стрела: древко, стальной наконечник, двухцветное оперение. */
+private fun DrawScope.drawArrowGraphic(nock: Offset, tip: Offset, alpha: Float) {
+    val d = tip - nock
+    val len = d.getDistance()
+    if (len < 1f) return
+    val dir = d / len
+    val nrm = Offset(-dir.y, dir.x)
+    val u = density
+    val inkStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+    // Древко
+    val shaftEnd = tip - dir * (8f * u)
+    drawLine(ColorInk.copy(alpha = alpha), nock, shaftEnd, strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(Color(0xFFA1887F).copy(alpha = alpha), nock, shaftEnd, strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(Color(0xFFD7B8A0).copy(alpha = alpha), nock + nrm * (-0.9f * u), shaftEnd + nrm * (-0.9f * u), strokeWidth = 1.2.dp.toPx())
+
+    // Оперение: два пера разного цвета у хвоста
+    for (side in intArrayOf(-1, 1)) {
+        val s = side.toFloat()
+        val feather = Path().apply {
+            val p0 = nock + dir * (2f * u)
+            moveTo(p0.x, p0.y)
+            val p1 = nock - dir * (4f * u) + nrm * (s * 9f * u)
+            lineTo(p1.x, p1.y)
+            val p2 = nock + dir * (15f * u) + nrm * (s * 9f * u)
+            lineTo(p2.x, p2.y)
+            val p3 = nock + dir * (22f * u)
+            lineTo(p3.x, p3.y)
+            close()
         }
-        ArrowType.STAR -> {
-            // Star arrow leaves a shiny star sticker (~28 dp)
-            rotate(degrees = angleDeg, pivot = pos) {
-                drawStarSticker(center = pos, radius = 16.dp.toPx(), alpha = alpha)
-            }
-        }
+        drawPath(feather, color = (if (side < 0) ColorPink else Color(0xFFFFE082)).copy(alpha = alpha))
+        drawPath(feather, color = ColorInk.copy(alpha = alpha), style = inkStroke)
     }
-}
 
-/**
- * Common graphic painter for arrows (Normal wooden arrow, Carrot, or Star-on-stick).
- */
-private fun DrawScope.drawArrowGraphic(
-    startNock: Offset,
-    endTip: Offset,
-    type: ArrowType,
-    angleDeg: Float,
-    alpha: Float
-) {
-    val inkStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-    when (type) {
-        ArrowType.NORMAL -> {
-            // Straight Wooden Arrow Shaft
-            drawLine(
-                color = Color(0xFF8D6E63).copy(alpha = alpha),
-                start = startNock,
-                end = endTip,
-                strokeWidth = 5.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = ColorInk.copy(alpha = alpha),
-                start = startNock,
-                end = endTip,
-                strokeWidth = 2.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-
-            // Arrow Tip (Arrowhead)
-            rotate(degrees = angleDeg, pivot = endTip) {
-                val headPath = Path().apply {
-                    moveTo(endTip.x, endTip.y)
-                    lineTo(endTip.x - 14.dp.toPx(), endTip.y - 7.dp.toPx())
-                    lineTo(endTip.x - 10.dp.toPx(), endTip.y)
-                    lineTo(endTip.x - 14.dp.toPx(), endTip.y + 7.dp.toPx())
-                    close()
-                }
-                drawPath(headPath, color = Color(0xFFCFD8DC).copy(alpha = alpha))
-                drawPath(headPath, color = ColorInk.copy(alpha = alpha), style = inkStroke)
-            }
-
-            // Fletching Feathers (Nock)
-            rotate(degrees = angleDeg, pivot = startNock) {
-                val fletchW = 12.dp.toPx()
-                val fletchH = 6.dp.toPx()
-                // Top feather
-                drawRoundRect(
-                    color = ColorPink.copy(alpha = alpha),
-                    topLeft = Offset(startNock.x, startNock.y - fletchH - 1.dp.toPx()),
-                    size = Size(fletchW, fletchH),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                )
-                // Bottom feather
-                drawRoundRect(
-                    color = ColorPink.copy(alpha = alpha),
-                    topLeft = Offset(startNock.x, startNock.y + 1.dp.toPx()),
-                    size = Size(fletchW, fletchH),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                )
-            }
-        }
-        ArrowType.CARROT -> {
-            // Funny Carrot Body
-            rotate(degrees = angleDeg, pivot = endTip) {
-                val carrotLength = (endTip - startNock).getDistance()
-                val carrotPath = Path().apply {
-                    moveTo(endTip.x, endTip.y)
-                    quadraticBezierTo(endTip.x - carrotLength * 0.5f, endTip.y - 10.dp.toPx(), endTip.x - carrotLength, endTip.y - 8.dp.toPx())
-                    lineTo(endTip.x - carrotLength, endTip.y + 8.dp.toPx())
-                    quadraticBezierTo(endTip.x - carrotLength * 0.5f, endTip.y + 10.dp.toPx(), endTip.x, endTip.y)
-                    close()
-                }
-                drawPath(carrotPath, color = ColorOrange.copy(alpha = alpha))
-                drawPath(carrotPath, color = ColorInk.copy(alpha = alpha), style = inkStroke)
-
-                // Carrot stripes
-                drawLine(
-                    color = Color(0xFFE65100).copy(alpha = alpha),
-                    start = Offset(endTip.x - carrotLength * 0.4f, endTip.y - 5.dp.toPx()),
-                    end = Offset(endTip.x - carrotLength * 0.4f, endTip.y + 4.dp.toPx()),
-                    strokeWidth = 2.dp.toPx()
-                )
-                drawLine(
-                    color = Color(0xFFE65100).copy(alpha = alpha),
-                    start = Offset(endTip.x - carrotLength * 0.7f, endTip.y - 6.dp.toPx()),
-                    end = Offset(endTip.x - carrotLength * 0.7f, endTip.y + 5.dp.toPx()),
-                    strokeWidth = 2.dp.toPx()
-                )
-
-                // Green Leafy Tail (Botva)
-                drawCircle(color = ColorGreen.copy(alpha = alpha), radius = 6.dp.toPx(), center = Offset(endTip.x - carrotLength - 4.dp.toPx(), endTip.y - 4.dp.toPx()))
-                drawCircle(color = ColorGreen.copy(alpha = alpha), radius = 6.dp.toPx(), center = Offset(endTip.x - carrotLength - 4.dp.toPx(), endTip.y + 4.dp.toPx()))
-                drawCircle(color = ColorGreen.copy(alpha = alpha), radius = 7.dp.toPx(), center = Offset(endTip.x - carrotLength - 8.dp.toPx(), endTip.y))
-            }
-        }
-        ArrowType.STAR -> {
-            // Golden Star on a Stick
-            drawLine(
-                color = Color(0xFFFFD54F).copy(alpha = alpha),
-                start = startNock,
-                end = endTip,
-                strokeWidth = 4.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = ColorInk.copy(alpha = alpha),
-                start = startNock,
-                end = endTip,
-                strokeWidth = 2.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-
-            // Star head
-            rotate(degrees = angleDeg, pivot = endTip) {
-                drawStarSticker(center = endTip, radius = 15.dp.toPx(), alpha = alpha)
-            }
-        }
+    // Наконечник
+    val hb = tip - dir * (15f * u)
+    val head = Path().apply {
+        moveTo(tip.x, tip.y)
+        val a = hb + nrm * (7f * u)
+        lineTo(a.x, a.y)
+        val b = hb + dir * (4f * u)
+        lineTo(b.x, b.y)
+        val c = hb - nrm * (7f * u)
+        lineTo(c.x, c.y)
+        close()
     }
+    drawPath(head, color = Color(0xFFCFD8DC).copy(alpha = alpha))
+    drawPath(head, color = ColorInk.copy(alpha = alpha), style = inkStroke)
 }
 
-/**
- * 🌟 Cute Plasticine 5-Pointed Star Sticker with ink outline.
- */
+/** 🌟 Звёздочка-стикер с контуром (счётчик попаданий). */
 private fun DrawScope.drawStarSticker(
     center: Offset,
     radius: Float,
-    alpha: Float
+    alpha: Float,
+    fill: Color = ColorYellow
 ) {
-    val inkStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val inkStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     val starPath = Path()
     val points = 5
     val innerRadius = radius * 0.48f
-
     for (i in 0 until points * 2) {
         val r = if (i % 2 == 0) radius else innerRadius
         val angle = i * PI.toFloat() / points - PI.toFloat() / 2f
@@ -1439,14 +1195,200 @@ private fun DrawScope.drawStarSticker(
         if (i == 0) starPath.moveTo(x, y) else starPath.lineTo(x, y)
     }
     starPath.close()
-
-    drawPath(starPath, color = ColorYellow.copy(alpha = alpha))
+    drawPath(starPath, color = fill.copy(alpha = alpha))
     drawPath(starPath, color = ColorInk.copy(alpha = alpha), style = inkStroke)
-
-    // Soft shine spark highlight
     drawCircle(
         color = ColorWhite.copy(alpha = alpha * 0.8f),
-        radius = radius * 0.22f,
+        radius = radius * 0.2f,
         center = Offset(center.x - radius * 0.2f, center.y - radius * 0.2f)
     )
+}
+
+/** Иконка метлы (векторная, без эмодзи). */
+private fun DrawScope.drawBroomIcon() {
+    val w = size.width
+    val ink = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // Палка
+    drawLine(ColorInk, Offset(w * 0.82f, w * 0.06f), Offset(w * 0.5f, w * 0.56f), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(Color(0xFFA1887F), Offset(w * 0.82f, w * 0.06f), Offset(w * 0.5f, w * 0.56f), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+    // Щётка
+    val brush = Path().apply {
+        moveTo(w * 0.40f, w * 0.50f)
+        lineTo(w * 0.64f, w * 0.60f)
+        lineTo(w * 0.92f, w * 0.94f)
+        lineTo(w * 0.10f, w * 0.88f)
+        close()
+    }
+    drawPath(brush, color = Color(0xFFFFE082))
+    drawPath(brush, color = ColorInk, style = ink)
+    for (k in 0..2) {
+        val x = w * (0.32f + k * 0.18f)
+        drawLine(ColorInk.copy(alpha = 0.6f), Offset(x + w * 0.04f, w * 0.68f), Offset(x - w * 0.02f, w * 0.9f), strokeWidth = 1.5.dp.toPx())
+    }
+    drawLine(Color(0xFFE53935), Offset(w * 0.44f, w * 0.57f), Offset(w * 0.62f, w * 0.64f), strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round)
+}
+
+/** Иконка режима: мишень на месте или мишень с полосками скорости. */
+private fun DrawScope.drawTargetModeIcon(moving: Boolean) {
+    val w = size.width
+    val c = Offset(w * (if (moving) 0.62f else 0.5f), w * 0.5f)
+    val r = w * (if (moving) 0.34f else 0.42f)
+    val ink = Stroke(width = 2.5.dp.toPx())
+    drawCircle(Color(0xFFE53935), r, c)
+    drawCircle(ColorWhite, r * 0.68f, c)
+    drawCircle(Color(0xFFE53935), r * 0.36f, c)
+    drawCircle(ColorWhite, r * 0.12f, c)
+    drawCircle(ColorInk, r, c, style = ink)
+    if (moving) {
+        for (k in 0..2) {
+            val y = w * (0.28f + k * 0.22f)
+            drawLine(ColorInk, Offset(w * 0.02f, y), Offset(w * (0.2f + 0.04f * k), y), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * 🎨 Фон: небо с солнцем и плывущими облаками, дальние и ближние холмы, забор, трава с цветами.
+ * shift — медленный сдвиг облаков 0..1.
+ */
+private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: Float) {
+    val u = density
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF8FD3F4), Color(0xFFCDEBFA), Color(0xFFFFF3C4)),
+            startY = 0f,
+            endY = height * 0.55f
+        ),
+        size = Size(width, height)
+    )
+
+    // Солнце с вращающимися лучами
+    val sun = Offset(width * 0.86f, height * 0.14f)
+    rotate(degrees = shift * 720f, pivot = sun) {
+        for (k in 0 until 10) {
+            rotate(degrees = k * 36f, pivot = sun) {
+                drawRoundRect(
+                    color = Color(0xFFFFE082),
+                    topLeft = Offset(sun.x - 4f * u, sun.y - 58f * u),
+                    size = Size(8f * u, 18f * u),
+                    cornerRadius = CornerRadius(4f * u, 4f * u)
+                )
+            }
+        }
+    }
+    drawCircle(Color(0xFFFFD54F), 34f * u, sun)
+    drawCircle(ColorInk, 34f * u, sun, style = Stroke(width = 3.dp.toPx()))
+
+    // Облака, плывущие слева направо и по кругу
+    val cloudY = floatArrayOf(0.10f, 0.19f, 0.07f)
+    val cloudS = floatArrayOf(1.0f, 0.75f, 0.6f)
+    for (i in 0 until 3) {
+        val span = width + 260f * u
+        val x = ((shift * (1f + i * 0.6f) * 6f + i * 0.37f) % 1f) * span - 130f * u
+        val y = height * cloudY[i]
+        val s = cloudS[i] * u
+        for ((dx, dy, r) in listOf(Triple(-26f, 4f, 22f), Triple(0f, -6f, 28f), Triple(28f, 4f, 22f), Triple(8f, 10f, 22f))) {
+            drawCircle(ColorInk.copy(alpha = 0.35f), (r + 2f) * s, Offset(x + dx * s, y + dy * s))
+        }
+        for ((dx, dy, r) in listOf(Triple(-26f, 4f, 22f), Triple(0f, -6f, 28f), Triple(28f, 4f, 22f), Triple(8f, 10f, 22f))) {
+            drawCircle(ColorWhite, r * s, Offset(x + dx * s, y + dy * s))
+        }
+    }
+
+    // Дальние холмы
+    val far = Path().apply {
+        moveTo(0f, height * 0.50f)
+        quadraticBezierTo(width * 0.2f, height * 0.40f, width * 0.45f, height * 0.47f)
+        quadraticBezierTo(width * 0.75f, height * 0.54f, width, height * 0.42f)
+        lineTo(width, height)
+        lineTo(0f, height)
+        close()
+    }
+    drawPath(far, color = Color(0xFFB9E3B0))
+
+    // Ближний холм
+    val hill = Path().apply {
+        moveTo(0f, height * 0.54f)
+        quadraticBezierTo(width * 0.3f, height * 0.48f, width * 0.65f, height * 0.52f)
+        quadraticBezierTo(width * 0.85f, height * 0.55f, width, height * 0.51f)
+        lineTo(width, height)
+        lineTo(0f, height)
+        close()
+    }
+    drawPath(hill, color = Color(0xFFA5D6A7))
+    drawPath(hill, color = ColorInk, style = Stroke(width = 3.dp.toPx()))
+
+    // Забор
+    val fenceY = height * 0.555f
+    val postW = 16.dp.toPx()
+    val postH = 42.dp.toPx()
+    val stepX = width / 7f
+    drawRoundRect(
+        color = Color(0xFFBCAAA4),
+        topLeft = Offset(0f, fenceY - postH * 0.6f),
+        size = Size(width, 11.dp.toPx()),
+        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+    )
+    drawRoundRect(
+        color = ColorInk,
+        topLeft = Offset(0f, fenceY - postH * 0.6f),
+        size = Size(width, 11.dp.toPx()),
+        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+        style = Stroke(width = 2.5.dp.toPx())
+    )
+    for (i in 0..7) {
+        val px = i * stepX + 6.dp.toPx()
+        val tl = Offset(px, fenceY - postH)
+        val sz = Size(postW, postH)
+        drawRoundRect(Color(0xFFD7CCC8), tl, sz, CornerRadius(6.dp.toPx(), 6.dp.toPx()))
+        drawRoundRect(ColorInk, tl, sz, CornerRadius(6.dp.toPx(), 6.dp.toPx()), style = Stroke(width = 2.5.dp.toPx()))
+        drawLine(Color(0xFFEFEBE9), Offset(px + 4.dp.toPx(), fenceY - postH + 8.dp.toPx()), Offset(px + 4.dp.toPx(), fenceY - 8.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    }
+
+    // Передний луг
+    val grass = Path().apply {
+        moveTo(0f, height * 0.64f)
+        quadraticBezierTo(width * 0.4f, height * 0.61f, width, height * 0.65f)
+        lineTo(width, height)
+        lineTo(0f, height)
+        close()
+    }
+    drawPath(grass, color = Color(0xFF81C784))
+    drawPath(grass, color = ColorInk, style = Stroke(width = 3.dp.toPx()))
+
+    // Тёмные полосы мягкой стрижки
+    for (k in 0 until 5) {
+        val y = height * (0.72f + k * 0.055f)
+        drawRoundRect(
+            color = Color(0xFF66BB6A).copy(alpha = 0.45f),
+            topLeft = Offset(-20f * u, y),
+            size = Size(width + 40f * u, 14f * u * (1f + k * 0.15f)),
+            cornerRadius = CornerRadius(14f * u, 14f * u)
+        )
+    }
+
+    // Цветочки и кустики травы (фиксированные места)
+    val petals = intArrayOf(0xFFFF8FB1.toInt(), 0xFFFFF176.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFB36B.toInt())
+    for (k in 0 until 14) {
+        val fx = width * (((k * 53) % 97) / 97f)
+        val fy = height * (0.68f + ((k * 37) % 29) / 29f * 0.28f)
+        if (k % 3 == 0) {
+            for (b in -1..1) {
+                drawLine(
+                    color = Color(0xFF388E3C),
+                    start = Offset(fx, fy),
+                    end = Offset(fx + b * 6f * u, fy - 14f * u),
+                    strokeWidth = 2.5.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        } else {
+            val col = Color(petals[k % 4])
+            for (p in 0 until 5) {
+                val a = p * 2f * PI.toFloat() / 5f
+                drawCircle(col, 4f * u, Offset(fx + cos(a) * 5f * u, fy + sin(a) * 5f * u))
+            }
+            drawCircle(Color(0xFFFFB300), 3.5f * u, Offset(fx, fy))
+        }
+    }
 }

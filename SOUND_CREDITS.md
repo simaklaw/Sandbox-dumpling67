@@ -65,7 +65,7 @@ fx_popper, fx_rocket, fx_boom (хлопушка и салют в «Фигурк�
 sand_press_*, sand_scrape_*, sand_wave (кинетический песок) — синтезированы специально для проекта.
 
 - bw_pop_1..6, bw_rustle, pi_in_1..6, pi_out_1..6 — синтезированы скриптом (numpy/scipy): хлопок плёнки (шумовой «крэк» + резонанс воздушной ячейки + шорох), силиконовые «поп» вдавливания и возврата. Лицензия: собственная генерация, свободное использование.
-- arch_draw, arch_release, arch_hit_straw, arch_hit_carrot, arch_wobble — синтезированы (numpy/scipy): скрип натяжения, спуск тетивы со свистом, удар в чучело, хруст морковки, пружинное покачивание. Собственная генерация.
+- arch_draw, arch_release, arch_hit_straw, arch_hit_head, arch_wobble, arch_giggle, arch_thud — синтезированы (numpy/scipy, `generate_archery_sounds.py`): мягкие тональные звуки без шума. Собственная генерация.
 - kit_chop_{carrot,cucumber,tomato,hard}_1/2, kit_plop, kit_done — синтезированы (numpy/scipy): нож по доске, хруст/сочность овощей, плюх в миску, звоночек готового салата. Собственная генерация.
 - Пинбол: собственный физический движок вместо jbox2d (лапки, активные отбойники, защита от застревания).
 - pet_crunch_1..3, pet_munch_1..2, pet_lap, pet_gulp, pet_mouse_1..3 — синтезированы (numpy/scipy): хруст, жевание, лакание, глоток, писк мыши. Собственная генерация. Картинки feed_cat/feed_dog/feed_mouse — рисунки пользователя; food_cheese — нарисован скриптом.

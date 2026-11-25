@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -229,47 +230,53 @@ private fun Color.cwA(a: Float): Color = copy(alpha = (alpha * a).coerceIn(0f, 1
 
 
 private class CwCar(
-    val body: Int, val wf: Int, val wr: Int,
+    val body: Int, val glass: Int, val wf: Int, val wr: Int,
     val bx: Float, val by: Float, val bw: Float, val bh: Float,      // спрайт кузова в единицах игрушки
     val fx: Float, val fy: Float, val fr: Float,                      // переднее колесо: центр и радиус
     val rx: Float, val ry: Float, val rr: Float,                      // заднее колесо
-    val faceX: Float, val faceY: Float, val faceK: Float,             // где мордочка и её размер
+    val faceX: Float, val faceY: Float, val faceK: Float,             // где голова водителя (Пузика) и её ширина
     val crownX: Float, val crownY: Float,                             // где корона-спойлер
     val heavy: Float                                                  // тяжёлые машины прыгают пониже
 )
 
-/** Пять игрушечных машинок (модели Popyca Studio, CC0), отрисованные в боковые спрайты: tools/carwash_cars. */
+/** Пять игрушечных машинок (модели Popyca Studio, CC0), отрисованные в боковые спрайты: tools/carwash_cars. За рулём — Пузик (cw3_puzik_*). */
 private val CW_CARS = listOf(
-    CwCar(R.drawable.cw3_muscle_body, R.drawable.cw3_muscle_wf, R.drawable.cw3_muscle_wr,
+    CwCar(R.drawable.cw3_muscle_body, R.drawable.cw3_muscle_glass, R.drawable.cw3_muscle_wf, R.drawable.cw3_muscle_wr,
         -1.066f, -0.060f, 2.132f, 0.876f,
         0.593f, 0.539f, 0.223f, -0.549f, 0.511f, 0.251f,
-        -0.050f, 0.160f, 0.450f, -0.192f, 0.036f, 1.000f),
-    CwCar(R.drawable.cw3_icecream_body, R.drawable.cw3_icecream_wf, R.drawable.cw3_icecream_wr,
+        -0.002f, 0.153f, 0.198f, -0.192f, 0.036f, 1.000f),
+    CwCar(R.drawable.cw3_icecream_body, R.drawable.cw3_icecream_glass, R.drawable.cw3_icecream_wf, R.drawable.cw3_icecream_wr,
         -1.065f, -0.863f, 2.129f, 1.677f,
         0.570f, 0.535f, 0.224f, -0.559f, 0.535f, 0.224f,
-        0.450f, 0.220f, 0.420f, 0.323f, -0.110f, 0.850f),
-    CwCar(R.drawable.cw3_monster_body, R.drawable.cw3_monster_wf, R.drawable.cw3_monster_wr,
+        0.240f, 0.068f, 0.270f, 0.323f, -0.110f, 0.850f),
+    CwCar(R.drawable.cw3_monster_body, R.drawable.cw3_monster_glass, R.drawable.cw3_monster_wf, R.drawable.cw3_monster_wr,
         -1.057f, -0.589f, 2.113f, 1.396f,
         0.567f, 0.394f, 0.370f, -0.567f, 0.394f, 0.370f,
-        0.000f, -0.080f, 0.380f, -0.213f, -0.385f, 0.800f),
-    CwCar(R.drawable.cw3_police_body, R.drawable.cw3_police_wf, R.drawable.cw3_police_wr,
+        0.018f, -0.223f, 0.237f, -0.213f, -0.385f, 0.800f),
+    CwCar(R.drawable.cw3_police_body, R.drawable.cw3_police_glass, R.drawable.cw3_police_wf, R.drawable.cw3_police_wr,
         -1.062f, -0.122f, 2.124f, 0.934f,
         0.561f, 0.549f, 0.209f, -0.585f, 0.549f, 0.209f,
-        0.050f, 0.200f, 0.450f, -0.155f, -0.086f, 1.000f),
-    CwCar(R.drawable.cw3_fire_body, R.drawable.cw3_fire_wf, R.drawable.cw3_fire_wr,
+        -0.328f, 0.182f, 0.214f, -0.155f, -0.086f, 1.000f),
+    CwCar(R.drawable.cw3_fire_body, R.drawable.cw3_fire_glass, R.drawable.cw3_fire_wf, R.drawable.cw3_fire_wr,
         -1.055f, -0.229f, 2.110f, 1.034f,
         0.660f, 0.539f, 0.220f, -0.513f, 0.539f, 0.220f,
-        -0.450f, 0.070f, 0.550f, 0.437f, -0.124f, 0.800f)
+        0.350f, 0.111f, 0.295f, 0.437f, -0.124f, 0.800f)
 )
 
-private class CwSprites(val body: ImageBitmap, val wf: ImageBitmap, val wr: ImageBitmap, val bodyBmp: Bitmap)
+/** busts: головы Пузика по настроению (0 грустит, 1 едет, 2 доволен, 3 поёт). */
+private class CwSprites(val body: ImageBitmap, val glass: ImageBitmap, val busts: List<ImageBitmap>, val wf: ImageBitmap, val wr: ImageBitmap, val bodyBmp: Bitmap)
+
+private val CW_BUSTS = intArrayOf(R.drawable.cw3_puzik_sad, R.drawable.cw3_puzik_calm, R.drawable.cw3_puzik_happy, R.drawable.cw3_puzik_sing)
 
 private fun cwLoadSprites(ctx: Context, car: CwCar): CwSprites? = try {
     val res = ctx.resources
     val body = BitmapFactory.decodeResource(res, car.body)
+    val glass = BitmapFactory.decodeResource(res, car.glass)
     val wf = BitmapFactory.decodeResource(res, car.wf)
     val wr = BitmapFactory.decodeResource(res, car.wr)
-    if (body == null || wf == null || wr == null) null else CwSprites(body.asImageBitmap(), wf.asImageBitmap(), wr.asImageBitmap(), body)
+    val busts = CW_BUSTS.map { BitmapFactory.decodeResource(res, it) }
+    if (body == null || glass == null || wf == null || wr == null || busts.any { it == null }) null
+    else CwSprites(body.asImageBitmap(), glass.asImageBitmap(), busts.map { it.asImageBitmap() }, wf.asImageBitmap(), wr.asImageBitmap(), body)
 } catch (e: Exception) { null }
 
 /** Клетка сетки мытья принадлежит машинке, если под ней достаточно непрозрачных пикселей спрайта. */
@@ -305,40 +312,7 @@ private fun DrawScope.cwStar(c: Offset, r: Float, color: Color, rot: Float) {
     drawPath(p, color)
 }
 
-private fun DrawScope.cwFace(x: Float, y: Float, k: Float, mood: Int, blink: Float, shake: Float) {
-    val ink = Color(0xFF2A1A12)
-    val sx = x + sin(shake * 40f) * 0.02f * shake
-    for (sg in listOf(-1f, 1f)) {
-        val ex = sx + sg * 0.22f * k
-        val er = 0.1f * k
-        if (mood == 3) {
-            // поёт и жмурится от радости: глазки-«домики»
-            drawArc(ink, 200f, 140f, false, Offset(ex - er, y - er * 0.5f), Size(er * 2f, er * 1.5f), style = Stroke(0.05f * k, cap = StrokeCap.Round))
-        } else if (blink > 0f || mood == 0) {
-            if (mood == 0) {
-                // грустные полуприкрытые глазки
-                drawArc(ink, 0f, 180f, false, Offset(ex - er, y - er), Size(er * 2f, er * 1.6f), style = Stroke(0.045f * k, cap = StrokeCap.Round))
-                drawLine(ink, Offset(ex - er * 1.3f * sg, y - er * 1.5f - 0.02f), Offset(ex + er * 1.0f * sg, y - er * 1.0f - 0.06f * k), 0.035f * k, StrokeCap.Round)
-            } else drawLine(ink, Offset(ex - er, y), Offset(ex + er, y), 0.045f * k, StrokeCap.Round)
-        } else {
-            drawCircle(Color.White, er * 1.35f, Offset(ex, y))
-            drawCircle(ink, er, Offset(ex + 0.01f * k, y + 0.005f))
-            drawCircle(Color.White, er * 0.36f, Offset(ex + er * 0.35f, y - er * 0.4f))
-        }
-        if (mood >= 2) drawCircle(Color(0xFFFF8FA3).cwA(0.6f), 0.07f * k, Offset(ex + sg * 0.13f * k, y + 0.14f * k))
-    }
-    when (mood) {
-        0 -> drawArc(ink, 200f, 140f, false, Offset(sx - 0.1f * k, y + 0.2f * k), Size(0.2f * k, 0.14f * k), style = Stroke(0.04f * k, cap = StrokeCap.Round))
-        1 -> drawLine(ink, Offset(sx - 0.07f * k, y + 0.2f * k), Offset(sx + 0.07f * k, y + 0.2f * k), 0.04f * k, StrokeCap.Round)
-        3 -> {
-            drawArc(ink, 0f, 180f, true, Offset(sx - 0.15f * k, y + 0.07f * k), Size(0.3f * k, 0.3f * k))
-            drawArc(Color(0xFFFF8FA3), 20f, 140f, true, Offset(sx - 0.09f * k, y + 0.2f * k), Size(0.18f * k, 0.14f * k))
-        }
-        else -> drawArc(ink, 10f, 160f, false, Offset(sx - 0.14f * k, y + 0.1f * k), Size(0.28f * k, 0.2f * k), style = Stroke(0.045f * k, cap = StrokeCap.Round))
-    }
-}
-
-private fun DrawScope.cwToy(car: CwCar, sp: CwSprites, upg: Int, mood: Int, blink: Float, shake: Float, wheelRot: Float, clock: Float, beat: Float = 0f, shadow: Boolean = true) {
+private fun DrawScope.cwToy(car: CwCar, sp: CwSprites, upg: Int, mood: Int, shake: Float, wheelRot: Float, clock: Float, beat: Float = 0f, shadow: Boolean = true) {
     val outline = Color(0xFF334155)
     // неон
     if (upg >= 3) {
@@ -346,9 +320,32 @@ private fun DrawScope.cwToy(car: CwCar, sp: CwSprites, upg: Int, mood: Int, blin
         drawOval(Brush.radialGradient(listOf(Color(0xFF3CF0FF).cwA(glow), Color(0x003CF0FF)), Offset(0f, 0.75f), 1.3f), Offset(-1.3f, 0.45f), Size(2.6f, 0.7f))
     }
     if (shadow) drawOval(Color(0x44000000), Offset(-1.05f, 0.62f), Size(2.1f, 0.3f))
-    // кузов
+    // кабина: тёмный салон по форме стёкол, в нём Пузик (обрезан стеклом), поверх — блик стекла, затем кузов с «окнами»
     val sc = car.bw / sp.body.width
+    val bust = sp.busts[mood.coerceIn(0, 3)]
+    val headW = car.faceK * (384f / 239f) / sc                       // сторона спрайта головы в пикселях спрайта машинки
+    val bob = when (mood) {
+        3 -> sin(clock * 9f) * 0.012f
+        0 -> sin(shake * 40f) * 0.01f * shake
+        else -> sin(clock * 3f) * 0.004f
+    } / sc
+    val sway = if (mood == 3) sin(clock * 4.5f) * 0.02f / sc else if (mood == 0) sin(shake * 40f) * 0.02f * shake / sc else 0f
     withTransform({ translate(car.bx, car.by); scale(sc, sc, Offset.Zero) }) {
+        drawIntoCanvas { cv ->
+            cv.saveLayer(Rect(0f, 0f, sp.body.width.toFloat(), sp.body.height.toFloat()), Paint())
+            drawImage(sp.glass, colorFilter = ColorFilter.tint(Color(0xFF2B3F57), BlendMode.SrcIn), filterQuality = FilterQuality.Medium)
+            val cx = (car.faceX - car.bx) / sc + sway
+            val cy = (car.faceY - car.by) / sc + bob + (if (mood == 0) headW * 0.04f else 0f)
+            drawImage(
+                bust,
+                dstOffset = IntOffset((cx - headW / 2f).toInt(), (cy - headW / 2f).toInt()),
+                dstSize = IntSize(headW.toInt(), headW.toInt()),
+                blendMode = BlendMode.SrcAtop,
+                filterQuality = FilterQuality.Medium
+            )
+            cv.restore()
+        }
+        drawImage(sp.glass, alpha = 0.3f, filterQuality = FilterQuality.Medium)
         drawImage(sp.body, filterQuality = FilterQuality.Medium)
     }
     // колёса крутятся; с яркими дисками на них розовый диск
@@ -376,11 +373,25 @@ private fun DrawScope.cwToy(car: CwCar, sp: CwSprites, upg: Int, mood: Int, blin
     if (beat > 0.02f) {
         drawCircle(Color(0xFFFFF3A0).cwA(0.55f * beat), 0.28f, Offset(car.bx + car.bw - 0.14f, car.fy - 0.12f))
     }
-    // мордочка на «наклейке»
+    // настроение Пузика: капелька пота, когда машинка грязная; искры, когда довольна
     val fk = car.faceK
-    drawOval(Color(0xFFFFF6E5).cwA(0.93f), Offset(car.faceX - 0.36f * fk, car.faceY - 0.33f * fk), Size(0.72f * fk, 0.78f * fk))
-    drawOval(outline, Offset(car.faceX - 0.36f * fk, car.faceY - 0.33f * fk), Size(0.72f * fk, 0.78f * fk), style = Stroke(0.03f * fk))
-    cwFace(car.faceX, car.faceY, fk, mood, blink, shake)
+    if (mood == 0) {
+        val fall = (clock * 1.6f) % 1f
+        val dx = car.faceX - 0.5f * fk
+        val dy = car.faceY - 0.3f * fk + fall * 0.22f * fk
+        val drop = Path().apply {
+            moveTo(dx, dy - 0.11f * fk)
+            quadraticBezierTo(dx + 0.1f * fk, dy + 0.03f * fk, dx, dy + 0.08f * fk)
+            quadraticBezierTo(dx - 0.1f * fk, dy + 0.03f * fk, dx, dy - 0.11f * fk)
+            close()
+        }
+        drawPath(drop, Color(0xFF9AD8FF).cwA(0.9f * (1f - fall * 0.6f)))
+        drawPath(drop, Color(0xFF334155).cwA(0.7f * (1f - fall * 0.6f)), style = Stroke(0.012f * fk))
+    } else if (mood >= 2) {
+        val tw = 0.5f + 0.5f * sin(clock * 6f)
+        cwStar(Offset(car.faceX + 0.62f * fk, car.faceY - 0.55f * fk), 0.09f * fk * (0.6f + 0.4f * tw), Color(0xFFFFE066).cwA(0.9f), clock)
+        cwStar(Offset(car.faceX - 0.55f * fk, car.faceY - 0.62f * fk), 0.07f * fk * (1f - 0.4f * tw), Color.White.cwA(0.9f), -clock)
+    }
     if (upg >= 2) cwCrown(car.crownX, car.crownY, 0.3f)
 }
 
@@ -1446,7 +1457,7 @@ fun CarWashRoomScreen(
                 val car = CW_CARS[m.toyType]
                 val sp = m.sprites
                 if (sp != null) {
-                    cwToy(car, sp, upg, mood, if (m.blink > 0f) 1f else 0f, m.sadShake, m.wheelRot, t, if (m.phase >= 2) m.dBeat else 0f, m.phase < 2)
+                    cwToy(car, sp, upg, mood, m.sadShake, m.wheelRot, t, if (m.phase >= 2) m.dBeat else 0f, m.phase < 2)
                     // грязь, пена и капли лежат только на самой машинке: слой обрезается по её силуэту
                     drawIntoCanvas { cv ->
                         cv.saveLayer(Rect(car.bx - 0.05f, car.by - 0.05f, car.bx + car.bw + 0.05f, car.by + car.bh + 0.05f), Paint())

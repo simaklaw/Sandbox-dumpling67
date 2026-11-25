@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.example.R
+import com.example.shared.drawPuzikCostume
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -1157,7 +1158,7 @@ fun ShopRoomScreen(
                     filterQuality = androidx.compose.ui.graphics.FilterQuality.High
                 )
                 shPuzikCostume?.let { c ->
-                    withTransform({ translate(px, py) }) { com.example.shared.drawPuzikCostume(c, ps, if (cell == 7) -4f else 0f) }
+                    withTransform({ translate(px, py) }) { drawPuzikCostume(c, ps, if (cell == 7) -4f else 0f) }
                 }
             }
 

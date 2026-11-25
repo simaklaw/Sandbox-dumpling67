@@ -683,6 +683,16 @@ fun AnimalFeedingScreen(
         // Confetti Canvas for 3-heart satiety celebration!
         ConfettiSplashLayer(active = isConfettiActive)
 
+        // Пузик радуется вместе с малышом, когда зверёк сыт
+        androidx.compose.animation.AnimatedVisibility(
+            visible = isConfettiActive,
+            enter = androidx.compose.animation.scaleIn(transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)),
+            exit = androidx.compose.animation.scaleOut(transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 96.dp)
+        ) {
+            PuzikSprite(PuzikPose.JOY, Modifier.size(120.dp), PuzikCostumes.load(LocalContext.current))
+        }
+
         // Particle Burst Canvas
         particles.forEach { p ->
             Box(

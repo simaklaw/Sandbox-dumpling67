@@ -7,7 +7,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
@@ -77,5 +84,28 @@ fun PuzikSprite(pose: PuzikPose, modifier: Modifier = Modifier, costume: PuzikCo
                 drawPuzikCostume(costume, s.toFloat(), if (pose == PuzikPose.JOY) -4f else 0f)
             }
         }
+    }
+}
+
+/** Пузик выпрыгивает и радуется на ~2 с каждый раз, когда [trigger] растёт (праздник в комнате). Положение задаёт [modifier] в Box. */
+@Composable
+fun PuzikCheer(trigger: Int, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 120.dp) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val costume = remember { PuzikCostumes.load(context) }
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(trigger) {
+        if (trigger > 0) {
+            on = true
+            delay(2200L)
+            on = false
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = on,
+        modifier = modifier,
+        enter = androidx.compose.animation.scaleIn(transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)),
+        exit = androidx.compose.animation.scaleOut(transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f))
+    ) {
+        PuzikSprite(PuzikPose.JOY, Modifier.size(size), costume)
     }
 }

@@ -667,6 +667,8 @@ fun BalloonPopScreen(
             }
         }
 
+        com.example.shared.PuzikCheer(cheer, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 24.dp))
+
         // Шапка: цель и прогресс.
         Row(
             modifier = Modifier

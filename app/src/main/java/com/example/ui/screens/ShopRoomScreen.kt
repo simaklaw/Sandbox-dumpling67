@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.example.R
+import com.example.shared.drawPuzikCostume
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -86,6 +87,8 @@ private val SH_TR_BYW = booleanArrayOf(false, true, true, true, false)         /
 private val SH_TR_EX = floatArrayOf(0.2f, 0.45f, 0.3f, 0.36f, 0.24f)          // глазки
 private val SH_TR_EY = floatArrayOf(-0.35f, 0.15f, 0.12f, -0.1f, 0.3f)
 private var shTreatImgs: List<ImageBitmap> = emptyList()
+private var shPuzik: ImageBitmap? = null
+private var shPuzikCostume: com.example.shared.PuzikCostume? = null
 
 private const val PH_ARRIVE = 0
 private const val PH_ORDER = 1
@@ -487,6 +490,10 @@ fun ShopRoomScreen(
         SH_TR_RES.map { id -> (try { BitmapFactory.decodeResource(context.resources, id) } catch (e: Exception) { null })?.asImageBitmap() }
             .filterNotNull()
     }
+    shPuzik = remember {
+        try { BitmapFactory.decodeResource(context.resources, R.drawable.puzik_poses)?.asImageBitmap() } catch (e: Exception) { null }
+    }
+    shPuzikCostume = remember { com.example.shared.PuzikCostumes.load(context) }
     var hintText by remember { mutableStateOf("") }
     var progressPct by remember { mutableIntStateOf(0) }
     var showAlbum by remember { mutableStateOf(false) }
@@ -1127,6 +1134,31 @@ fun ShopRoomScreen(
                             drawLine(Color.White, Offset(cc.x - cs() * 0.015f, cc.y + cs() * 0.06f), Offset(cc.x + cs() * 0.08f, cc.y - cs() * 0.06f), cs() * 0.04f, StrokeCap.Round)
                         }
                     }
+                }
+            }
+
+            // Пузик-помощник за прилавком справа: стоит, показывает на готовый заказ, машет на расчёте, радуется на прощание
+            shPuzik?.let { sheet ->
+                val ps = cs() * 1.55f
+                val cell = when {
+                    m.wave > 0f || m.hop > 0.3f -> 7
+                    m.phase == PH_COINS -> intArrayOf(1, 2, 3, 4, 3, 2)[((t * 7f).toInt()) % 6]
+                    m.phase == PH_ORDER && isReady() -> 6
+                    else -> 0
+                }
+                val bob = sin(t * 2.2f) * ps * 0.012f - (if (cell == 7) abs(sin(t * 9f)) * ps * 0.08f else 0f)
+                val px = w * 0.86f - ps / 2f
+                val py = cY - ps * 0.88f + bob
+                drawImage(
+                    sheet,
+                    srcOffset = androidx.compose.ui.unit.IntOffset((cell % 4) * 256, (cell / 4) * 256),
+                    srcSize = androidx.compose.ui.unit.IntSize(256, 256),
+                    dstOffset = androidx.compose.ui.unit.IntOffset(px.toInt(), py.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(ps.toInt(), ps.toInt()),
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High
+                )
+                shPuzikCostume?.let { c ->
+                    withTransform({ translate(px, py) }) { drawPuzikCostume(c, ps, if (cell == 7) -4f else 0f) }
                 }
             }
 

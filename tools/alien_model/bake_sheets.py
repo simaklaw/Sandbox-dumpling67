@@ -4,7 +4,8 @@
 Выход:
   app/src/main/res/drawable-nodpi/intro_alien_sheet.webp — 6×6 кадров по 320 px, 15 кадров/с (заставка, значок главного экрана);
   app/src/main/res/drawable-nodpi/wl_zelik.webp — 6 поз по 256 px, сетка 3×2 (пузырьковая стиралка);
-  cw3_puzik_{sad,calm,happy,sing}.webp — голова Пузика 384 px для кабин автомойки.
+  cw3_puzik_{sad,calm,happy,sing}.webp — голова Пузика 384 px для кабин автомойки;
+  puzik_poses.webp — 12 поз Пузика по 256 px, сетка 4×3 (общий компонент PuzikSprite, порядок в PuzikPoses.kt).
 Нужны playwright (Chromium) и Pillow; рендер программный (swiftshader), без GPU. Запуск: python3 tools/alien_model/bake_sheets.py
 """
 import base64
@@ -74,6 +75,25 @@ def bust_jobs():
     return [(p, {'size': 384, 'zoom': 0.9, 'cy': 0.3}) for p in poses]
 
 
+def puzik_jobs():
+    """12 поз Пузика: 0 стоит, 1-4 машет (цикл), 5 показывает вправо, 6 влево (на экране) (экран), 7 радость, 8 удивление, 9 ест, 10 спит, 11 присел (прыжок)."""
+    poses = [
+        {},
+        {'arm': [2.3, 0.12], 'tilt': 0.06},
+        {'arm': [2.7, 0.12], 'tilt': 0.1},
+        {'arm': [2.3, 0.12], 'tilt': 0.06},
+        {'arm': [2.0, 0.12], 'tilt': 0.02},
+        {'arm': [1.6, 0.12], 'tilt': 0.12, 'yaw': 0.2},
+        {'arm': [0.12, 1.6], 'tilt': -0.12, 'yaw': -0.2},
+        {'arm': [2.0, 2.0], 'sy': 1.06},
+        {'arm': [1.4, 1.4], 'sy': 1.1},
+        {'arm': [0.75, 0.75], 'tilt': 0.1, 'sy': 0.97},
+        {'arm': [0.2, 0.2], 'tilt': 0.35, 'sy': 0.92},
+        {'arm': [1.0, 1.0], 'sy': 0.74},
+    ]
+    return [(p, {'size': 256, 'zoom': 1.5, 'cy': -0.01}) for p in poses]
+
+
 def main():
     tmp = tempfile.mkdtemp()
     for f in ('three.module.min.js', 'alien3d.js', 'alien3d.bin', 'alien3d.json', 'alien3d_tex.webp'):
@@ -118,6 +138,11 @@ def main():
     ims = render(bust_jobs())
     for name, im in zip(BUSTS, ims):
         im.save(os.path.join(RES, f'cw3_puzik_{name}.webp'), quality=90, method=6)
+    ims = render(puzik_jobs())
+    sheet = Image.new('RGBA', (1024, 768), (0, 0, 0, 0))
+    for i, im in enumerate(ims):
+        sheet.paste(im, ((i % 4) * 256, (i // 4) * 256))
+    sheet.save(os.path.join(RES, 'puzik_poses.webp'), quality=90, method=6)
     srv.shutdown()
     shutil.rmtree(tmp)
 

@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.GameRepository
+import kotlinx.coroutines.delay
 import com.example.shared.*
 import com.example.shared.i18n.Text
 import com.example.ui.screens.MonAnim
@@ -53,6 +56,13 @@ fun MineScreen(
     val album = remember { ClawCollection.load(context) }
     val stickers by repository.allStickers.collectAsStateWithLifecycle(initialValue = emptyList())
     val mineInfo = FolderInfo("Моё", "⭐", ColorYellow)
+    val unlocked = remember(best, stickers, album, house) {
+        PuzikCostumes.unlocked(best, stickers.count { it.isUnlocked }, album.plushes.size, house.size)
+    }
+    var costume by remember { mutableStateOf(PuzikCostumes.load(context)) }
+    var puzikJoy by remember { mutableStateOf(false) }
+    var costumeHint by remember { mutableStateOf<PuzikCostume?>(null) }
+    LaunchedEffect(puzikJoy) { if (puzikJoy) { delay(1400L); puzikJoy = false } }
 
     Box(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         PlayBackdrop(Modifier.matchParentSize(), tint = ColorYellow)
@@ -70,6 +80,45 @@ fun MineScreen(
                     MineStat("🪙", wallet.toString(), "монетки", ColorYellow, Modifier.weight(1f))
                     MineStat("🏆", "$best м", "рекорд забега", ColorOrange, Modifier.weight(1f))
                     MineStat("🏅", "${stickers.count { it.isUnlocked }}/${stickers.size}", "стикеры", ColorPink, Modifier.weight(1f))
+                }
+
+                MineSection("👽 Пузик в костюмах", IslandTeal) {
+                    Box(
+                        Modifier.fillMaxWidth().height(150.dp)
+                            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                puzikJoy = true; soundManager.play("chime")
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PuzikSprite(if (puzikJoy) PuzikPose.JOY else PuzikPose.STAND, Modifier.fillMaxHeight().aspectRatio(1f), costume)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PuzikCostume.values().forEach { c ->
+                            val open = c in unlocked
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f).height(54.dp)
+                                    .background(if (costume == c) ColorYellow else if (open) Color.White else Color(0x33000000), RoundedCornerShape(16.dp))
+                                    .border(BorderStroke(2.dp, ColorInk.copy(alpha = if (open) 1f else 0.35f)), RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        if (open) {
+                                            costume = if (costume == c) null else c
+                                            PuzikCostumes.save(context, costume)
+                                            costumeHint = null
+                                            soundManager.play("pop")
+                                        } else {
+                                            costumeHint = c
+                                            soundManager.play("tap")
+                                        }
+                                    }
+                            ) { Text(if (open) c.icon else "🔒", fontSize = 26.sp) }
+                        }
+                    }
+                    Text(
+                        costumeHint?.let { "${it.title}: ${it.hint}" } ?: (costume?.title ?: "Выбери костюм"),
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    )
                 }
 
                 MineSection("👾 Мои монстрики", ColorGreen) {

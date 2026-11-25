@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -41,7 +42,7 @@ private const val PUZIK_SQUASH = 11
 
 /** Пузик в заданной позе; сам покачивается, машет и прыгает. Рисует квадрат по меньшей стороне [modifier]. */
 @Composable
-fun PuzikSprite(pose: PuzikPose, modifier: Modifier = Modifier) {
+fun PuzikSprite(pose: PuzikPose, modifier: Modifier = Modifier, costume: PuzikCostume? = null) {
     val sheet: ImageBitmap = ImageBitmap.imageResource(R.drawable.puzik_poses)
     val t by rememberInfiniteTransition(label = "puzik").animateFloat(
         0f, 1f, infiniteRepeatable(tween(if (pose == PuzikPose.JOY) 700 else 1600, easing = LinearEasing), RepeatMode.Restart), label = "puzikT"
@@ -70,5 +71,11 @@ fun PuzikSprite(pose: PuzikPose, modifier: Modifier = Modifier) {
             dstSize = IntSize(s, s),
             filterQuality = FilterQuality.High
         )
+        if (costume != null) {
+            // костюм рассчитан на позу «стоит»; в прыжке голова чуть выше
+            withTransform({ translate((size.width - s) / 2f, (size.height - s) / 2f) }) {
+                drawPuzikCostume(costume, s.toFloat(), if (pose == PuzikPose.JOY) -4f else 0f)
+            }
+        }
     }
 }

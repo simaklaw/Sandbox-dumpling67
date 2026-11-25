@@ -23,7 +23,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +63,26 @@ fun HomeScreen(
     val prefs = remember { context.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE) }
     var isFirstLaunch by remember { mutableStateOf(prefs.getBoolean("first_launch_step1", true)) }
 
+    // Пузик-гид: при первом запуске зовёт к первому миру, потом появляется, если ребёнок долго ничего не трогает
+    var touchStamp by remember { mutableIntStateOf(0) }
+    var guideOn by remember { mutableStateOf(false) }
+    var guideTarget by remember { mutableStateOf<Rect?>(null) }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(if (isFirstLaunch) 0 else touchStamp, isFirstLaunch) {
+        guideOn = false
+        if (isFirstLaunch) {
+            delay(1500L)
+            guideOn = true
+        } else {
+            while (true) {
+                delay(14000L)
+                guideOn = true
+                delay(9000L)
+                guideOn = false
+            }
+        }
+    }
+
     // Touch target audit trigger state (5s hold on logo)
     var showTouchAuditDialog by remember { mutableStateOf(false) }
     var isLogoPressed by remember { mutableStateOf(false) }
@@ -77,6 +103,15 @@ fun HomeScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .onGloballyPositioned { rootOrigin = it.positionInWindow() }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        if (e.changes.any { it.pressed }) touchStamp++
+                    }
+                }
+            }
     ) {
         HomeBackdrop(Modifier.matchParentSize())
         Column(
@@ -180,7 +215,8 @@ fun HomeScreen(
                                 val info = FOLDER_INFO.getValue(type)
                                 val games = visibleSections(type, canPlayNow).flatMap { it.items }
                                 CandyCard(
-                                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("world_${type.name.lowercase()}"),
+                                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("world_${type.name.lowercase()}")
+                                        .then(if (ri == 0 && ci == 0) Modifier.onGloballyPositioned { guideTarget = it.boundsInWindow() } else Modifier),
                                     title = info.title,
                                     icon = info.icon,
                                     cardColor = info.color,
@@ -228,12 +264,12 @@ fun HomeScreen(
             }
         }
 
-        // Animated Guide Hand over "Кормление" for first launch or idle
-        if (isFirstLaunch) {
-            HintHand(
-                from = Offset(60f, 180f),
-                mode = "tap",
-                delayMs = 2000
+        // Пузик-гид (вместо руки-подсказки): стоит у угла первого мира, машет и показывает на него
+        val gt = guideTarget
+        if (guideOn && gt != null) {
+            PuzikGuide(
+                target = gt.translate(-rootOrigin.x, -rootOrigin.y),
+                onTap = { soundManager.play("chime") }
             )
         }
 
@@ -241,6 +277,61 @@ fun HomeScreen(
             com.example.ui.components.TouchTargetAuditDialog(
                 ageProfile = ageProfile,
                 onDismiss = { showTouchAuditDialog = false }
+            )
+        }
+    }
+}
+
+/** Пузик у правого нижнего угла [target]: машет, потом показывает на плитку; нажатие — радуется. Рамка вокруг плитки мягко пульсирует. */
+@Composable
+private fun PuzikGuide(target: Rect, onTap: () -> Unit) {
+    val density = LocalDensity.current
+    val size = 124.dp
+    val sizePx = with(density) { size.toPx() }
+    var joy by remember { mutableStateOf(false) }
+    var pointing by remember { mutableStateOf(false) }
+    LaunchedEffect(joy) {
+        if (joy) { delay(1400L); joy = false }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            pointing = false
+            delay(3200L)
+            pointing = true
+            delay(2200L)
+        }
+    }
+    val pulse by rememberInfiniteTransition(label = "guidePulse").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse), label = "pulse"
+    )
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val grow = 4f + 6f * pulse
+            drawRoundRect(
+                Color(0xFFFFE066).copy(alpha = 0.35f + 0.4f * pulse),
+                topLeft = Offset(target.left - grow, target.top - grow),
+                size = androidx.compose.ui.geometry.Size(target.width + 2 * grow, target.height + 2 * grow),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(34f),
+                style = Stroke(5f * density.density)
+            )
+        }
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset((target.right - sizePx * 0.95f).toInt(), (target.bottom - sizePx * 0.9f).toInt()) }
+                .size(size)
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
+                    joy = true
+                    onTap()
+                }
+                .testTag("puzik_guide")
+        ) {
+            PuzikSprite(
+                pose = when {
+                    joy -> PuzikPose.JOY
+                    pointing -> PuzikPose.POINT_LEFT
+                    else -> PuzikPose.WAVE
+                },
+                modifier = Modifier.fillMaxSize()
             )
         }
     }

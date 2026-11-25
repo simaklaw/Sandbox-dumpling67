@@ -360,6 +360,7 @@ fun PinataScreen(
     var hudScore by remember { mutableIntStateOf(0) }
     var hudHint by remember { mutableIntStateOf(0) }
     var hudJars by remember { mutableIntStateOf(0) }
+    var cheer by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         soundManager.preloadRaw(
@@ -379,6 +380,7 @@ fun PinataScreen(
                 soundPlayer.vibrateSquishDeform()
             }
             "break" -> {
+                cheer += 1
                 soundManager.play("pin_break", volume = 1f)
                 soundManager.play("pin_pour", volume = 0.8f)
                 soundManager.play("pin_horn", volume = 0.7f)
@@ -387,6 +389,7 @@ fun PinataScreen(
             "clink" -> soundManager.play("pin_candy${1 + Random.nextInt(3)}", volume = 0.35f + Random.nextFloat() * 0.25f, rate = 0.9f + Random.nextFloat() * 0.35f)
             "collect" -> soundManager.play("pin_collect", volume = 0.6f, rate = 0.85f + (world.jar % 10) * 0.05f)
             "jarFull" -> {
+                cheer += 1
                 soundManager.play("pin_horn", volume = 0.8f)
                 soundManager.play("pin_pour", volume = 0.6f)
                 soundPlayer.playFanfare()
@@ -427,6 +430,7 @@ fun PinataScreen(
         ) {
             Text("🍬 $hudScore" + (if (hudJars > 0) "   🏆 $hudJars" else ""), fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
         }
+        com.example.shared.PuzikCheer(cheer, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 24.dp))
         Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 56.dp), contentAlignment = Alignment.TopCenter) {
             val msg = when (hudHint) {
                 0 -> "Бей палкой — тапай по пиньяте!"

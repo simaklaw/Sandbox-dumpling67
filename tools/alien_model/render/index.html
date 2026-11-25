@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:transparent">
+<canvas id=c></canvas>
+<script type=module>
+import * as THREE from './three.module.min.js';
+import { loadAlien, rigAlien, poseAlien } from './alien3d.js';
+const cv = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.setClearColor(0, 0);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1.15, 1.15, 1.15, -1.15, 0.1, 10); cam.position.set(0, 0, 4);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa88, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(1.5, 2, 3); scene.add(dl);
+const a = await loadAlien('./'); rigAlien(a); scene.add(a.mesh);
+window.ready = true;
+window.shot = (pose, o = {}) => {
+  const S = o.size || 320; cv.width = S; cv.height = S; r.setSize(S, S, false);
+  poseAlien(a, pose || {});
+  a.mesh.rotation.y = o.ry || 0;
+  const z = o.zoom || 1.15; cam.left = -z; cam.right = z; cam.top = (o.cy || 0) + z; cam.bottom = (o.cy || 0) - z; cam.updateProjectionMatrix();
+  r.render(scene, cam);
+  return cv.toDataURL('image/png');
+};
+</script>

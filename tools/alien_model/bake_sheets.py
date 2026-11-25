@@ -3,7 +3,8 @@
 
 Выход:
   app/src/main/res/drawable-nodpi/intro_alien_sheet.webp — 6×6 кадров по 320 px, 15 кадров/с (заставка, значок главного экрана);
-  app/src/main/res/drawable-nodpi/wl_zelik.webp — 6 поз по 256 px, сетка 3×2 (пузырьковая стиралка).
+  app/src/main/res/drawable-nodpi/wl_zelik.webp — 6 поз по 256 px, сетка 3×2 (пузырьковая стиралка);
+  cw3_puzik_{sad,calm,happy,sing}.webp — голова Пузика 384 px для кабин автомойки.
 Нужны playwright (Chromium) и Pillow; рендер программный (swiftshader), без GPU. Запуск: python3 tools/alien_model/bake_sheets.py
 """
 import base64
@@ -59,6 +60,20 @@ def wl_jobs():
     return [(p, {'size': 256, 'zoom': 1.5, 'cy': -0.01}) for p in poses]
 
 
+BUSTS = ['sad', 'calm', 'happy', 'sing']
+
+
+def bust_jobs():
+    """Голова Пузика для кабин автомойки (cw3_puzik_<mood>.webp, 384 px): грустит, едет, радуется, поёт."""
+    poses = [
+        {'tilt': 0.2, 'yaw': 0.2, 'sy': 0.96},
+        {'yaw': 0.42},
+        {'yaw': 0.15, 'sy': 1.03},
+        {'tilt': -0.2, 'yaw': 0.1},
+    ]
+    return [(p, {'size': 384, 'zoom': 0.9, 'cy': 0.3}) for p in poses]
+
+
 def main():
     tmp = tempfile.mkdtemp()
     for f in ('three.module.min.js', 'alien3d.js', 'alien3d.bin', 'alien3d.json', 'alien3d_tex.webp'):
@@ -100,6 +115,9 @@ def main():
     for i, im in enumerate(ims):
         sheet.paste(im, ((i % 3) * 256, (i // 3) * 256))
     sheet.save(os.path.join(RES, 'wl_zelik.webp'), quality=90, method=6)
+    ims = render(bust_jobs())
+    for name, im in zip(BUSTS, ims):
+        im.save(os.path.join(RES, f'cw3_puzik_{name}.webp'), quality=90, method=6)
     srv.shutdown()
     shutil.rmtree(tmp)
 

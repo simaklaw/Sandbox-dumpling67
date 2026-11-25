@@ -12,6 +12,8 @@ async function loadGLB(url){
     const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType];
     return {arr:new T(bin,off,a.count*n),n};};
   // texture
+  // стёкла только в верхней части кузова (не амортизаторы и бамперы того же цвета)
+  let yMax=0;json.meshes.forEach(m=>{const mx=json.accessors[m.primitives[0].attributes.POSITION].max;if(mx)yMax=Math.max(yMax,mx[1]);});
   const mat=json.materials[0];
   const imgIdx=json.textures[mat.pbrMetallicRoughness.baseColorTexture.index].source;
   const iv=json.bufferViews[json.images[imgIdx].bufferView];
@@ -29,9 +31,19 @@ async function loadGLB(url){
       g.setAttribute('position',new THREE.BufferAttribute(P.arr,3));
       g.setAttribute('normal',new THREE.BufferAttribute(N.arr,3));
       g.setAttribute('uv',new THREE.BufferAttribute(U.arr,2));
-      const I=acc(p.indices);g.setIndex(new THREE.BufferAttribute(I.arr,1));
-      g.computeBoundingBox();
-      const m=new THREE.Mesh(g,material);o.add(m);
+      const I=acc(p.indices);
+      // стёкла окрашены клеткой палитры (u 0.5..0.75, v 0.5..0.75): делим треугольники на кузов и стекло
+      const bi=[],gi=[];
+      for(let t=0;t<I.arr.length;t+=3){
+        let cu=0,cv=0,cy=0;for(let q=0;q<3;q++){cu+=U.arr[I.arr[t+q]*2];cv+=U.arr[I.arr[t+q]*2+1];cy+=P.arr[I.arr[t+q]*3+1];}
+        cu/=3;cv/=3;cy/=3;
+        const glass=cu>0.5&&cu<0.75&&cv>0.5&&cv<0.75&&cy>0.45*yMax;
+        (glass?gi:bi).push(I.arr[t],I.arr[t+1],I.arr[t+2]);
+      }
+      const mk=(idx,glass)=>{const gg=g.clone();gg.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));gg.computeBoundingBox();
+        const mm=new THREE.Mesh(gg,material);mm.userData.glass=glass;return mm;};
+      o.add(mk(bi,false));
+      if(gi.length)o.add(mk(gi,true));
     }
     if(n.translation)o.position.fromArray(n.translation);
     if(n.rotation)o.quaternion.fromArray(n.rotation);
@@ -72,7 +84,10 @@ async function renderCar(url,W){
   const zc=(bb.min.z+bb.max.z)/2,Lz=bb.max.z-bb.min.z+2*pad;
   const y0=-pad,y1=bb.max.y+pad,Hy=y1-y0;
   const ppm=W/Lz;const px=W,py=Math.ceil(Hy*ppm);
-  const bodyImg=shot(zc,(y0+y1)/2,Lz/2,Hy/2,px,py,(o)=>!isWheel(o));
+  const bodyImg=shot(zc,(y0+y1)/2,Lz/2,Hy/2,px,py,(o)=>!isWheel(o)&&!o.userData.glass);
+  const glassImg=shot(zc,(y0+y1)/2,Lz/2,Hy/2,px,py,(o)=>!isWheel(o)&&!!o.userData.glass);
+  const gb=new THREE.Box3();all.filter(o=>o.userData.glass).forEach(o=>gb.expandByObject(o));
+  meta.glass={zmin:gb.min.z,zmax:gb.max.z,ymin:gb.min.y,ymax:gb.max.y,xmin:gb.min.x,xmax:gb.max.x};
   meta.frame={zc,Lz,y0,y1,px,py,ppm};
   const wr=meta.wheels;
   const wf=wr['wheel_FR'],wrr=wr['wheel_RR'];
@@ -82,6 +97,6 @@ async function renderCar(url,W){
     const wn=wheels[nm];
     wimg[key]=shot(w.z,w.y,hr,hr,256,256,(o)=>{let p=o;while(p){if(p===wn)return true;p=p.parent;}return false;});
   }
-  return {meta,bodyImg,wimg};
+  return {meta,bodyImg,glassImg,wimg};
 }
 </script></body></html>

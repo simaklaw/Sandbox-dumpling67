@@ -11,9 +11,10 @@ const fs = require('fs');
   for (const c of cars) {
     const r = await p.evaluate(async (u) => await renderCar(u, 2048), c + '.glb');
     fs.writeFileSync(`out_${c}_body.png`, Buffer.from(r.bodyImg.split(',')[1], 'base64'));
+    fs.writeFileSync(`out_${c}_glass.png`, Buffer.from(r.glassImg.split(',')[1], 'base64'));
     for (const k of ['F','R']) fs.writeFileSync(`out_${c}_w${k}.png`, Buffer.from(r.wimg[k].split(',')[1], 'base64'));
     meta[c] = r.meta;
-    console.log(c, JSON.stringify(r.meta.frame), JSON.stringify(r.meta.body));
+    console.log(c, JSON.stringify(r.meta.glass), JSON.stringify(r.meta.frame), JSON.stringify(r.meta.body));
   }
   fs.writeFileSync('meta.json', JSON.stringify(meta, null, 1));
   await b.close();

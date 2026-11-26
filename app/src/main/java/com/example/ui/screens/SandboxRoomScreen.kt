@@ -1400,6 +1400,9 @@ fun SandboxRoomScreen(
             ) { Text("Просто смотри — потрогай экран, чтобы играть", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color.White) }
         }
 
+        // Пузик радуется каждому построенному куличику
+        com.example.shared.PuzikCheer(built, Modifier.align(Alignment.TopCenter).padding(top = 96.dp), size = 104.dp)
+
         // кнопка альбома
         Box(
             modifier = Modifier

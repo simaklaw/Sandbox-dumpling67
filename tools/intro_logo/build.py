@@ -1,69 +1,66 @@
 #!/usr/bin/env python3
-"""Картинки заставки и иконка приложения из рендеров «Детской площадки».
+"""Сборка заставки, логотипа и иконки приложения «Детская площадка».
 
-Запуск: python3 tools/intro_logo/build.py <папка с исходниками>
-В папке: cradle.jpg (колыбелька), assembly.jpg (сборка), final.jpg (финал с пельмешком),
-logo_cutout.jpg (логотип с пельмешком на «шахматке»: из него вырезается пельмешек для иконки).
-Нужны Pillow, numpy, scipy.
+Полная сборка:
+    python3 tools/intro_logo/build.py <папка с исходниками>
+    Кадры заставки: cradle.jpg, assembly.jpg, final.jpg.
+
+Только логотип и launcher icons:
+    python3 tools/intro_logo/build.py <папка с исходниками> --brand-only
+    Новые исходники: detskaya_ploshchadka_logo.png (RGBA) и puzik_app_icon.png.
+
+Старый logo_cutout.jpg поддерживается как fallback, чтобы не ломать прежний процесс.
 """
-import os, sys
-import numpy as np
+import os
+import sys
 from PIL import Image, ImageFilter, ImageDraw
-from scipy import ndimage as ndi
 
-SRC = sys.argv[1]
+ARGS = [arg for arg in sys.argv[1:] if arg != "--brand-only"]
+BRAND_ONLY = "--brand-only" in sys.argv[1:]
+if not ARGS:
+    raise SystemExit("Укажите папку с исходными изображениями")
+SRC = ARGS[0]
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../app/src/main/res")
 NODPI = os.path.join(RES, "drawable-nodpi")
+os.makedirs(NODPI, exist_ok=True)
 
 
-def load(n):
-    return Image.open(os.path.join(SRC, n)).convert("RGB")
+def load_rgb(name):
+    return Image.open(os.path.join(SRC, name)).convert("RGB")
 
 
-# --- заставка: три кадра как webp (кадры уже с небом, края растушёвывает код) ---
-for name, out, size in (("cradle.jpg", "intro_cradle", 1024), ("assembly.jpg", "intro_assembly", 1024), ("final.jpg", "intro_final", 1024)):
-    im = load(name)
-    if im.width != size:
-        im = im.resize((size, round(im.height * size / im.width)), Image.LANCZOS)
-    im.save(os.path.join(NODPI, out + ".webp"), "WEBP", quality=82, method=6)
-    print(out, im.size)
+def save_webp(image, output, quality=88):
+    image.save(os.path.join(NODPI, output + ".webp"), "WEBP", quality=quality, method=6)
+    print(output, image.size)
 
-# --- иконка: пельмешек вырезается по цвету (жёлто-оранжевый), фон «шахматка» и тёмно-синий отсекаются ---
-im = load("logo_cutout.jpg")
-box = (330, 610, 700, 930)
-cr = im.crop(box)
-hsv = np.asarray(cr.convert("HSV")).astype(np.float32)
-h, s, v = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
-body = (h > 28) & (h < 58) & (s > 0.3) & (v > 0.72)
-body = ndi.binary_closing(body, iterations=6)
-lab, n = ndi.label(body)
-sizes = ndi.sum(body, lab, range(1, n + 1))
-body = lab == (1 + int(np.argmax(sizes)))
-body = ndi.binary_fill_holes(body)
-core = ndi.binary_opening(body, iterations=12)  # убирает тонкие «хвостики» чужих деталей (рука медведя и т.п.)
-body = body & ndi.binary_dilation(core, iterations=14)
-body = ndi.binary_opening(body, iterations=3)
-body = ndi.binary_dilation(body, iterations=1)
-body = ndi.binary_fill_holes(body)
-# срезаем узкий «пенёк» сверху: строки, где ширина маски меньше 40 px
-widths = body.sum(axis=1)
-top = int(np.argmax(widths >= 40))
-body[:top, :] = False
-alpha = Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
-ys, xs = np.nonzero(body)
-bb = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-print("пельмешек", bb, "размер", bb[2] - bb[0], "x", bb[3] - bb[1])
-rgba = cr.convert("RGBA")
-rgba.putalpha(alpha)
-dump = rgba.crop(bb)
+
+# --- кадры заставки; частицы, переходы и тайминг анимирует IntroScreen.kt ---
+if not BRAND_ONLY:
+    for name, out, width in (("cradle.jpg", "intro_cradle", 1024), ("assembly.jpg", "intro_assembly", 1024), ("final.jpg", "intro_final", 1024)):
+        im = load_rgb(name)
+        if im.width != width:
+            im = im.resize((width, round(im.height * width / im.width)), Image.Resampling.LANCZOS)
+        save_webp(im, out, quality=82)
+
+# --- самостоятельный брендовый логотип с настоящей альфа-прозрачностью ---
+logo_path = os.path.join(SRC, "detskaya_ploshchadka_logo.png")
+if os.path.exists(logo_path):
+    logo = Image.open(logo_path).convert("RGBA")
+    alpha = logo.getchannel("A")
+    bounds = alpha.point(lambda value: 255 if value > 8 else 0).getbbox()
+    if bounds:
+        logo = logo.crop(bounds)
+    alpha = logo.getchannel("A").point(lambda value: 0 if value <= 8 else value)
+    logo.putalpha(alpha)
+    logo.thumbnail((1536, 1536), Image.Resampling.LANCZOS)
+    save_webp(logo, "brand_logo", quality=92)
+elif BRAND_ONLY:
+    raise SystemExit("В папке нет detskaya_ploshchadka_logo.png")
 
 C = 432
-SAFE = 0.60  # адаптивная иконка: значимая часть в круге 66dp из 108dp
-tw = int(C * SAFE)
-dh = int(dump.height * tw / dump.width)
-dump_s = dump.resize((tw, dh), Image.LANCZOS)
+SAFE = 0.60  # персонаж остаётся в центральной safe area adaptive icon
 
-# фон: небо
+# Облачное голубое небо для прозрачного adaptive foreground и старых лаунчеров.
 bg = Image.new("RGB", (C, C))
 px = bg.load()
 for y in range(C):
@@ -73,49 +70,98 @@ for y in range(C):
     b = int(0xF5 + (0xFF - 0xF5) * t)
     for x in range(C):
         px[x, y] = (r, g, b)
-cl = Image.new("L", (C, C), 0)
-dl = ImageDraw.Draw(cl)
-for cx, cy, rr in ((90, 120, 46), (340, 90, 38), (110, 360, 30)):  # облачка одним слоем, без видимых швов
-    for dx, dy, k in ((0, 0, 1.0), (rr * .8, -rr * .2, .8), (rr * 1.5, 0, .9)):
-        dl.ellipse((cx + dx - rr * k, cy + dy - rr * k, cx + dx + rr * k, cy + dy + rr * k), fill=255)
-cl = cl.filter(ImageFilter.GaussianBlur(2)).point(lambda v: int(v * 0.55))
-bg.paste(Image.new("RGB", (C, C), (255, 255, 255)), (0, 0), cl)
+cloud = Image.new("L", (C, C), 0)
+draw = ImageDraw.Draw(cloud)
+for cx, cy, radius in ((90, 120, 46), (340, 90, 38), (110, 360, 30)):
+    for dx, dy, k in ((0, 0, 1.0), (radius * .8, -radius * .2, .8), (radius * 1.5, 0, .9)):
+        draw.ellipse((cx + dx - radius * k, cy + dy - radius * k,
+                      cx + dx + radius * k, cy + dy + radius * k), fill=255)
+cloud = cloud.filter(ImageFilter.GaussianBlur(2)).point(lambda value: int(value * 0.55))
+bg.paste(Image.new("RGB", (C, C), (255, 255, 255)), (0, 0), cloud)
 bg.save(os.path.join(NODPI, "ic_launcher_bg.png"))
 
-fg = Image.new("RGBA", (C, C), (0, 0, 0, 0))
-pos = ((C - tw) // 2, (C - dh) // 2 + 6)
-# мягкая тень под пельмешком
-sh = Image.new("RGBA", (C, C), (0, 0, 0, 0))
-ImageDraw.Draw(sh).ellipse((pos[0] + tw * .1, pos[1] + dh * .9, pos[0] + tw * .9, pos[1] + dh * 1.02), fill=(20, 40, 90, 90))
-fg = Image.alpha_composite(fg, sh.filter(ImageFilter.GaussianBlur(8)))
-fg.alpha_composite(dump_s, pos)
-fg.save(os.path.join(NODPI, "ic_launcher_fg.png"))
+icon_path = os.path.join(SRC, "puzik_app_icon.png")
+if os.path.exists(icon_path):
+    # Полноцветная иллюстрация уже рассчитана на квадратную иконку; система применяет маску launcher's shape.
+    icon = Image.open(icon_path).convert("RGB").resize((C, C), Image.Resampling.LANCZOS)
+    foreground = icon.convert("RGBA")
+    foreground.save(os.path.join(NODPI, "ic_launcher_fg.png"))
 
-# монохромная иконка (Android 13): силуэт без глаз/рта/щёк
-m = np.asarray(dump_s).copy()
-hh = np.asarray(dump_s.convert("HSV")).astype(np.float32)
-face = (hh[..., 2] / 255 < 0.62) | ((hh[..., 0] * 360 / 255 > 340) | (hh[..., 0] * 360 / 255 < 12)) & (hh[..., 1] / 255 > 0.35)
-a = m[..., 3].astype(np.float32)
-a[face & (a > 200)] *= 0.0
-mono = Image.new("RGBA", (C, C), (0, 0, 0, 0))
-ms = Image.fromarray(np.dstack([np.full(a.shape, 255, np.uint8)] * 3 + [a.astype(np.uint8)]), "RGBA")
-mono.alpha_composite(ms, pos)
-mono.save(os.path.join(NODPI, "ic_launcher_mono.png"))
+    # Themed icon: официальный силуэт Пузика из idle-кадра общего атласа, без другого бренда.
+    pose_path = os.path.join(NODPI, "puzik_poses.webp")
+    if not os.path.exists(pose_path):
+        raise SystemExit("Нет drawable-nodpi/puzik_poses.webp для themed launcher icon")
+    sheet = Image.open(pose_path).convert("RGBA")
+    cell = 256
+    pose = sheet.crop((0, 0, cell, cell))
+    bounds = pose.getchannel("A").getbbox()
+    if not bounds:
+        raise SystemExit("Idle-кадр Пузика пуст")
+    pose = pose.crop(bounds)
+    side = int(C * SAFE)
+    scale = min(side / pose.width, side / pose.height)
+    pose = pose.resize((max(1, round(pose.width * scale)), max(1, round(pose.height * scale))), Image.Resampling.LANCZOS)
+    mono = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    silhouette = Image.new("RGBA", pose.size, (255, 255, 255, 0))
+    silhouette.putalpha(pose.getchannel("A"))
+    mono.alpha_composite(silhouette, ((C - pose.width) // 2, (C - pose.height) // 2))
+    mono.save(os.path.join(NODPI, "ic_launcher_mono.png"))
+    print("launcher foreground: Puzik", icon.size)
+else:
+    # Старый процесс: выделение жёлтого пельмешка из logo_cutout.jpg.
+    import numpy as np
+    from scipy import ndimage as ndi
+    im = load_rgb("logo_cutout.jpg")
+    crop = im.crop((330, 610, 700, 930))
+    hsv = np.asarray(crop.convert("HSV")).astype(np.float32)
+    hue, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
+    body = (hue > 28) & (hue < 58) & (sat > 0.3) & (val > 0.72)
+    body = ndi.binary_closing(body, iterations=6)
+    labels, count = ndi.label(body)
+    if count == 0:
+        raise SystemExit("Не найден персонаж в logo_cutout.jpg")
+    sizes = ndi.sum(body, labels, range(1, count + 1))
+    body = ndi.binary_fill_holes(labels == (1 + int(np.argmax(sizes))))
+    core = ndi.binary_opening(body, iterations=12)
+    body = ndi.binary_dilation(body & ndi.binary_dilation(core, iterations=14), iterations=1)
+    body = ndi.binary_fill_holes(ndi.binary_opening(body, iterations=3))
+    widths = body.sum(axis=1)
+    top = int(np.argmax(widths >= 40))
+    body[:top, :] = False
+    alpha = Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
+    ys, xs = np.nonzero(body)
+    if not len(xs):
+        raise SystemExit("Персонаж пуст после выделения")
+    bounds = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    source = crop.convert("RGBA")
+    source.putalpha(alpha)
+    mascot = source.crop(bounds)
+    side = int(C * SAFE)
+    scale = min(side / mascot.width, side / mascot.height)
+    mascot = mascot.resize((max(1, round(mascot.width * scale)), max(1, round(mascot.height * scale))), Image.Resampling.LANCZOS)
+    foreground = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    foreground.alpha_composite(mascot, ((C - mascot.width) // 2, (C - mascot.height) // 2 + 6))
+    foreground.save(os.path.join(NODPI, "ic_launcher_fg.png"))
+    mono = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    mask = Image.new("RGBA", mascot.size, (255, 255, 255, 0))
+    mask.putalpha(mascot.getchannel("A"))
+    mono.alpha_composite(mask, ((C - mascot.width) // 2, (C - mascot.height) // 2 + 6))
+    mono.save(os.path.join(NODPI, "ic_launcher_mono.png"))
+    print("launcher foreground: legacy cutout", bounds)
 
-# старые лаунчеры: квадрат со скруглением и круг
+# Legacy Android launchers: same Puzik illustration in round and rounded-square masks.
 full = bg.convert("RGBA")
-full.alpha_composite(fg)
-# для старого лаунчера пельмешек крупнее: кадрируем центр
-for dens, px_ in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
-    big = full.crop((int(C * .1), int(C * .1), int(C * .9), int(C * .9))).resize((px_ * 4, px_ * 4), Image.LANCZOS)
-    for fn, shape in (("ic_launcher.png", "round_rect"), ("ic_launcher_round.png", "circle")):
-        mk = Image.new("L", big.size, 0)
-        dd = ImageDraw.Draw(mk)
+full.alpha_composite(foreground)
+for density, pixels in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+    big = full.resize((pixels * 4, pixels * 4), Image.Resampling.LANCZOS)
+    for filename, shape in (("ic_launcher.png", "round_rect"), ("ic_launcher_round.png", "circle")):
+        mask = Image.new("L", big.size, 0)
+        draw = ImageDraw.Draw(mask)
         if shape == "circle":
-            dd.ellipse((0, 0, big.width - 1, big.height - 1), fill=255)
+            draw.ellipse((0, 0, big.width - 1, big.height - 1), fill=255)
         else:
-            dd.rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius=int(big.width * 0.18), fill=255)
-        o = big.copy()
-        o.putalpha(mk)
-        o.resize((px_, px_), Image.LANCZOS).save(os.path.join(RES, f"mipmap-{dens}", fn))
-print("иконка готова")
+            draw.rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius=int(big.width * 0.18), fill=255)
+        output = big.copy()
+        output.putalpha(mask)
+        output.resize((pixels, pixels), Image.Resampling.LANCZOS).save(os.path.join(RES, f"mipmap-{density}", filename))
+print("Логотип и launcher-иконки готовы")

@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -149,7 +147,7 @@ fun HomeScreen(
                             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF1C8), ColorYellow)), CircleShape)
                             .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
                             .clip(CircleShape)
-                    ) { ZelikBadge(Modifier.fillMaxSize()) }
+                    ) { PuzikBadge(Modifier.fillMaxSize()) }
                     Text(
                         text = "Детская площадка",
                         fontSize = 24.sp,
@@ -433,23 +431,10 @@ private fun MineButton(modifier: Modifier, soundManager: SoundManager, haptics: 
     }
 }
 
-/** Логотип-значок: мордочка Зелика из спрайта заставки (кадр после приземления). */
+/** Значок бренда: Пузик приветствует ребёнка той же позой, что и в других комнатах. */
 @Composable
-private fun ZelikBadge(modifier: Modifier) {
-    val sheet = ImageBitmap.imageResource(com.example.R.drawable.intro_alien_sheet)
-    Canvas(modifier) {
-        val cell = 320
-        val frame = 14
-        val s = size.minDimension * 1.35f // обрезаем по кругу: лицо крупнее
-        drawImage(
-            image = sheet,
-            srcOffset = androidx.compose.ui.unit.IntOffset((frame % 6) * cell + 40, (frame / 6) * cell + 8),
-            srcSize = androidx.compose.ui.unit.IntSize(cell - 80, cell - 80),
-            dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - s) / 2f).toInt(), ((size.height - s) / 2f + size.height * 0.12f).toInt()),
-            dstSize = androidx.compose.ui.unit.IntSize(s.toInt(), s.toInt()),
-            filterQuality = androidx.compose.ui.graphics.FilterQuality.High
-        )
-    }
+private fun PuzikBadge(modifier: Modifier) {
+    PuzikSprite(PuzikPose.WAVE, modifier)
 }
 
 /** Гирлянда флажков под заголовком: провисает дугой и слегка покачивается. */

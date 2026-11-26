@@ -115,7 +115,7 @@ internal fun introFade(t: Float): Float =
 fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
     val cradle = ImageBitmap.imageResource(R.drawable.intro_cradle)
     val assembly = ImageBitmap.imageResource(R.drawable.intro_assembly)
-    val final = ImageBitmap.imageResource(R.drawable.intro_final)
+    val final = ImageBitmap.imageResource(R.drawable.brand_logo)
     val alien = ImageBitmap.imageResource(R.drawable.intro_alien_sheet)
     val particles = remember { IntroParticles() }
     val layerPaint = remember { Paint() }

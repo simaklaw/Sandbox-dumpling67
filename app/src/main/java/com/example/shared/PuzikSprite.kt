@@ -93,8 +93,9 @@ fun PuzikCheer(trigger: Int, modifier: Modifier = Modifier, size: androidx.compo
     val context = androidx.compose.ui.platform.LocalContext.current
     val costume = remember { PuzikCostumes.load(context) }
     var on by remember { mutableStateOf(false) }
+    val initial = remember { trigger }   // значение при входе в комнату (например, сохранённый счёт) не празднуем
     LaunchedEffect(trigger) {
-        if (trigger > 0) {
+        if (trigger > initial) {
             on = true
             delay(2200L)
             on = false

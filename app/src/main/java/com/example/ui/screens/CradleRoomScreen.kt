@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,8 +37,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -198,6 +202,9 @@ fun CradleRoomScreen(
 ) {
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
+    val roomScene: ImageBitmap = ImageBitmap.imageResource(R.drawable.cr_room_scene)
+    val dumplingSprite: ImageBitmap = ImageBitmap.imageResource(R.drawable.cr_dumpling)
+    val puzikSheet: ImageBitmap = ImageBitmap.imageResource(R.drawable.puzik_poses)
     val haptics = rememberHaptics()
     val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(CR_PREFS, Context.MODE_PRIVATE) }
@@ -227,12 +234,12 @@ fun CradleRoomScreen(
     fun setHint(s: String) { if (m.hint != s) { m.hint = s; hintText = s } }
 
     // ── геометрия ──
-    fun cradleC() = Offset(W() * 0.5f, H() * 0.52f)
-    fun pivot() = Offset(W() * 0.5f, H() * 0.67f)
-    fun charLocal() = Offset(W() * 0.5f, H() * 0.50f)
-    fun charS() = W() * 0.15f
+    fun cradleC() = Offset(W() * 0.5f, H() * 0.455f)
+    fun pivot() = Offset(W() * 0.5f, H() * 0.575f)
+    fun charLocal() = Offset(W() * 0.5f, H() * 0.425f)
+    fun charS() = W() * 0.14f
     fun headWorld(): Offset = crRot(Offset(charLocal().x, charLocal().y - charS() * 0.1f), pivot(), m.angle)
-    fun lampPos() = Offset(W() * 0.13f, H() * 0.585f)
+    fun lampPos() = Offset(W() * 0.14f, H() * 0.505f)
     fun mobilePos() = Offset(W() * 0.5f, H() * 0.2f)
     fun itemHome(i: Int) = Offset(W() * (0.13f + 0.248f * i), H() * 0.9f)
     fun itemR() = W() * 0.085f
@@ -379,7 +386,7 @@ fun CradleRoomScreen(
             return
         }
         // кроватка — качаем
-        if (abs(p.x - cradleC().x) < W() * 0.36f && p.y > H() * 0.36f && p.y < H() * 0.80f) {
+        if (abs(p.x - cradleC().x) < W() * 0.36f && p.y > H() * 0.25f && p.y < H() * 0.66f) {
             m.mode = 3
         }
     }
@@ -716,25 +723,8 @@ fun CradleRoomScreen(
             val asleep = m.stage == CR_ASLEEP
             val lampColor = if (m.lamp > 0) CR_LAMP_COLORS[m.lamp - 1] else Color(0xFF8C86A8)
 
-            // стена
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF263354), Color(0xFF3F4670), Color(0xFF6E6896)), endY = h * 0.8f))
-            // полосатые обои (очень мягко)
-            for (i in 0 until 9) {
-                drawRect(Color.White.copy(alpha = 0.025f), Offset(w * (i * 0.125f), 0f), Size(w * 0.06f, h * 0.8f))
-            }
-            // окно с луной
-            drawRoundRect(Color(0xFF8E7B6A), Offset(w * 0.73f, h * 0.045f), Size(w * 0.25f, h * 0.21f), CornerRadius(w * 0.02f))
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF111A3A), Color(0xFF2A2F66)), startY = h * 0.05f, endY = h * 0.25f), Offset(w * 0.74f, h * 0.053f), Size(w * 0.23f, h * 0.195f), CornerRadius(w * 0.015f))
-            drawCircle(Color(0xFFFFF4C9), w * 0.045f, Offset(w * 0.82f, h * 0.11f))
-            drawCircle(Color(0xFF1B2250), w * 0.04f, Offset(w * 0.835f, h * 0.10f))
-            for (i in 0 until 7) {
-                val sx = w * (0.76f + (i * 0.031f))
-                val sy = h * (0.07f + ((i * 37) % 11) * 0.014f)
-                crStar(Offset(sx, sy), w * 0.008f * (1f + 0.3f * sin(t * 2f + i)), Color(0xFFFFF3C4).copy(alpha = 0.8f), 0f)
-            }
-            drawLine(Color(0xFF8E7B6A), Offset(w * 0.855f, h * 0.053f), Offset(w * 0.855f, h * 0.248f), w * 0.008f)
-            drawLine(Color(0xFF8E7B6A), Offset(w * 0.74f, h * 0.15f), Offset(w * 0.97f, h * 0.15f), w * 0.008f)
-
+            // Тихое ночное небо: отдельную стену и окно показывает 3D-модель комнаты.
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF22294E), Color(0xFF4C4B78), Color(0xFF8C80A7)), endY = h))
             // проекция звёздочек от ночника
             if (m.lamp > 0) {
                 for (i in 0 until 8) {
@@ -768,80 +758,63 @@ fun CradleRoomScreen(
                 crStar(Offset(tx, ty + h * 0.05f), w * (0.04f + 0.012f * depth), col, a)
             }
 
-            // тумбочка и ночник
+            // Свет ночника управляется касанием и мягко освещает встроенную лампу модели.
             val lp = lampPos()
-            drawRoundRect(Color(0xFF8B6B5A), Offset(w * 0.03f, h * 0.665f), Size(w * 0.2f, h * 0.14f), CornerRadius(w * 0.02f))
-            drawRoundRect(Color(0xFFA98672), Offset(w * 0.03f, h * 0.665f), Size(w * 0.2f, h * 0.02f), CornerRadius(w * 0.01f))
-            drawRect(Color(0xFF6F5446), Offset(w * 0.06f, h * 0.7f), Size(w * 0.14f, h * 0.015f))
             if (m.lamp > 0) {
                 drawCircle(
-                    Brush.radialGradient(listOf(lampColor.copy(alpha = 0.5f), lampColor.copy(alpha = 0.12f), Color.Transparent), lp, w * 0.4f),
-                    w * 0.4f, lp
+                    Brush.radialGradient(listOf(lampColor.copy(alpha = 0.35f), lampColor.copy(alpha = 0.09f), Color.Transparent), lp, w * 0.24f),
+                    w * 0.24f, lp
                 )
             }
-            drawRect(Color(0xFF9AA3BE), Offset(lp.x - w * 0.008f, lp.y + w * 0.04f), Size(w * 0.016f, h * 0.055f))
-            drawOval(Color(0xFF9AA3BE), Offset(lp.x - w * 0.05f, h * 0.655f), Size(w * 0.1f, h * 0.014f))
-            val shade = Path().apply {
-                moveTo(lp.x - w * 0.075f, lp.y + w * 0.045f)
-                lineTo(lp.x + w * 0.075f, lp.y + w * 0.045f)
-                lineTo(lp.x + w * 0.045f, lp.y - w * 0.06f)
-                lineTo(lp.x - w * 0.045f, lp.y - w * 0.06f)
-                close()
-            }
-            drawPath(shade, if (m.lamp > 0) lampColor else Color(0xFF6A6488))
-            drawPath(shade, Color.White.copy(alpha = 0.25f), style = Stroke(w * 0.005f))
-            crStar(Offset(lp.x, lp.y), w * 0.02f, Color.White.copy(alpha = if (m.lamp > 0) 0.7f else 0.2f), t * 0.4f)
 
-            // кроватка (вращается вокруг точки опоры)
-            val c = cradleC()
-            val pv = pivot()
-            val cw = w * 0.31f
-            withTransform({ rotate(m.angle, pv) }) {
-                // тень
-                drawOval(Color(0x33000000), Offset(c.x - cw * 1.05f, pv.y - h * 0.012f), Size(cw * 2.1f, h * 0.035f))
-                // полозья
-                drawArc(Color(0xFF6B4423), 12f, 156f, false, Offset(c.x - cw * 1.0f, pv.y - h * 0.16f), Size(cw * 2f, h * 0.2f), style = Stroke(w * 0.022f, cap = StrokeCap.Round))
-                // корпус (задняя стенка)
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFC08A5E), Color(0xFF8E5A38)), startY = h * 0.4f, endY = h * 0.62f), Offset(c.x - cw, h * 0.43f), Size(cw * 2f, h * 0.2f), CornerRadius(w * 0.05f))
-                // изголовье и изножье
-                drawRoundRect(Color(0xFFA87048), Offset(c.x - cw - w * 0.01f, h * 0.395f), Size(w * 0.075f, h * 0.2f), CornerRadius(w * 0.035f))
-                drawRoundRect(Color(0xFFA87048), Offset(c.x + cw - w * 0.065f, h * 0.41f), Size(w * 0.075f, h * 0.185f), CornerRadius(w * 0.035f))
-                // матрасик
-                drawRoundRect(Color(0xFFFFF1D6), Offset(c.x - cw * 0.9f, h * 0.505f), Size(cw * 1.8f, h * 0.06f), CornerRadius(w * 0.03f))
-                // плюшевая сплюшка рядом
-                if (m.plush) crPlush(Offset(c.x - cw * 0.62f, h * 0.505f), w * 0.07f, t)
-                // персонаж
-                val cs = charS()
-                val eye = when {
-                    asleep -> 3
-                    m.blinkT > 0f -> 3
-                    m.happyT > 0f || m.covered && m.progress < 0.5f && m.dustGlow > 0f -> 2
-                    m.covered && m.progress > 0.55f -> 1
-                    m.progress > 0.75f -> 1
-                    else -> 0
+            // 3D-комната с кроваткой, окном, тумбой и ночником. Остров мягко качается целиком.
+            val roomW = w * 0.94f
+            val roomH = roomW * roomScene.height / roomScene.width
+            val roomCenterY = h * 0.53f
+            val roomTop = roomCenterY - roomH * 0.5f
+            val roomPivot = pivot()
+            withTransform({ rotate(m.angle, roomPivot) }) {
+                drawImage(
+                    image = roomScene,
+                    dstOffset = IntOffset((w * 0.03f).toInt(), roomTop.toInt()),
+                    dstSize = IntSize(roomW.toInt(), roomH.toInt()),
+                    filterQuality = FilterQuality.High
+                )
+                // Пельмешек из отдельной 3D-модели — игрушка на коврике рядом с кроваткой.
+                val bunSize = w * 0.105f
+                drawImage(
+                    image = dumplingSprite,
+                    dstOffset = IntOffset((w * 0.78f - bunSize * 0.5f).toInt(), (h * 0.565f - bunSize * 0.5f).toInt()),
+                    dstSize = IntSize(bunSize.toInt(), bunSize.toInt()),
+                    filterQuality = FilterQuality.High
+                )
+                // Пузик спит в кроватке: поза SLEEP — кадр 10 общего листа поз.
+                val puzikSize = (charS() * 2.0f * (1f + 0.012f * sin(t * 1.6f))).toInt().coerceAtLeast(1)
+                val puzikCenter = charLocal()
+                drawImage(
+                    image = puzikSheet,
+                    srcOffset = IntOffset(2 * 256, 2 * 256),
+                    srcSize = IntSize(256, 256),
+                    dstOffset = IntOffset((puzikCenter.x - puzikSize * 0.5f).toInt(), (puzikCenter.y - puzikSize * 0.5f).toInt()),
+                    dstSize = IntSize(puzikSize, puzikSize),
+                    filterQuality = FilterQuality.High
+                )
+                if (m.plush) {
+                    val toySize = w * 0.075f
+                    drawImage(
+                        image = dumplingSprite,
+                        dstOffset = IntOffset((w * 0.38f - toySize * 0.5f).toInt(), (h * 0.445f - toySize * 0.5f).toInt()),
+                        dstSize = IntSize(toySize.toInt(), toySize.toInt()),
+                        filterQuality = FilterQuality.High
+                    )
                 }
-                val breathe = 1f + (if (asleep || m.covered) sin(t * 1.6f) * 0.012f else 0f)
-                val capIdx = min(sleeps, 5)
-                crCharacter(m.character, Offset(c.x, charLocal().y), cs * breathe, eye, if (asleep) 0f else m.yawn, capIdx, m.paci, t)
-                // блёстки от звёздной пыли
-                if (m.dustGlow > 0f) {
-                    crStar(Offset(c.x - cs * 0.9f, charLocal().y - cs * 0.9f), cs * 0.18f * min(1f, m.dustGlow), Color(0xFFFFF3A0), t * 2f)
-                    crStar(Offset(c.x + cs * 0.95f, charLocal().y - cs * 0.5f), cs * 0.14f * min(1f, m.dustGlow), Color(0xFFFFF3A0), -t * 2f)
-                }
-                // одеяло
+                // Одеяло остаётся игровым предметом и ложится поверх Пузика.
                 if (m.covered) {
-                    val by = h * 0.525f
-                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFD4C6F7), Color(0xFF9C8AD6)), startY = by, endY = by + h * 0.08f), Offset(c.x - cw * 0.93f, by), Size(cw * 1.86f, h * 0.075f), CornerRadius(w * 0.04f))
-                    drawRoundRect(Color(0xFF7A67B8), Offset(c.x - cw * 0.93f, by), Size(cw * 1.86f, h * 0.075f), CornerRadius(w * 0.04f), style = Stroke(w * 0.005f))
-                    for (i in 0 until 5) {
-                        crStar(Offset(c.x - cw * 0.7f + i * cw * 0.35f, by + h * 0.035f), w * 0.018f, Color(0xFFFFF3C4).copy(alpha = 0.9f), 0f)
-                    }
-                    drawRoundRect(Color(0xFFEFE8FF), Offset(c.x - cw * 0.93f, by), Size(cw * 1.86f, h * 0.014f), CornerRadius(w * 0.02f))
-                }
-                // передняя планка с рейками
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFD9A577), Color(0xFFA87048)), startY = h * 0.57f, endY = h * 0.64f), Offset(c.x - cw, h * 0.57f), Size(cw * 2f, h * 0.065f), CornerRadius(w * 0.03f))
-                for (i in 1 until 8) {
-                    drawLine(Color(0xFF8E5A38).copy(alpha = 0.6f), Offset(c.x - cw + i * cw * 0.25f, h * 0.575f), Offset(c.x - cw + i * cw * 0.25f, h * 0.635f), w * 0.006f)
+                    val by = h * 0.455f
+                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFD4C6F7), Color(0xFF9C8AD6)), startY = by, endY = by + h * 0.075f), Offset(w * 0.30f, by), Size(w * 0.40f, h * 0.075f), CornerRadius(w * 0.04f))
+                    drawRoundRect(Color(0xFF7A67B8), Offset(w * 0.30f, by), Size(w * 0.40f, h * 0.075f), CornerRadius(w * 0.04f), style = Stroke(w * 0.005f))
+                    for (i in 0 until 5) crStar(Offset(w * (0.34f + i * 0.07f), by + h * 0.035f), w * 0.018f, Color(0xFFFFF3C4), 0f)
+                    drawRoundRect(Color(0xFFEFE8FF), Offset(w * 0.30f, by), Size(w * 0.40f, h * 0.014f), CornerRadius(w * 0.02f))
                 }
             }
 

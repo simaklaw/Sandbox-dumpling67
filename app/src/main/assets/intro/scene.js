@@ -517,7 +517,8 @@ async function boot() {
     modelRefs = { puzik, teddy, pelmen, room, logo, backdrop, vfxTexture };
     for (const asset of [puzik, teddy, pelmen, room, logo, backdrop]) asset.root.traverse((node) => { if (node.isMesh) node.material = new THREE.MeshBasicMaterial({ map: node.material.map || null, color: node.material.color || 0xffffff, side: THREE.DoubleSide, transparent: node.material.transparent, opacity: node.material.opacity }); });
     modelRefs.puzik.poseArms = () => {};
-    modelRefs.teddy.poseArms = buildArmRig(teddy.root, 0.46);
+    // Teddy is a single unrigged mesh; vertex-weighted arm bending can split its silhouette.
+    modelRefs.teddy.poseArms = () => {};
     initialLayout();
 
     if (renderMode === 'icon') {

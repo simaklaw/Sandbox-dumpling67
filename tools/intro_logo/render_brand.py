@@ -40,7 +40,7 @@ def remove_matte(capture: Path, output: Path) -> None:
     straight = np.clip(straight, 0.0, 255.0).astype(np.uint8)
     rgba = np.dstack((straight, np.round(alpha * 255.0).astype(np.uint8)))
     Image.fromarray(rgba, "RGBA").save(output)
-    # Keep the opaque capture temporarily while validating chroma-key output.
+    capture.unlink()
 
 
 def render(browser, base_url: str, mode: str, size: tuple[int, int], out: Path) -> None:

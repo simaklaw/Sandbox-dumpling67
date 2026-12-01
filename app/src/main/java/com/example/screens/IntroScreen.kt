@@ -43,12 +43,12 @@ private val INTRO_ASSETS = setOf(
     "claw/three.module.min.js",
 )
 
-private fun introMime(path: String): Pair<String, String?> = when {
+private fun introMime(path: String): Pair<String, String> = when {
     path.endsWith(".html") -> "text/html" to "utf-8"
     path.endsWith(".js") -> "text/javascript" to "utf-8"
-    path.endsWith(".png") -> "image/png" to null
-    path.endsWith(".glb") -> "model/gltf-binary" to null
-    else -> "application/octet-stream" to null
+    path.endsWith(".png") -> "image/png" to "utf-8"
+    path.endsWith(".glb") -> "model/gltf-binary" to "utf-8"
+    else -> "application/octet-stream" to "utf-8"
 }
 
 /** JS may request only named one-shot events; all calls are marshalled to Android's main thread. */
@@ -108,7 +108,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                     request: WebResourceRequest
                 ): WebResourceResponse {
                     val uri = request.url
-                    val path = uri.path?.removePrefix("/")
+                    val path = uri.path?.removePrefix("/") ?: return notFound()
                     if (request.method != "GET" || uri.host != INTRO_HOST || path !in INTRO_ASSETS) {
                         return notFound()
                     }

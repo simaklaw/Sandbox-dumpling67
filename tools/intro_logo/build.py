@@ -58,7 +58,7 @@ elif BRAND_ONLY:
     raise SystemExit("В папке нет detskaya_ploshchadka_logo.png")
 
 C = 432
-SAFE = 0.60  # персонаж остаётся в центральной safe area adaptive icon
+SAFE = 0.72  # 3D-персонаж остаётся в центральной safe area adaptive icon
 
 # Облачное голубое небо для прозрачного adaptive foreground и старых лаунчеров.
 bg = Image.new("RGB", (C, C))
@@ -82,18 +82,13 @@ bg.save(os.path.join(NODPI, "ic_launcher_bg.png"))
 
 icon_path = os.path.join(SRC, "puzik_app_icon.png")
 if os.path.exists(icon_path):
-    # Полноцветная иллюстрация уже рассчитана на квадратную иконку; система применяет маску launcher's shape.
-    icon = Image.open(icon_path).convert("RGB").resize((C, C), Image.Resampling.LANCZOS)
-    foreground = icon.convert("RGBA")
+    # Прозрачный рендер обновлённого GLB Пузика; слой фона строится отдельно ниже.
+    icon = Image.open(icon_path).convert("RGBA").resize((C, C), Image.Resampling.LANCZOS)
+    foreground = icon
     foreground.save(os.path.join(NODPI, "ic_launcher_fg.png"))
 
-    # Themed icon: официальный силуэт Пузика из idle-кадра общего атласа, без другого бренда.
-    pose_path = os.path.join(NODPI, "puzik_poses.webp")
-    if not os.path.exists(pose_path):
-        raise SystemExit("Нет drawable-nodpi/puzik_poses.webp для themed launcher icon")
-    sheet = Image.open(pose_path).convert("RGBA")
-    cell = 256
-    pose = sheet.crop((0, 0, cell, cell))
+    # Themed icon: силуэт того же обновлённого 3D-маскота, без текстуры и надписей.
+    pose = icon.copy()
     bounds = pose.getchannel("A").getbbox()
     if not bounds:
         raise SystemExit("Idle-кадр Пузика пуст")

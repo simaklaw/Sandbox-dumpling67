@@ -250,7 +250,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.setSize(width, height, false);
   if (renderMode === 'logo') {
-    const viewH = 5.15;
+    const viewH = 5.75;
     camera.top = viewH / 2;
     camera.bottom = -viewH / 2;
     camera.left = -(viewH * aspect) / 2;

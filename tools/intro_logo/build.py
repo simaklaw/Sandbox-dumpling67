@@ -49,6 +49,11 @@ if os.path.exists(logo_path):
     alpha = logo.getchannel("A")
     bounds = alpha.point(lambda value: 255 if value > 8 else 0).getbbox()
     if bounds:
+        # Keep breathing room around the tree and character feet; a tight alpha
+        # crop made Teddy look clipped against the bottom edge in the app.
+        pad = round(max(logo.size) * 0.04)
+        bounds = (max(0, bounds[0] - pad), max(0, bounds[1] - pad),
+                  min(logo.width, bounds[2] + pad), min(logo.height, bounds[3] + pad))
         logo = logo.crop(bounds)
     alpha = logo.getchannel("A").point(lambda value: 0 if value <= 8 else value)
     logo.putalpha(alpha)

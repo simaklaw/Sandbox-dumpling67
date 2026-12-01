@@ -29,12 +29,13 @@ def remove_matte(capture: Path, output: Path) -> None:
     corners = np.array([rgb[y, x] for x, y in ((0, 0), (rgb.shape[1] - 1, 0), (0, rgb.shape[0] - 1), (rgb.shape[1] - 1, rgb.shape[0] - 1))])
     if np.max(np.abs(corners - MATTE)) > 4:
         raise RuntimeError(f"Capture is not on the expected opaque matte: {corners.astype(int).tolist()}")
-    # For a composite C = a*F + (1-a)*M, the largest channel delta gives
-    # a stable alpha estimate, including antialiased silhouettes.
+    # A single-channel delta is not an alpha estimate: opaque green or pale
+    # pixels can differ from magenta by much less than 255 and get oversaturated.
+    # Use magenta distance only to key edge pixels; preserve opaque source RGB.
     delta = rgb - MATTE
-    alpha = np.max(np.abs(delta), axis=2) / 255.0
-    alpha = np.clip(alpha, 0.0, 1.0)
-    visible = alpha > (2.0 / 255.0)
+    distance = np.max(np.abs(delta), axis=2)
+    alpha = np.clip((distance - 4.0) / 76.0, 0.0, 1.0)
+    visible = alpha > (8.0 / 255.0)
     straight = np.zeros_like(rgb)
     straight[visible] = (rgb[visible] - MATTE * (1.0 - alpha[visible, None])) / alpha[visible, None]
     straight = np.clip(straight, 0.0, 255.0).astype(np.uint8)

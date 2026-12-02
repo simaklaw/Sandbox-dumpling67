@@ -38,6 +38,7 @@ let lights = {};
 let composition;
 let nightRoom;
 let heroes;
+let backdropBalloonMaterial;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, v) => {
@@ -242,6 +243,24 @@ function layoutModel(asset, x, y, z) {
   asset.wrapper.position.set(x, y, z);
 }
 
+function addBackdropBalloonCorrection(backdrop) {
+  // The source backdrop has one combined mesh; this left balloon samples cloud/red atlas islands.
+  const material = new THREE.MeshBasicMaterial({
+    color: 0x39a9df,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const balloon = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), material);
+  balloon.name = 'Corrected solid-blue left backdrop balloon';
+  balloon.position.set(-1.65, -0.18, -0.18);
+  balloon.scale.set(0.34, 0.36, 0.10);
+  backdrop.wrapper.add(balloon);
+  backdropBalloonMaterial = material;
+}
+
 function resize() {
   if (!renderer || !camera) return;
   const width = Math.max(1, stage.clientWidth);
@@ -351,6 +370,7 @@ function initialLayout() {
   logo.wrapper.visible = false;
   backdrop.setOpacity(0);
   logo.setOpacity(0);
+  addBackdropBalloonCorrection(backdrop);
 
   heroes.add(puzik.wrapper, pelmen.wrapper, teddy.wrapper);
   // Phase-one positions: all three rest on the rug/crib area in front of the room diorama.
@@ -460,6 +480,7 @@ function setProgress(t) {
   logo.wrapper.scale.setScalar(1.0 * (0.62 + 0.38 * easeOut(logoIn)) + Math.max(0, bounce));
   modelRefs.backdrop.setOpacity(isStillRender ? 1 : logoIn);
   modelRefs.logo.setOpacity(isStillRender ? 1 : logoIn);
+  if (backdropBalloonMaterial) backdropBalloonMaterial.opacity = isStillRender ? 1 : logoIn;
 
   const fxStart = smooth(1.98, 2.15, t);
   const elapsed = Math.max(0, t - PHASE_MAGIC_END);

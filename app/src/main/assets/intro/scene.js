@@ -39,6 +39,7 @@ let composition;
 let nightRoom;
 let heroes;
 let backdropBalloonMaterial;
+let puzikWaveHand;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, v) => {
@@ -191,42 +192,80 @@ function makeAtlasMap(baseTexture, x, y, width, height) {
 
 function createParticles(baseTexture) {
   vfxRoot = new THREE.Group();
-  vfxRoot.name = 'VFX sprites from user sprite sheet';
+  vfxRoot.name = 'VFX stars, ribbons, and sparkles from user sprite sheet';
+  vfxRoot.visible = !isStillRender;
   composition.add(vfxRoot);
   const atlas = {
     star: makeAtlasMap(baseTexture, 15, 10, 225, 225),
-    ribbon: makeAtlasMap(baseTexture, 18, 255, 85, 145),
-    bubble: makeAtlasMap(baseTexture, 18, 405, 215, 220),
-    sparkle: makeAtlasMap(baseTexture, 450, 650, 210, 180),
+    ribbonRed: makeAtlasMap(baseTexture, 18, 255, 85, 145),
+    ribbonBlue: makeAtlasMap(baseTexture, 122, 270, 64, 74),
+    ribbonGreen: makeAtlasMap(baseTexture, 247, 284, 72, 112),
+    dust: makeAtlasMap(baseTexture, 18, 630, 220, 190),
+    burstGold: makeAtlasMap(baseTexture, 18, 836, 165, 184),
+    burstBlue: makeAtlasMap(baseTexture, 185, 836, 165, 184),
+    burstPink: makeAtlasMap(baseTexture, 353, 836, 165, 184),
   };
-  const colors = [0xffd65e, 0xff73aa, 0x65d9ff, 0x8bef84, 0xffffff, 0xffa43d];
-  for (let i = 0; i < 42; i++) {
-    const kind = i % 4;
-    const key = ['star', 'bubble', 'ribbon', 'sparkle'][kind];
+  const kinds = ['star', 'dust', 'ribbonRed', 'burstGold', 'ribbonBlue', 'star', 'dust', 'ribbonGreen', 'burstBlue', 'ribbonRed', 'burstPink', 'star'];
+  for (let i = 0; i < 48; i++) {
+    const kind = kinds[i % kinds.length];
+    const ribbon = kind.startsWith('ribbon');
+    const burst = kind.startsWith('burst');
+    const aspect = kind === 'ribbonRed' ? 1.55 : kind === 'ribbonBlue' ? 0.92 : kind === 'ribbonGreen' ? 1.50 : kind === 'dust' ? 0.84 : 1.0;
     const material = new THREE.SpriteMaterial({
-      map: atlas[key],
-      color: kind === 1 ? 0xffffff : colors[i % colors.length],
+      map: atlas[kind],
+      color: 0xffffff,
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      depthTest: false,
-      blending: kind === 2 ? THREE.NormalBlending : THREE.AdditiveBlending,
+      depthTest: true,
+      blending: ribbon ? THREE.NormalBlending : THREE.AdditiveBlending,
       toneMapped: false,
     });
     const sprite = new THREE.Sprite(material);
-    const scale = kind === 1 ? 0.30 : kind === 2 ? 0.18 : 0.22;
-    sprite.scale.set(scale, kind === 2 ? scale * 1.35 : scale, 1);
+    const scale = ribbon ? 0.12 + (i % 4) * 0.018 : burst ? 0.20 + (i % 4) * 0.025 : kind === 'dust' ? 0.13 + (i % 4) * 0.018 : 0.19 + (i % 4) * 0.025;
+    sprite.scale.set(scale, scale * aspect, 1);
+    sprite.renderOrder = 12;
     sprite.userData = {
       kind,
       seed: i * 12.9898,
-      angle: (i / 42) * Math.PI * 2,
+      angle: (i / 48) * Math.PI * 2,
       radius: 0.32 + (i % 8) * 0.13,
-      speed: 1.0 + (i % 5) * 0.13,
-      drift: 0.12 + (i % 7) * 0.035,
+      speed: 1.0 + (i % 5) * 0.16,
+      drift: 0.24 + (i % 7) * 0.045,
+      baseScale: scale,
+      aspect,
+      spin: (i % 2 ? 1 : -1) * (ribbon ? 1.4 : 0.55),
     };
     vfxRoot.add(sprite);
   }
   vfxRoot.renderOrder = 10;
+}
+
+function createPuzikWaveHand(puzik) {
+  const hand = new THREE.Group();
+  hand.name = 'Puzik greeting hand';
+  hand.position.set(-puzik.bounds.x * 0.43, -0.04, puzik.bounds.z * 0.52 + 0.08);
+  hand.visible = false;
+  const palmMaterial = new THREE.MeshBasicMaterial({ color: 0x83dc45, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const fingerMaterial = new THREE.MeshBasicMaterial({ color: 0x8be64b, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), palmMaterial);
+  palm.position.set(0.035, 0.035, 0);
+  palm.scale.set(0.095, 0.105, 0.045);
+  hand.add(palm);
+  for (const [x, y, width] of [[-0.045, 0.132, 0.021], [-0.012, 0.158, 0.020], [0.023, 0.148, 0.020], [0.057, 0.122, 0.019]]) {
+    const finger = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fingerMaterial);
+    finger.position.set(x, y, 0);
+    finger.scale.set(width, 0.060, 0.038);
+    hand.add(finger);
+  }
+  const thumb = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fingerMaterial);
+  thumb.position.set(0.105, 0.015, 0);
+  thumb.scale.set(0.055, 0.085, 0.040);
+  thumb.rotation.z = -0.58;
+  hand.add(thumb);
+  hand.userData.materials = [palmMaterial, fingerMaterial];
+  puzik.wrapper.add(hand);
+  return hand;
 }
 
 async function loadModel(loader, key, target, dimension = 'y') {
@@ -462,13 +501,18 @@ function setProgress(t) {
     pelmen.wrapper.rotation.z = 0.12 * (1 - jump);
   }
 
-  // Vertex-weighted arm motion is procedural because these GLBs contain no skeletons or clips.
-  if (t >= 3.0 || isStillRender) {
-    const cheer = isStillRender ? 1 : smooth(3.15, 4.35, t);
-    puzik.poseArms(0.12 + cheer * 1.08, 0.12 + cheer * 1.08);
-    const wave = isStillRender ? 0.85 : (0.62 + 0.22 * Math.sin(t * 9.5)) * smooth(3.15, 4.25, t);
-    teddy.poseArms(wave, 0.18 * smooth(3.15, 4.25, t));
+  const waveIn = smooth(4.86, 5.18, t);
+  const waveOut = smooth(5.82, 5.98, t);
+  // Keep the character mesh intact; a separate hand gives Puzik a clean final wave.
+  if (puzikWaveHand) {
+    const handOpacity = waveIn * (1 - waveOut);
+    puzikWaveHand.visible = handOpacity > 0.005;
+    puzikWaveHand.rotation.z = 0.08 + Math.sin((t - 5.10) * Math.PI * 4.8) * 0.36 * (1 - waveOut);
+    puzikWaveHand.rotation.x = Math.sin((t - 5.10) * Math.PI * 4.8) * 0.10 * (1 - waveOut);
+    puzikWaveHand.userData.materials.forEach((material) => { material.opacity = handOpacity; });
   }
+  const teddyWave = isStillRender ? 0.85 : (0.62 + 0.22 * Math.sin(t * 9.5)) * smooth(3.15, 4.25, t);
+  teddy.poseArms(teddyWave, 0.18 * smooth(3.15, 4.25, t));
 
   const logoIn = smooth(PHASE_MAGIC_END, PHASE_JUMP_END, t);
   backdrop.wrapper.visible = isStillRender || logoIn > 0.001;
@@ -482,26 +526,41 @@ function setProgress(t) {
   modelRefs.logo.setOpacity(isStillRender ? 1 : logoIn);
   if (backdropBalloonMaterial) backdropBalloonMaterial.opacity = isStillRender ? 1 : logoIn;
 
-  const fxStart = smooth(1.98, 2.15, t);
-  const elapsed = Math.max(0, t - PHASE_MAGIC_END);
+  const fxStart = smooth(1.98, 2.22, t);
+  const fxOut = 1 - smooth(5.18, 5.98, t);
+  const burstIn = smooth(PHASE_MAGIC_END, 3.55, t);
+  const fallIn = smooth(4.24, 4.54, t);
+  const fallTime = Math.max(0, t - 4.30);
   vfxRoot.children.forEach((sprite, index) => {
     const data = sprite.userData;
-    const swirlT = Math.max(0, t - PHASE_NIGHT_END);
-    const angle = data.angle + swirlT * (2.5 + data.speed);
-    const radius = data.radius * (0.35 + 0.65 * smooth(PHASE_NIGHT_END, PHASE_MAGIC_END, t));
+    const magicT = Math.max(0, t - PHASE_NIGHT_END);
+    const angle = data.angle + magicT * (2.3 + data.speed);
+    const radius = data.radius * (0.18 + 0.82 * smooth(PHASE_NIGHT_END, PHASE_MAGIC_END, t));
+    const alpha = data.kind.startsWith('ribbon') ? 0.92 : data.kind === 'dust' ? 0.66 : 0.90;
+    const twinkle = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 7.0 + data.seed));
     if (t < PHASE_MAGIC_END) {
-      sprite.position.set(Math.cos(angle) * radius, -0.72 + Math.sin(angle) * radius * 0.66, 2.05 + (index % 3) * 0.015);
+      sprite.position.set(-0.05 + Math.cos(angle) * radius, -0.72 + Math.sin(angle) * radius * 0.66, -0.38 + (index % 3) * 0.015);
+    } else if (t < 4.48) {
+      const spread = 0.22 + easeOut(burstIn) * (0.82 + (index % 4) * 0.15);
+      sprite.position.set(-0.05 + Math.cos(data.angle) * spread, -0.62 + Math.sin(data.angle) * spread * 0.72, -0.38 + (index % 3) * 0.015);
     } else {
-      const lane = (index % 14) / 14;
+      const lane = (index % 16) / 16;
+      const side = index % 2 === 0 ? -1 : 1;
+      const fallX = side * (2.18 + lane * 0.58) + Math.sin(data.angle + fallTime * data.speed) * 0.12;
+      const fallY = 1.08 - fallTime * data.drift * 1.25;
+      const burstX = -0.05 + Math.cos(data.angle) * (1.04 + (index % 4) * 0.12);
+      const burstY = -0.62 + Math.sin(data.angle) * (0.78 + (index % 3) * 0.10);
       sprite.position.set(
-        Math.sin(angle + elapsed * data.drift) * (0.58 + lane * 1.45),
-        0.55 - ((elapsed * data.drift + lane) % 2.15),
-        2.02 + (index % 4) * 0.01
+        mix(burstX, fallX, fallIn),
+        mix(burstY, fallY, fallIn),
+        -0.38 + (index % 4) * 0.01
       );
     }
-    const fade = fxStart * (data.kind === 2 ? 0.72 : 0.62);
-    sprite.material.opacity = clamp01(fade * (0.72 + 0.28 * Math.sin(t * 4.0 + data.seed)));
-    sprite.material.rotation = angle * (data.kind === 2 ? 0.8 : 0.16);
+    const burstScale = data.kind.startsWith('burst') ? 1 + 0.38 * burstIn : 1 + 0.12 * burstIn;
+    const lifeScale = mix(0.55, 1, fxStart) * mix(0.68, 1, fxOut) * burstScale;
+    sprite.scale.set(data.baseScale * lifeScale, data.baseScale * data.aspect * lifeScale, 1);
+    sprite.material.opacity = clamp01(fxStart * fxOut * alpha * twinkle);
+    sprite.material.rotation = data.angle + t * data.spin;
   });
 }
 
@@ -541,6 +600,7 @@ async function boot() {
     // Teddy is a single unrigged mesh; vertex-weighted arm bending can split its silhouette.
     modelRefs.teddy.poseArms = () => {};
     initialLayout();
+    puzikWaveHand = createPuzikWaveHand(puzik);
 
     if (renderMode === 'icon') {
       scene.background = new THREE.Color(CAPTURE_MATTE);

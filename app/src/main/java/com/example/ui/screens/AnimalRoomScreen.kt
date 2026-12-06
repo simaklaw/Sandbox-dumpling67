@@ -66,7 +66,6 @@ private val AR_ZEBRA = AnimalSoundCardItem("animal_horse", "Зебра", "voice_
 
 val FULL_ANIMAL_SOUND_LIST = listOf(AR_COW, AR_DOG, AR_CAT, AR_PIG, AR_SHEEP, AR_CHICK, AR_GOAT, AR_ZEBRA)
 
-val TODDLER_ANIMAL_SOUND_LIST = listOf(AR_COW, AR_DOG, AR_CAT, AR_PIG, AR_SHEEP, AR_CHICK)
 
 private val AR_ALL_SOUNDS = listOf(
     "ar_moo", "ar_moo2", "ar_bark", "ar_meow", "ar_mwa", "ar_oink1", "ar_oink2", "ar_oink3", "ar_squeal",
@@ -125,7 +124,7 @@ fun AnimalRoomScreen(
     val scope = rememberCoroutineScope()
     val ageProfile = LocalAgeProfile.current
 
-    val animalList = if (ageProfile.isToddler2) TODDLER_ANIMAL_SOUND_LIST else FULL_ANIMAL_SOUND_LIST
+    val animalList = FULL_ANIMAL_SOUND_LIST
 
     val voices = remember { AnimalVoices(context.applicationContext) }
     DisposableEffect(voices) { onDispose { voices.release() } }
@@ -174,21 +173,6 @@ fun AnimalRoomScreen(
                 pulseAnimatables[index].animateTo(1.06f, tween(100))
                 pulseAnimatables[index].animateTo(1.0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
             }
-
-            // In 2yo mode: after 0.8s, voice speaks animal name (voice_name_<kind>)
-            if (ageProfile.isToddler2) {
-                delay(800L)
-                soundManager.play(item.voiceNameKey)
-            }
-        }
-    }
-
-    // Auto-demonstration for 2yo mode after 10s idle
-    LaunchedEffect(lastInteractionTime, ageProfile.isToddler2) {
-        if (ageProfile.isToddler2 && ageProfile.autoDemoIdleDelaySeconds > 0) {
-            delay(ageProfile.autoDemoIdleDelaySeconds * 1000L)
-            val randomIdx = Random.nextInt(animalList.size)
-            triggerAnimal(randomIdx, isAutoDemo = true)
         }
     }
 
@@ -425,33 +409,31 @@ fun AnimalRoomScreen(
         }
 
         // 🎵 88dp Choir Button ("Хор") - Fixed in Bottom Center
-        if (!ageProfile.isToddler2) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp)
-                    .size(88.dp)
-                    .border(4.dp, ColorInk, CircleShape)
-                    .background(ColorPurple, CircleShape)
-                    .clip(CircleShape)
-                    .plasticineClickable(haptics = haptics) {
-                        startChoir()
-                    }
-                    .testTag("choir_button")
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text("🎵", fontSize = 28.sp)
-                    Text(
-                        text = "Хор",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White
-                    )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp)
+                .size(88.dp)
+                .border(4.dp, ColorInk, CircleShape)
+                .background(ColorPurple, CircleShape)
+                .clip(CircleShape)
+                .plasticineClickable(haptics = haptics) {
+                    startChoir()
                 }
+                .testTag("choir_button")
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("🎵", fontSize = 28.sp)
+                Text(
+                    text = "Хор",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
             }
         }
     }

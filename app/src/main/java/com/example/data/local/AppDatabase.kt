@@ -41,11 +41,11 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "pelmen_runner.db"
                 )
-                    // Явная миграция 5→6 имеет приоритет: текущие пользователи данные не теряют.
-                    // fallback срабатывает только для цепочек короче 5 (пред-релизные сборки).
-                    // Перед публичным релизом fallback убрать и написать полную цепочку миграций.
-                    .addMigrations(MIGRATION_5_6)
-                    .fallbackToDestructiveMigration()
+                    // Цепочка миграций начинается с версии 5 (первая со схемой в app/schemas).
+                    // Разрушительный откат разрешён только для пред-релизных версий 1–4; для любой
+                    // новой версии без Migration Room упадёт сразу, а не молча сотрёт прогресс.
+                    .addMigrations(*ALL_MIGRATIONS)
+                    .fallbackToDestructiveMigrationFrom(*UNSUPPORTED_OLD_VERSIONS)
                     .build()
                 INSTANCE = instance
                 instance

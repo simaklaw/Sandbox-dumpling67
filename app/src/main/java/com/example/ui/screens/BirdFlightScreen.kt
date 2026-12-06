@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
 import com.example.shared.rememberHaptics
@@ -80,7 +79,6 @@ private val BF_STICKERS = listOf(
     BfSticker(5, "Повелитель неба", "Все подарки теперь твои!", "Собери все наклейки")
 )
 private val BF_NEED = intArrayOf(3, 30, 6, 40, 150)
-private val BF_NEED_T = intArrayOf(2, 15, 3, 20, 70)
 private val BF_RAINBOW = intArrayOf(0xFFFF5A5A.toInt(), 0xFFFF9F43.toInt(), 0xFFFFD84D.toInt(), 0xFF6BD66B.toInt(), 0xFF4FB4F2.toInt(), 0xFFB77BE8.toInt())
 
 private class BfMode(val emoji: String, val name: String, val about: String)
@@ -242,7 +240,6 @@ fun BirdFlightScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(BF_PREFS, Context.MODE_PRIVATE) }
 
     val bgImg = ImageBitmap.imageResource(com.example.R.drawable.bd_bg)
@@ -294,7 +291,7 @@ fun BirdFlightScreen(
             md.rec[BF_MODE_HEARTS] = prefs.getInt("rec_1", 0)
             md.rec[BF_MODE_DEADLY] = prefs.getInt("rec_2", 0)
             // малыши всегда начинают со спокойного режима
-            md.mode = if (toddler) BF_MODE_CALM else prefs.getInt("mode", BF_MODE_CALM).coerceIn(BF_MODE_CALM, BF_MODE_DEADLY)
+            md.mode = prefs.getInt("mode", BF_MODE_CALM).coerceIn(BF_MODE_CALM, BF_MODE_DEADLY)
             md.recBase = md.rec[md.mode]
         }
     }
@@ -322,14 +319,14 @@ fun BirdFlightScreen(
     fun yF() = H() - floorH()
     fun br() = yF() * 0.045f
     fun bx() = W() * 0.28f
-    fun pw() = W() * (if (toddler) 0.17f else 0.15f)
-    fun gap() = yF() * (if (toddler) 0.44f else 0.36f)
-    fun speed() = W() * ((if (toddler) 0.20f else 0.27f) + min(0.08f, m.tp.coerceAtMost(30) * 0.0027f))
-    fun spacing() = W() * (if (toddler) 0.95f else 0.80f)
-    fun grav() = yF() * (if (toddler) 1.5f else 1.9f)
-    fun flapV() = yF() * (if (toddler) 0.58f else 0.62f)
+    fun pw() = W() * 0.15f
+    fun gap() = yF() * 0.36f
+    fun speed() = W() * (0.27f + min(0.08f, m.tp.coerceAtMost(30) * 0.0027f))
+    fun spacing() = W() * 0.80f
+    fun grav() = yF() * 1.9f
+    fun flapV() = yF() * 0.62f
     fun snd(n: String, v: Float = 1f, r: Float = 1f) { sm.play(n, volume = v, rate = r) }
-    fun need(i: Int) = if (toddler) BF_NEED_T[i] else BF_NEED[i]
+    fun need(i: Int) = BF_NEED[i]
     fun progress(i: Int) = when (i) { 0, 3 -> m.tp; 1, 4 -> m.tc; else -> m.sb }
     fun birdOpen(b: Int) = b == 0 || (b == 1 && (m.mask and 1) != 0) || (b == 2 && (m.mask and 4) != 0)
 
@@ -571,7 +568,7 @@ fun BirdFlightScreen(
                 }
             }
             // монетки
-            val rad = b + b * 0.75f * (if (toddler) 1.8f else 1f)
+            val rad = b + b * 0.75f
             for (c in m.coins) {
                 if (m.state == BF_PLAY && !c.taken && abs(c.x - bx()) < rad * 1.5f && Math.hypot((c.x - bx()).toDouble(), (c.y - m.by).toDouble()).toFloat() < rad) {
                     c.taken = true

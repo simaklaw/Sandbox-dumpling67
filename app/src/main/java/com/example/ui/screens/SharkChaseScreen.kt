@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -98,7 +97,7 @@ private class SkPart(var x: Float, var y: Float, var vx: Float, var vy: Float, v
 }
 private class SkWord(val text: String, var x: Float, var y: Float, val color: Color) { var t = 0f }
 
-private class SkWorld(val toddler: Boolean) {
+private class SkWorld {
     var w = 800f
     var h = 400f
     var time = 0f
@@ -225,7 +224,7 @@ private class SkWorld(val toddler: Boolean) {
 
     private fun spawn() {
         while (nextX < dist + w + 400f) {
-            val p = Random.nextInt(if (toddler) 5 else 10)
+            val p = Random.nextInt(10)
             val lo = minY + 10f
             val hi = maxY - 10f
             when (p) {
@@ -286,7 +285,7 @@ private class SkWorld(val toddler: Boolean) {
                     obs.add(SkObs(2, nextX + 360f, lo + Random.nextFloat() * (hi - lo), 74f, 74f))
                 }
             }
-            nextX += 500f + Random.nextFloat() * 260f + (if (toddler) 160f else 0f)
+            nextX += 500f + Random.nextFloat() * 260f
         }
     }
 
@@ -338,7 +337,6 @@ private class SkWorld(val toddler: Boolean) {
         if (rageT > 0f) vs *= 1.45f
         if (chewT > 0f) vs *= 0.5f
         if (state == 2) vs *= 0.3f
-        if (toddler) vs *= 0.72f
         gap += (vh - vs) * dt
         gap = min(gap, SK_GAP_MAX)
         dist += vh * dt
@@ -351,7 +349,7 @@ private class SkWorld(val toddler: Boolean) {
             rageT -= dt
         } else {
             rageCd -= dt
-            if (rageCd <= 0f && !toddler) { warnT = 1.3f; rageCd = 12f + Random.nextFloat() * 5f; onEvent("rageWarn", 0f) }
+            if (rageCd <= 0f) { warnT = 1.3f; rageCd = 12f + Random.nextFloat() * 5f; onEvent("rageWarn", 0f) }
         }
         sharkY += (hy - sharkY) * min(1f, dt * (if (rageT > 0f) 3.2f else 2f))
 
@@ -369,8 +367,7 @@ private class SkWorld(val toddler: Boolean) {
                 sharkY += (biteY - sharkY) * min(1f, dt * 14f)
                 if (telT <= 0f) {
                     if (abs(hy - biteY) < 58f && invuln <= 0f || (abs(hy - biteY) < 58f && gap < 40f)) {
-                        if (toddler) { state = 2; stunT = 0.7f; gap += 160f; snapCd = 1.5f; onEvent("miss", 0f); word("ПРОМАХ!", heroX - 80f, hy - 50f, Color.White) }
-                        else if (shield > 0f) {
+                        if (shield > 0f) {
                             shield = 0f; invuln = 1.2f; state = 2; stunT = 0.7f; gap += 120f; snapCd = 1.4f
                             onEvent("ring", 0f); word("ЩИТ!", heroX, hy - 56f, Color(0xFF80DEEA))
                         } else eaten()
@@ -387,7 +384,7 @@ private class SkWorld(val toddler: Boolean) {
             }
         }
         if (gap <= 0f && state != 3) {
-            if (toddler) { gap = 200f; state = 2; stunT = 0.8f; onEvent("miss", 0f) } else eaten()
+            eaten()
         }
         if (state == 3) return
 
@@ -550,7 +547,6 @@ fun SharkChaseScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val z = LocalDensity.current.density
-    val toddler = LocalAgeProfile.current.isToddler2
 
     val houseList = remember { loadHouse(context) }
     var heroIdx by remember { mutableIntStateOf(try { skPrefs(context).getInt("sk_hero", 0) } catch (e: Exception) { 0 }) }
@@ -568,7 +564,7 @@ fun SharkChaseScreen(
         fun ld(id: Int) = try { android.graphics.BitmapFactory.decodeResource(context.resources, id)?.asImageBitmap() } catch (e: Throwable) { null }
         SkImgs(loadBoomFrames(context), ld(R.drawable.sw_mine), ld(R.drawable.sw_kitten))
     }
-    val world = remember(toddler) { SkWorld(toddler) }
+    val world = remember { SkWorld() }
     var screen by remember { mutableStateOf(SkScreen.MENU) }
     var tick by remember { mutableIntStateOf(0) }
     var clock by remember { mutableFloatStateOf(0f) }

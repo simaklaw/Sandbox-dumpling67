@@ -122,7 +122,6 @@ private class CrModel {
     var lastChime = -5f
     var lastHeart = -5f
     var lastDir = 0
-    var toddlerPush = 0f
     var accel = 0f
     var paused = false
     var musicVol = 0f
@@ -199,7 +198,6 @@ fun CradleRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(CR_PREFS, Context.MODE_PRIVATE) }
     val music = remember { CrMusic(context.applicationContext) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -255,8 +253,8 @@ fun CradleRoomScreen(
         asleepUi = s == CR_ASLEEP
         setHint(
             when (s) {
-                CR_AWAKE -> if (toddler) "Накрой малыша одеяльцем" else "Накрой малыша одеяльцем и покачай кроватку"
-                CR_FALLING -> if (toddler) "Качай кроватку и гладь малыша" else "Води пальцем по кроватке, гладь лобик, звени мобилем"
+                CR_AWAKE -> "Накрой малыша одеяльцем и покачай кроватку"
+                CR_FALLING -> "Води пальцем по кроватке, гладь лобик, звени мобилем"
                 else -> "Тсс… малыш спит. Сладких снов!"
             }
         )
@@ -400,7 +398,7 @@ fun CradleRoomScreen(
                     m.petAcc -= step
                     val h = headWorld()
                     burst(0, h.x + (Random.nextFloat() - 0.5f) * charS(), h.y - charS() * 0.6f, 1, Color(0xFFFF8FB1), W() * 0.05f, W() * 0.032f, up = 150f, life = 1.2f)
-                    addProgress(if (toddler) 0.022f else 0.015f)
+                    addProgress(0.015f)
                     m.happyT = 1.2f
                     if (m.clock - m.lastHeart > 0.35f) { snd("cr_heart", 0.6f, 0.9f + Random.nextFloat() * 0.3f); m.lastHeart = m.clock }
                     haptics.vibrateShort()
@@ -537,13 +535,6 @@ fun CradleRoomScreen(
             m.vel = (m.vel + (-m.accel).coerceIn(-8f, 8f) * 6f * dt).coerceIn(-CR_MAX_SPEED, CR_MAX_SPEED)
         }
         // самопокачивание для малышей
-        if (toddler && m.covered && !asleep && abs(m.vel) < 6f) {
-            m.toddlerPush -= dt
-            if (m.toddlerPush <= 0f) {
-                m.toddlerPush = 2.5f
-                m.vel += (if (m.angle >= 0f) -1f else 1f) * 18f
-            }
-        }
 
         // физика маятника
         if (asleep) {

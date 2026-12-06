@@ -63,7 +63,6 @@ private val BP_SHAPES: List<Array<String>> = listOf(
     arrayOf("XXX", "X.."), arrayOf("XXX", "..X"), arrayOf("X..", "XXX"), arrayOf("..X", "XXX"), arrayOf("XXX", ".X."),
     arrayOf("XXX", "XXX"), arrayOf("XX", "XX", "XX"), arrayOf("XXX", "XXX", "XXX"), arrayOf("XXXXX"), arrayOf("X", "X", "X", "X", "X")
 )
-private val BP_TODDLER_OK = (0..12).toList() + listOf(16, 17)   // только небольшие
 private fun bpCells(s: Int): List<Pair<Int, Int>> {
     val l = ArrayList<Pair<Int, Int>>()
     for ((r, row) in BP_SHAPES[s].withIndex()) for ((c, ch) in row.withIndex()) if (ch == 'X') l.add(r to c)
@@ -120,7 +119,6 @@ fun BlockPuzzleScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(BP_PREFS, Context.MODE_PRIVATE) }
 
     val blocks = listOf(R.drawable.bp_b0, R.drawable.bp_b1, R.drawable.bp_b2, R.drawable.bp_b3, R.drawable.bp_b4, R.drawable.bp_b5, R.drawable.bp_b6, R.drawable.bp_b7).map { ImageBitmap.imageResource(it) }
@@ -162,7 +160,7 @@ fun BlockPuzzleScreen(
     fun slotCx(i: Int) = W() * (1f / 6f + i / 3f)
     fun slotCy() = bt() + bs() + (H() - bt() - bs()) * 0.5f
     fun pieceCs() = min(cell() * 0.72f, W() / 3f * 0.17f)
-    fun needScore() = if (toddler) 150 else 400
+    fun needScore() = 400
 
     fun save() {
         val sb = StringBuilder(); for (v in m.grid) sb.append(v)
@@ -171,7 +169,7 @@ fun BlockPuzzleScreen(
             .putInt("bg", m.bg).putInt("lines", m.lines).putInt("ms", m.maxStreak).apply()
     }
     fun newPieces() {
-        val pool = if (toddler) BP_TODDLER_OK else BP_SHAPES.indices.toList()
+        val pool = BP_SHAPES.indices.toList()
         for (i in 0..2) { m.shape[i] = pool.random(); m.color[i] = 1 + Random.nextInt(8) }
     }
     fun fits(s: Int, gx: Int, gy: Int): Boolean {
@@ -202,7 +200,7 @@ fun BlockPuzzleScreen(
         haptics.vibratePop()
     }
     fun checkRewards(cleared: Int, emptied: Boolean) {
-        val ok = booleanArrayOf(m.lines >= 1, cleared >= 2, m.maxStreak >= (if (toddler) 2 else 3), m.score >= needScore(), emptied)
+        val ok = booleanArrayOf(m.lines >= 1, cleared >= 2, m.maxStreak >= 3, m.score >= needScore(), emptied)
         var ch = false
         for (i in 0 until 5) if (ok[i] && (m.mask and (1 shl i)) == 0) { m.mask = m.mask or (1 shl i); m.pending.add(i); ch = true }
         if ((m.mask and 31) == 31 && (m.mask and 32) == 0) { m.mask = m.mask or 32; m.pending.add(5); ch = true }

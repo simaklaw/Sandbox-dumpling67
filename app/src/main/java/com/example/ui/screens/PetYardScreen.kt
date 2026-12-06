@@ -126,7 +126,6 @@ fun PetYardScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(PY_PREFS, Context.MODE_PRIVATE) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -177,7 +176,7 @@ fun PetYardScreen(
     fun petX(i: Int) = W() * (0.19f + 0.31f * i)
     fun trayY() = H() * 0.86f
     fun trayX(k: Int) = W() * (0.25f + 0.25f * k)
-    fun need(i: Int) = when (i) { 0 -> 1; 1 -> 3; 2 -> if (toddler) 3 else 6; 3 -> if (toddler) 4 else 8; 4 -> if (toddler) 4 else 8; else -> if (toddler) 15 else 30 }
+    fun need(i: Int) = when (i) { 0 -> 1; 1 -> 3; 2 -> 6; 3 -> 8; 4 -> 8; else -> 30 }
 
     fun save() {
         val e = prefs.edit()

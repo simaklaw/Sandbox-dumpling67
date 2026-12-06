@@ -108,7 +108,6 @@ fun ChestRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(CH_PREFS, Context.MODE_PRIVATE) }
     val density = LocalDensity.current
 
@@ -162,7 +161,7 @@ fun ChestRoomScreen(
     fun snd(n: String, v: Float = 1f, r: Float = 1f) { sm.play(n, volume = v, rate = r) }
     fun chestC() = Offset(W() / 2f, H() * 0.33f)
     fun chestSize() = min(W() * 0.55f, H() * 0.30f)
-    fun needTaps() = if (toddler) 1 else 3
+    fun needTaps() = 3
 
     fun spark(x: Float, y: Float, n: Int, spd: Float, life: Float, rainbow: Boolean) {
         val cols = intArrayOf(0xFFFF7A7A.toInt(), 0xFFFFB866.toInt(), 0xFFFFE066.toInt(), 0xFF8EDB7A.toInt(), 0xFF6CC4F2.toInt(), 0xFFB78BEA.toInt())

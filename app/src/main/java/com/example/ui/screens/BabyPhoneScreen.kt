@@ -325,7 +325,7 @@ fun BabyPhoneScreen(
                     },
                     modifier = Modifier.size(52.dp).testTag("phone_case_color_btn")
                 ) {
-                    Icon(Icons.Default.Palette, contentDescription = "Цвет корпуса", tint = Color(0xFF263238), modifier = Modifier.size(30.dp))
+                    Icon(Icons.Default.Palette, contentDescription = com.example.shared.i18n.tr("Цвет корпуса"), tint = Color(0xFF263238), modifier = Modifier.size(30.dp))
                 }
             }
 
@@ -616,7 +616,7 @@ fun BabyPhoneScreen(
                     icon = Icons.Default.Call,
                     text = if (callState == PhoneCallState.INCOMING) "Ответить" else "Позвонить",
                     containerColor = Color(0xFF4CAF50),
-                    contentDescription = "Позвонить",
+                    contentDescription = com.example.shared.i18n.tr("Позвонить"),
                     testTag = "phone_call_button",
                     modifier = Modifier
                         .weight(1f)
@@ -631,7 +631,7 @@ fun BabyPhoneScreen(
                     icon = Icons.Default.CallEnd,
                     text = "Сбросить",
                     containerColor = Color(0xFFF44336),
-                    contentDescription = "Сбросить",
+                    contentDescription = com.example.shared.i18n.tr("Сбросить"),
                     testTag = "phone_hangup_button",
                     modifier = Modifier
                         .weight(1f)

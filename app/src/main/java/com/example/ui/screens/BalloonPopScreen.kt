@@ -46,7 +46,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -140,8 +139,7 @@ private class Ring(
 private class BalloonWorld(
     private val dp: Float,
     private val count: Int,
-    val freeMode: Boolean,
-    val toddler: Boolean = false
+    val freeMode: Boolean
 ) {
     var w = 0f
     var h = 0f
@@ -156,7 +154,7 @@ private class BalloonWorld(
     var onBounce: () -> Unit = {}
 
     private fun newBalloon(spawnAtBottom: Boolean): Balloon {
-        val r = (Random.nextFloat() * 14f + (if (toddler) 40f else 36f)) * dp
+        val r = (Random.nextFloat() * 14f + 36f) * dp
         val x = r + Random.nextFloat() * (w - 2 * r).coerceAtLeast(1f)
         val y = if (spawnAtBottom) h + r * 1.4f else Random.nextFloat() * h
         // Мелкие шарики поднимаются быстрее, крупные — медленнее (сопротивление ~ площади).
@@ -533,12 +531,11 @@ fun BalloonPopScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
-    val ageProfile = LocalAgeProfile.current
     val dp = LocalDensity.current.density
 
-    val goal = if (ageProfile.isToddler2) 10 else 6
-    val world = remember(ageProfile.isToddler2) {
-        BalloonWorld(dp = dp, count = if (ageProfile.isToddler2) 6 else 8, freeMode = true, toddler = ageProfile.isToddler2)
+    val goal = 6
+    val world = remember {
+        BalloonWorld(dp = dp, count = 8, freeMode = true)
     }
     var score by remember { mutableIntStateOf(0) }
     var targetIdx by remember { mutableIntStateOf(0) }

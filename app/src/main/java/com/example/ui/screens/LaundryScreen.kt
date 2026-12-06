@@ -45,7 +45,6 @@ import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import kotlinx.coroutines.awaitCancellation
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
 import com.example.shared.rememberHaptics
@@ -239,7 +238,6 @@ fun LaundryScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(LW_PREFS, Context.MODE_PRIVATE) }
     val imgs = remember { LwImgs(context.resources) }
 
@@ -337,9 +335,9 @@ fun LaundryScreen(
         setHint(
             when (s) {
                 ST_COLLECT -> "Брось грязное бельё в барабан"
-                ST_POWDER -> if (toddler) "Сыплем порошок!" else "Насыпь порошок: перетащи стаканчик к барабану"
+                ST_POWDER -> "Насыпь порошок: перетащи стаканчик к барабану"
                 ST_TEMP -> "Выбери воду: синяя — холодная, розовая — тёплая, жёлтая — горячая"
-                ST_WASH -> if (toddler) "Лопай пузыри!" else "Крути пальцем вокруг барабана и лопай пузыри!"
+                ST_WASH -> "Крути пальцем вокруг барабана и лопай пузыри!"
                 ST_OPEN -> "Готово!"
                 ST_UNHANG -> "Повесь чистое бельё на верёвку"
                 else -> "Всё чистое! Нажми, чтобы постирать ещё"
@@ -426,7 +424,7 @@ fun LaundryScreen(
         b.alive = false
         burst(0, b.x, b.y, 7, Color.White, b.r * 4f, b.r * 0.16f, life = 0.45f)
         burst(0, b.x, b.y, 3, b.tint, b.r * 3f, b.r * 0.14f, life = 0.4f)
-        m.progress = min(1f, m.progress + (if (toddler) 0.028f else 0.02f))
+        m.progress = min(1f, m.progress + 0.02f)
         if (m.popGuard <= 0f) {
             snd(if (Random.nextBoolean()) "wl_pop" else "wl_pop2", 0.8f, 0.9f + Random.nextFloat() * 0.5f)
             m.popGuard = 0.05f
@@ -457,7 +455,7 @@ fun LaundryScreen(
                 }
             }
             ST_POWDER -> {
-                if (!toddler && hypot(m.cupX - p.x, m.cupY - p.y) < cupSz() * 0.7f) {
+                if (hypot(m.cupX - p.x, m.cupY - p.y) < cupSz() * 0.7f) {
                     m.cupDrag = true
                     m.cupAuto = false
                 }
@@ -477,7 +475,7 @@ fun LaundryScreen(
             }
             ST_WASH -> {
                 var popped = false
-                val k = if (toddler) 1.6f else 1.25f
+                val k = 1.25f
                 for (b in m.bubbles) {
                     if (b.alive && hypot(b.x - p.x, b.y - p.y) < b.r * k + W() * 0.02f) { popBubble(b); popped = true; break }
                 }
@@ -563,7 +561,7 @@ fun LaundryScreen(
                 val item = m.items.firstOrNull { it.state == IS_FLOOR }
                 if (item == null) ok = false else { m.ax = item.x; m.ay = item.y; m.bx = c.x; m.by = c.y; m.dKind = 0 }
             }
-            ST_POWDER -> { m.ax = m.cupX; m.ay = m.cupY; m.dKind = 1; if (toddler || m.cupAuto) ok = false }
+            ST_POWDER -> { m.ax = m.cupX; m.ay = m.cupY; m.dKind = 1; if (m.cupAuto) ok = false }
             ST_TEMP -> { val b = ballPos(1); m.ax = b.x; m.ay = b.y; m.dKind = 1 }
             ST_WASH -> { m.ax = c.x + drumR() * 0.85f; m.ay = c.y; m.dKind = 2 }
             ST_UNHANG -> {
@@ -697,7 +695,6 @@ fun LaundryScreen(
                     m.loadT += dt
                     if (m.loadT > 0.6f) {
                         setStage(ST_POWDER)
-                        if (toddler) m.cupAuto = true
                     }
                 } else m.loadT = 0f
             }
@@ -737,12 +734,12 @@ fun LaundryScreen(
                     m.afterT += dt
                     if (m.afterT > 0.7f) {
                         m.afterT = 0f
-                        if (toddler) { m.temp = 1; beginWash() } else setStage(ST_TEMP)
+                        setStage(ST_TEMP)
                     }
                 }
             }
             ST_WASH -> {
-                val base = when (m.temp) { 0 -> 0.040f; 1 -> 0.055f; else -> 0.070f } * (if (toddler) 1.5f else 1f)
+                val base = when (m.temp) { 0 -> 0.040f; 1 -> 0.055f; else -> 0.070f }
                 m.progress = min(1f, m.progress + base * dt)
                 m.spinRate = m.spinRate * 0.9f + (m.spinAcc / max(dt, 0.001f)) * 0.1f
                 m.spinAcc = 0f
@@ -753,7 +750,7 @@ fun LaundryScreen(
                     m.bubT = (0.16f + Random.nextFloat() * 0.22f) / (0.6f + m.foam * 0.6f)
                     val a = Random.nextFloat() * 2f * PI.toFloat()
                     val rho = sqrt(Random.nextFloat()) * dr * 0.8f
-                    val rr = w * (0.024f + Random.nextFloat() * 0.03f) * (if (toddler) 1.4f else 1f)
+                    val rr = w * (0.024f + Random.nextFloat() * 0.03f)
                     m.bubbles.add(
                         LwBub(
                             c.x + cos(a) * rho, c.y + sin(a) * rho, rr, -h * (0.04f + Random.nextFloat() * 0.05f),

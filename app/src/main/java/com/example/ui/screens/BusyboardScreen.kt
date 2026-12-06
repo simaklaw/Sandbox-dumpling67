@@ -134,7 +134,6 @@ fun BusyboardScreen(
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
     val ageProfile = LocalAgeProfile.current
-    val toddler = ageProfile.isToddler2
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
 
@@ -161,7 +160,7 @@ fun BusyboardScreen(
     val confettiTick = rememberBbTick { dt -> confetti.update(dt, 170f * density) }
 
     fun spawnConfetti() {
-        repeat(if (toddler) 60 else 120) {
+        repeat(120) {
             confetti.emit(
                 Random.nextFloat() * rootW, -20f,
                 (Random.nextFloat() - 0.5f) * 120f * density, (110f + Random.nextFloat() * 240f) * density,
@@ -172,11 +171,11 @@ fun BusyboardScreen(
         confettiTick.bump()
     }
 
-    val ctx = remember(audio, haptics, toddler) {
+    val ctx = remember(audio, haptics) {
         BbCtx(
             audio = audio,
             haptics = haptics,
-            toddler = toddler,
+            toddler = false,
             onReward = { e ->
                 if (!bbHas(mask, e)) {
                     mask = bbAward(mask, e)
@@ -287,7 +286,7 @@ fun BusyboardScreen(
                 }
             }
 
-            val arrowSize = if (toddler) 72.dp else 56.dp
+            val arrowSize = 56.dp
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BbArrow("◀", room > 0, arrowSize, "busyboard_prev_btn", haptics) { goTo(room - 1) }
                 Row(

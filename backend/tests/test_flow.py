@@ -193,3 +193,27 @@ def test_keys_are_unique_per_order_and_not_stored_in_plaintext(env):
     import sqlite3
     raw = sqlite3.connect(settings.db_path).execute("SELECT group_concat(key_hash) FROM licenses").fetchone()[0]
     assert key_for_order(settings.license_key_secret, a["order_id"]) not in raw
+
+
+def test_order_creation_is_rate_limited_per_ip(env):
+    client, _, settings, *_ = env
+    for _ in range(settings.order_limit):
+        assert client.post("/api/v1/orders", json={"product_id": "full_access"}).status_code == 200
+    r = client.post("/api/v1/orders", json={"product_id": "full_access"})
+    assert r.status_code == 429 and r.json() == {"error": "rate_limited"}
+
+
+def test_order_limit_window_expires(env):
+    client, _, settings, _, now = env
+    for _ in range(settings.order_limit):
+        client.post("/api/v1/orders", json={"product_id": "full_access"})
+    assert client.post("/api/v1/orders", json={"product_id": "full_access"}).status_code == 429
+    now["t"] += settings.order_window_s + 1
+    assert client.post("/api/v1/orders", json={"product_id": "full_access"}).status_code == 200
+
+
+def test_unknown_product_does_not_consume_order_quota(env):
+    client, _, settings, *_ = env
+    for _ in range(settings.order_limit + 5):
+        assert client.post("/api/v1/orders", json={"product_id": "nope"}).status_code == 400
+    assert client.post("/api/v1/orders", json={"product_id": "full_access"}).status_code == 200

@@ -24,13 +24,7 @@ data class AgeProfile(
     val autoDemoIdleDelaySeconds: Int,
     val allowRefusal: Boolean,
     val hasFoldersOnHome: Boolean
-) {
-    /**
-     * Устарело: режима «2 года» больше нет, всегда false.
-     * Оставлено, чтобы ветки в играх не правились вслепую без компиляции; их можно вычищать по одной.
-     */
-    val isToddler2: Boolean get() = false
-}
+)
 
 val UNIVERSAL_PROFILE = AgeProfile(
     id = "universal",

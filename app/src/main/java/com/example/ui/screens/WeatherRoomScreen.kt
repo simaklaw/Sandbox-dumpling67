@@ -43,7 +43,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.LoopHandle
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
@@ -94,7 +93,6 @@ private val WR_STICKERS = listOf(
     WrSticker(5, "Повелитель погоды", "Золотая корона", "Собери все наклейки")
 )
 private val WR_NEED = intArrayOf(3, 40, 6, 7, 4)
-private val WR_NEED_T = intArrayOf(2, 18, 4, 4, 3)
 
 private val WR_PUDX = floatArrayOf(0.18f, 0.36f, 0.76f, 0.92f)
 private val WR_PUDY = floatArrayOf(0.84f, 0.955f, 0.865f, 0.96f)
@@ -748,7 +746,6 @@ fun WeatherRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(WR_PREFS, Context.MODE_PRIVATE) }
     val dens = LocalDensity.current.density
 
@@ -814,7 +811,7 @@ fun WeatherRoomScreen(
     fun crunchName() = when (Random.nextInt(3)) { 0 -> "fx_wr_crunch1"; 1 -> "fx_wr_crunch2"; else -> "fx_wr_p_crunch" }
     fun whooshName() = when (Random.nextInt(3)) { 0 -> "fx_wr_whoosh1"; 1 -> "fx_wr_whoosh2"; else -> "fx_wr_p_whoosh" }
     fun giggleName() = when (Random.nextInt(3)) { 0 -> "fx_wr_giggle1"; 1 -> "fx_wr_giggle2"; else -> "fx_wr_p_happy" }
-    fun need(i: Int) = if (toddler) WR_NEED_T[i] else WR_NEED[i]
+    fun need(i: Int) = WR_NEED[i]
 
     // ── геометрия ──
     fun yL(x: Float) = GH() * 0.66f + sin(x / max(1f, W()) * 6.283f) * GH() * 0.008f
@@ -836,8 +833,8 @@ fun WeatherRoomScreen(
     fun pudY(i: Int) = GH() * WR_PUDY[i]
     fun pudRx(i: Int) = W() * 0.085f * m.pud[i]
     fun pudRy(i: Int) = GH() * 0.024f * m.pud[i]
-    fun fr() = max(dp(30f), W() * 0.07f) * (if (toddler) 1.25f else 1f)
-    fun bunnyHit() = max(dp(34f), W() * 0.085f) * (if (toddler) 1.35f else 1f)
+    fun fr() = max(dp(30f), W() * 0.07f)
+    fun bunnyHit() = max(dp(34f), W() * 0.085f)
     fun cloudA(i: Int) = ((m.cloudAmt - m.cmin[i]) / 0.15f).coerceIn(0f, 1f)
     fun inPuddle(x: Float, y: Float): Int {
         for (i in 0 until WR_NPUD) {
@@ -1040,7 +1037,7 @@ fun WeatherRoomScreen(
                 m.moonT = 1f; m.shT = 1f; m.shX = W() * 0.3f; m.shY = gh * 0.06f; snd("fx_wr_shoot", 0.8f); return
             }
             if (m.weather == W_SUN || m.weather == W_WIND) {
-                var bi = -1; var bd = dp(30f) * (if (toddler) 1.4f else 1f)
+                var bi = -1; var bd = dp(30f)
                 for (i in 0 until WR_NSTAR) { val d = hypot(x - m.stX[i] * W(), y - m.stY[i] * gh); if (d < bd) { bd = d; bi = i } }
                 if (bi >= 0) { starTap(bi); return }
             }
@@ -1278,11 +1275,11 @@ fun WeatherRoomScreen(
             if (m.bRetarget <= 0f) { m.bTx = w * (0.1f + 0.8f * Random.nextFloat()); m.bTy = gh * (0.28f + 0.62f * Random.nextFloat()); m.bRetarget = 1.3f + Random.nextFloat() * 1.3f }
             val ddx = m.bTx - m.bx; val ddy = m.bTy - m.by
             val dd = max(1f, hypot(ddx, ddy))
-            val sp = w * (if (toddler) 0.24f else 0.36f)
+            val sp = w * 0.36f
             m.bvx += (ddx / dd * sp - m.bvx) * min(1f, dt * 2.2f); m.bvy += (ddy / dd * sp - m.bvy) * min(1f, dt * 2.2f)
             if (m.fDown) {
                 val fx = m.bx - m.fx; val fy = m.by - m.fy; val fd = max(1f, hypot(fx, fy))
-                if (fd < w * 0.2f) { m.bvx += fx / fd * w * (if (toddler) 1.2f else 2.4f) * dt; m.bvy += fy / fd * w * (if (toddler) 1.2f else 2.4f) * dt }
+                if (fd < w * 0.2f) { m.bvx += fx / fd * w * 2.4f * dt; m.bvy += fy / fd * w * 2.4f * dt }
             }
             m.bx += m.bvx * dt; m.by += m.bvy * dt
             if (m.bx < w * 0.04f) { m.bx = w * 0.04f; m.bvx = abs(m.bvx) }; if (m.bx > w * 0.96f) { m.bx = w * 0.96f; m.bvx = -abs(m.bvx) }

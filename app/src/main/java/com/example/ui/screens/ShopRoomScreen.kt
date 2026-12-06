@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
 import com.example.shared.rememberHaptics
@@ -467,7 +466,6 @@ fun ShopRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(SH_PREFS, Context.MODE_PRIVATE) }
 
     LaunchedEffect(Unit) {
@@ -524,7 +522,7 @@ fun ShopRoomScreen(
     fun pelmeniTypes(): List<Int> {
         val l = ArrayList<Int>()
         l.add(SH_CLASSIC); l.add(SH_STAR); l.add(SH_TRI)
-        if (!toddler) l.add(SH_HEART)
+        l.add(SH_HEART)
         if (goodsUnlocked()) l.add(SH_CROWN)
         return l
     }
@@ -585,7 +583,7 @@ fun ShopRoomScreen(
 
     fun genOrder(): ArrayList<Int> {
         val types = ArrayList(pelmeniTypes().filter { it != SH_CROWN })
-        val n = if (toddler) 1 else (1 + (if (served >= 2) 1 else 0) + (if (served >= 6 && Random.nextFloat() < 0.6f) 1 else 0))
+        val n = 1 + (if (served >= 2) 1 else 0) + (if (served >= 6 && Random.nextFloat() < 0.6f) 1 else 0)
         val res = ArrayList<Int>()
         if (goodsUnlocked() && Random.nextFloat() < 0.25f) res.add(SH_CROWN)
         while (res.size < n) res.add(types[Random.nextInt(types.size)])
@@ -671,7 +669,6 @@ fun ShopRoomScreen(
         if (countPlate(type) > countOrder(type)) {
             m.thinkT = 1.3f
             snd("fx_sh_wrong", 0.45f)
-            if (toddler) it.retT = 1.0f
         } else if (isReady() && !m.wasReady) {
             m.wasReady = true
             snd("fx_sh_ready", 0.9f)
@@ -793,7 +790,7 @@ fun ShopRoomScreen(
             extraIndex() >= 0 -> "Лишний пельмешек — верни его на витрину"
             isReady() -> "Заказ готов! Нажми на кассу"
             missingType() >= SH_ICE && tab == 0 && m.plate.size >= m.order.count { it < SH_ICE } -> "Ещё просят сладкое! Открой витрину с мороженым 🍨"
-            m.plate.isEmpty() -> if (toddler) "Положи на тарелку то, что в облачке" else "Собери заказ: положи на тарелку пельмешки из облачка"
+            m.plate.isEmpty() -> "Собери заказ: положи на тарелку пельмешки из облачка"
             else -> "Отлично! Добавь ещё пельмешки из облачка"
         }
         PH_COINS -> if (m.coins.any { it.big }) "Быстрый заказ! Забери чаевые!" else "Собери монетки!"
@@ -875,7 +872,7 @@ fun ShopRoomScreen(
                 if (m.phaseT >= d) { m.phase = PH_ORDER; m.phaseT = 0f; m.offX = 0f }
             }
             PH_COINS -> {
-                val auto = m.phaseT > (if (toddler) 6f else 9f)
+                val auto = m.phaseT > 9f
                 var allDone = true
                 for (c in m.coins) {
                     c.t += dt
@@ -1183,10 +1180,7 @@ fun ShopRoomScreen(
                 val px = slotX(i, n)
                 val ty = types[i]
                 drawOval(Color(0xFF8E5628), Offset(px - rr * 1.25f, shelfY() + rr * 0.55f), Size(rr * 2.5f, rr * 0.55f))
-                val need = m.phase == PH_ORDER && toddler && missingType() == ty
-                val pul = if (need) 1f + 0.07f * sin(t * 6f) else 1f
-                if (need) drawCircle(Color(0x66FFF3A0), rr * 1.45f * pul, Offset(px, shelfY()))
-                shItem(ty, px, shelfY() + sin(t * 2f + i) * rr * 0.03f, rr * pul, 0, t, i * 1.3f)
+                shItem(ty, px, shelfY() + sin(t * 2f + i) * rr * 0.03f, rr, 0, t, i * 1.3f)
             }
             drawRoundRect(Color.White.shA(0.35f), Offset(gl + rr * 0.2f, gt + rr * 0.15f), Size(rr * 1.2f, gh * 0.8f), CornerRadius(rr * 0.2f))
 

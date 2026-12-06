@@ -483,7 +483,7 @@ fun RainScreen(
             // 🌙 Ночь: плавно темнеет небо, мерцают звёзды, летают светлячки
             if (world.nightTimer > 0f) {
                 val fade = min(1f, min(world.nightTimer, NIGHT_SECONDS - world.nightTimer)).coerceIn(0f, 1f)
-                val maxDark = if (age.isToddler2) 0.35f else 0.5f // для малышей — мягче
+                val maxDark = 0.5f // для малышей — мягче
                 drawRect(Color(0xFF1E2A6B).copy(alpha = fade * maxDark), size = Size(w, h))
                 for (i in 0 until 16) {
                     val sx = ((i * 7919) % 1000) / 1000f * w

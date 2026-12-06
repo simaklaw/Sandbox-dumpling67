@@ -158,13 +158,13 @@ fun ShapeSorterScreen(
     var celebrating by remember { mutableStateOf(false) }
 
     // Ступенчатая сложность: чем выше уровень, тем больше фигурок; последний уровень — все одного цвета (только форма)
-    val counts = if (age.isToddler2) intArrayOf(2, 3, 3, 4) else intArrayOf(3, 4, 5, 6, 6)
+    val counts = intArrayOf(3, 4, 5, 6, 6)
     val maxLevel = counts.size - 1
     val prefs = remember { context.getSharedPreferences("playground_prefs", android.content.Context.MODE_PRIVATE) }
     val levelKey = "sorter_level_${age.id}"
     var level by remember(age.id) { mutableIntStateOf(try { prefs.getInt(levelKey, 0).coerceIn(0, maxLevel) } catch (e: Exception) { 0 }) }
     var levelUpBanner by remember { mutableStateOf(false) }
-    val neutral = !age.isToddler2 && level >= 4
+    val neutral = level >= 4
     val fx = remember { ConfettiSystem() }
     // волна подсветки окошек при победе: индекс окошка → яркость 0..1
     val glow = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
@@ -336,7 +336,7 @@ fun ShapeSorterScreen(
                     val hole = sorterShapePath(win.kind, win.centerPos.x, win.centerPos.y, ps * 0.56f)
                     drawPath(hole, Color(0xFF4A3A55))
                     // 2 года: контур цвета фигурки (подсказка). 3–5: «тень» — окошко без цветной подсказки
-                    val outline = if (age.isToddler2) win.kind.color.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f)
+                    val outline = Color.White.copy(alpha = 0.22f)
                     drawPath(hole, outline, style = Stroke(width = 3.dp.toPx()))
                     val g = glow[wi] ?: 0f
                     if (g > 0f) {

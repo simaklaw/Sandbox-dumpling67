@@ -37,7 +37,7 @@ fun SceneBackground(
         initialValue = -30f,
         targetValue = 30f,
         animationSpec = infiniteRepeatable(
-            animation = tween(if (ageProfile.isToddler2) 7200 else 3600, easing = LinearEasing),
+            animation = tween(3600, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "cloudDrift"
@@ -47,7 +47,7 @@ fun SceneBackground(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(if (ageProfile.isToddler2) 40000 else 20000, easing = LinearEasing),
+            animation = tween(20000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "sunRotation"

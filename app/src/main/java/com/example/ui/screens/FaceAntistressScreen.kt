@@ -90,7 +90,7 @@ fun FaceAntistressScreen(
     var isCelebrationActive by remember { mutableStateOf(false) }
 
     // Magnet snapping threshold (90 dp in 3-5yo, 140 dp in 2yo)
-    val magnetThresholdDp = if (ageProfile.isToddler2) 140f else 90f
+    val magnetThresholdDp = 90f
 
     // Decor for Room theme
     val roomDecors = remember {
@@ -346,7 +346,7 @@ fun FaceAntistressScreen(
             drawBoxFace(boxFaceCenter, mood = boxMood)
 
             // B. HOLES ON THE BOX LID
-            val holeRadius = if (ageProfile.isToddler2) 38.dp.toPx() else 30.dp.toPx()
+            val holeRadius = 30.dp.toPx()
             val cols = if (holes.size <= 3) holes.size else (holes.size + 1) / 2
             val rows = if (holes.size <= 3) 1 else 2
 
@@ -367,7 +367,7 @@ fun FaceAntistressScreen(
             drawLine(color = ColorInk, start = Offset(w * 0.08f, shelfY), end = Offset(w * 0.92f, shelfY), strokeWidth = 14.dp.toPx(), cap = StrokeCap.Round, blendMode = BlendMode.DstOver)
 
             // D. PIECES ON SHELF OR DRAGGING
-            val pieceRadius = if (ageProfile.isToddler2) 42.dp.toPx() else 34.dp.toPx()
+            val pieceRadius = 34.dp.toPx()
             pieces.forEachIndexed { index, piece ->
                 val shelfSpacing = (w * 0.84f) / (pieces.size + 1)
                 piece.homeShelfPos = Offset(w * 0.08f + shelfSpacing * (index + 1), shelfY + 44.dp.toPx())

@@ -57,13 +57,6 @@ val PALETTE_COLORS_8 = listOf(
     Color(0xFFFF4081)  // Pink
 )
 
-val TODDLER_PALETTE_COLORS_4 = listOf(
-    Color(0xFFFF1744), // Red
-    Color(0xFFFFD600), // Yellow
-    Color(0xFF2979FF), // Blue
-    Color(0xFF00E676)  // Green
-)
-
 val FUN_STAMPS = listOf("🐾", "⭐", "🌸", "🦆", "🥟", "🐱")
 
 data class SpongeBubble(
@@ -103,14 +96,6 @@ fun FingerPaintingScreen(
     var showIdleHint by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     val dens = LocalDensity.current.density
-
-    LaunchedEffect(lastPaintTime, ageProfile.isToddler2) {
-        if (ageProfile.isToddler2 && ageProfile.autoDemoIdleDelaySeconds > 0) {
-            showIdleHint = false
-            delay(ageProfile.autoDemoIdleDelaySeconds * 1000L)
-            showIdleHint = true
-        }
-    }
 
     val coroutineScope = rememberCoroutineScope()
     val clearBounce = remember { Animatable(1f) }
@@ -249,21 +234,19 @@ fun FingerPaintingScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!ageProfile.isToddler2) {
-                        // Undo button (72 dp target)
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(50.dp)
-                                .border(BorderStroke(3.dp, ColorInk), ShapeButton)
-                                .background(ColorWhite, ShapeButton)
-                                .clip(ShapeButton)
-                                .plasticineClickable(haptics = haptics) {
-                                    undoLastAction()
-                                }
-                        ) {
-                            Text("↩️", fontSize = 24.sp)
-                        }
+                    // Undo button (72 dp target)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(50.dp)
+                            .border(BorderStroke(3.dp, ColorInk), ShapeButton)
+                            .background(ColorWhite, ShapeButton)
+                            .clip(ShapeButton)
+                            .plasticineClickable(haptics = haptics) {
+                                undoLastAction()
+                            }
+                    ) {
+                        Text("↩️", fontSize = 24.sp)
                     }
 
                     // Увеличить / уменьшить окно рисования
@@ -404,7 +387,7 @@ fun FingerPaintingScreen(
                     }
                 } else {
                 // Компактная панель: ряд 1 — кисти (или штампы) и размеры, ряд 2 — цвета и радуга
-                val small = !ageProfile.isToddler2
+                val small = true
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -427,20 +410,12 @@ fun FingerPaintingScreen(
                             ) { Text(stamp, fontSize = 24.sp) }
                         }
                     } else {
-                        val availableEffects = if (ageProfile.isToddler2) {
-                            listOf(
-                                CanvasBrushMode.PASTEL_COLOR to "🖌️",
-                                CanvasBrushMode.NEON_GLOW to "✨",
-                                CanvasBrushMode.MAGIC_BUBBLES to "🫧"
-                            )
-                        } else {
-                            listOf(
-                                CanvasBrushMode.PASTEL_COLOR to "🖌️",
-                                CanvasBrushMode.NEON_GLOW to "✨",
-                                CanvasBrushMode.MAGIC_BUBBLES to "🫧",
-                                CanvasBrushMode.ANIMAL_STAMP to "🐾"
-                            )
-                        }
+                        val availableEffects = listOf(
+                            CanvasBrushMode.PASTEL_COLOR to "🖌️",
+                            CanvasBrushMode.NEON_GLOW to "✨",
+                            CanvasBrushMode.MAGIC_BUBBLES to "🫧",
+                            CanvasBrushMode.ANIMAL_STAMP to "🐾"
+                        )
                         availableEffects.forEach { (mode, emoji) ->
                             val isSelected = selectedBrushMode == mode && !isRainbowActive
                             Box(

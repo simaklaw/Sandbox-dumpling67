@@ -366,74 +366,70 @@ fun AnimalFeedingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Header Row: Pet selectors (Hidden for 2yo)
-            if (!ageProfile.isToddler2) {
+            // Header Row: Pet selectors
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Invisible placeholder to align correctly
+                Spacer(modifier = Modifier.width(72.dp))
+
+                // 🐶 🐱 🐰 Round selectors (72dp) with thick brown borders
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Invisible placeholder to align correctly
-                    Spacer(modifier = Modifier.width(72.dp))
+                    pets.forEach { (id, emoji) ->
+                        val isSelected = selectedPetId == id
+                        val scale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.15f else 1.0f,
+                            animationSpec = spring(Spring.DampingRatioMediumBouncy),
+                            label = "petScale"
+                        )
 
-                    // 🐶 🐱 🐰 Round selectors (72dp) with thick brown borders
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        pets.forEach { (id, emoji) ->
-                            val isSelected = selectedPetId == id
-                            val scale by animateFloatAsState(
-                                targetValue = if (isSelected) 1.15f else 1.0f,
-                                animationSpec = spring(Spring.DampingRatioMediumBouncy),
-                                label = "petScale"
-                            )
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .scale(scale)
-                                    .border(
-                                        border = BorderStroke(
-                                            width = if (isSelected) 4.dp else 2.dp,
-                                            color = if (isSelected) ColorPink else ColorInk.copy(alpha = 0.4f)
-                                        ),
-                                        shape = CircleShape
-                                    )
-                                    .background(
-                                        color = if (isSelected) ColorWhite else ColorBgSoft,
-                                        shape = CircleShape
-                                    )
-                                    .clip(CircleShape)
-                                    .plasticineClickable(haptics = haptics) {
-                                        if (selectedPetId != id) {
-                                            selectedPetId = id
-                                            soundManager.play("pop")
-                                            playPetVoice(soundManager, id)
-                                            petState = PetState.IDLE
-                                            consecutiveDeclines = 0
-                                            showTutorialHint = false
-                                        }
-                                    }
-                            ) {
-                                androidx.compose.foundation.Image(
-                                    painter = androidx.compose.ui.res.painterResource(petRes(id)),
-                                    contentDescription = null,
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    alignment = Alignment.TopCenter,
-                                    modifier = Modifier.fillMaxSize().padding(6.dp).clip(CircleShape)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .scale(scale)
+                                .border(
+                                    border = BorderStroke(
+                                        width = if (isSelected) 4.dp else 2.dp,
+                                        color = if (isSelected) ColorPink else ColorInk.copy(alpha = 0.4f)
+                                    ),
+                                    shape = CircleShape
                                 )
-                            }
+                                .background(
+                                    color = if (isSelected) ColorWhite else ColorBgSoft,
+                                    shape = CircleShape
+                                )
+                                .clip(CircleShape)
+                                .plasticineClickable(haptics = haptics) {
+                                    if (selectedPetId != id) {
+                                        selectedPetId = id
+                                        soundManager.play("pop")
+                                        playPetVoice(soundManager, id)
+                                        petState = PetState.IDLE
+                                        consecutiveDeclines = 0
+                                        showTutorialHint = false
+                                    }
+                                }
+                        ) {
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(petRes(id)),
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier.fillMaxSize().padding(6.dp).clip(CircleShape)
+                            )
                         }
                     }
-
-                    Spacer(modifier = Modifier.width(72.dp))
                 }
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
+
+                Spacer(modifier = Modifier.width(72.dp))
             }
 
             // Want cloud bubble (shows loved emoji) - Hidden for 2yo
@@ -444,7 +440,7 @@ fun AnimalFeedingScreen(
                 contentAlignment = Alignment.Center
             ) {
                 val currentSatiety = satietyMap[selectedPetId] ?: 0
-                if (!ageProfile.isToddler2 && currentSatiety < 3 && petState != PetState.HAPPY && petState != PetState.FULL) {
+                if (currentSatiety < 3 && petState != PetState.HAPPY && petState != PetState.FULL) {
                     Row(
                         modifier = Modifier
                             .background(ColorWhite, CircleShape)
@@ -549,12 +545,8 @@ fun AnimalFeedingScreen(
                         else -> listOf(FEEDING_FOODS[9], FEEDING_FOODS[4], FEEDING_FOODS[5])  // cheese, carrot, apple
                     }
                     val others = FEEDING_FOODS.filter { it !in favs }
-                    val displayedFoods = remember(selectedPetId, ageProfile.isToddler2) {
-                        if (ageProfile.isToddler2) {
-                            (favs.shuffled().take(2) + others.shuffled().take(1)).take(3)
-                        } else {
-                            (favs + others.shuffled().take(1)).take(4)
-                        }
+                    val displayedFoods = remember(selectedPetId) {
+                        (favs + others.shuffled().take(1)).take(4)
                     }
 
                     Row(

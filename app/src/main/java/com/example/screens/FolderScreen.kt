@@ -249,7 +249,7 @@ fun WorldBanner(info: FolderInfo, count: Int, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(info.title, fontSize = 22.sp, fontWeight = FontWeight.Black, color = ColorInk, maxLines = 1)
-            Text("игр: $count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ColorInk.copy(alpha = 0.7f))
+            Text("игр: $count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ColorInk.copy(alpha = 0.9f))
         }
     }
 }

@@ -1145,7 +1145,7 @@ fun PelmenRunnerScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Restart",
+                                contentDescription = com.example.shared.i18n.tr("Заново"),
                                 tint = ColorInk,
                                 modifier = Modifier.size(34.dp)
                             )

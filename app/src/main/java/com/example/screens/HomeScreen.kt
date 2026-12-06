@@ -172,7 +172,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = if (musicOn) TablerIcons.Music else TablerIcons.MusicOff,
-                            contentDescription = "Музыка",
+                            contentDescription = com.example.shared.i18n.tr("Музыка"),
                             tint = ColorInk,
                             modifier = Modifier.size(26.dp)
                         )
@@ -367,7 +367,7 @@ fun ParentGearButton(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = if (showLabel) 16.dp else 0.dp)) {
             Icon(
                 imageVector = TablerIcons.Settings,
-                contentDescription = "Родителям",
+                contentDescription = com.example.shared.i18n.tr("Родителям"),
                 tint = ColorInk,
                 modifier = Modifier.size(if (showLabel) 26.dp else 32.dp)
             )

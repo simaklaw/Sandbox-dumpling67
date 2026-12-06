@@ -77,6 +77,7 @@ def test_activation_returns_verifiable_token(env):
     Ed25519PublicKey.from_public_bytes(pub).verify(base64.urlsafe_b64decode(pad(sig_b64)), payload)  # не бросит
     data = json.loads(payload)
     assert data["product_id"] == "full_access" and data["license_id"] == o["order_id"] and data["v"] == 1 and data["expires_at"] is None
+    assert data["install_id"] == "dev-1"  # токен привязан к устройству, подпись покрывает install_id
 
 
 def test_unpaid_and_invalid_keys(env):
@@ -217,3 +218,16 @@ def test_unknown_product_does_not_consume_order_quota(env):
     for _ in range(settings.order_limit + 5):
         assert client.post("/api/v1/orders", json={"product_id": "nope"}).status_code == 400
     assert client.post("/api/v1/orders", json={"product_id": "full_access"}).status_code == 200
+
+
+def test_token_is_bound_to_the_activating_install(env):
+    client, *_ = env
+    o, _ = _pay(env)
+    key = client.get(f"/api/v1/orders/{o['order_id']}").json()["license_key"]
+    pad = lambda s: s + "=" * (-len(s) % 4)
+    ids = []
+    for dev in ("dev-1", "dev-2"):
+        r = client.post("/api/v1/licenses/activate", json={"license_key": key, "install_id": dev})
+        assert r.status_code == 200, r.text
+        ids.append(json.loads(base64.urlsafe_b64decode(pad(r.json()["entitlement"].split(".")[0])))["install_id"])
+    assert ids == ["dev-1", "dev-2"]

@@ -21,8 +21,9 @@ class EntitlementVerifierTest {
         return enc.encodeToString(bytes) + "." + enc.encodeToString(sig)
     }
 
-    private fun payload(exp: String = "null", v: Int = 1, product: String = "full_access") =
-        """{"product_id":"$product","license_id":"L-1","issued_at":1731500000,"expires_at":$exp,"v":$v}"""
+    private fun payload(exp: String = "null", v: Int = 1, product: String = "full_access", install: String? = null) =
+        """{"product_id":"$product","license_id":"L-1","issued_at":1731500000,"expires_at":$exp,"v":$v""" +
+            (if (install != null) ""","install_id":"$install"""" else "") + "}"
 
     @Test
     fun validTokenIsAccepted() {
@@ -31,6 +32,18 @@ class EntitlementVerifierTest {
         r as VerifyResult.Valid
         assertEquals("full_access", r.entitlement.productId)
         assertEquals("L-1", r.entitlement.licenseId)
+    }
+
+    @Test
+    fun tokenBoundToAnotherInstallIsRejected_sameInstallAndUnboundAreAccepted() {
+        val v = EntitlementVerifier(pubB64)
+        val bound = token(payload(install = "dev-1"))
+        assertTrue(v.verify(bound, "dev-1") is VerifyResult.Valid)
+        assertEquals("dev-1", (v.verify(bound, "dev-1") as VerifyResult.Valid).entitlement.installId)
+        assertEquals("install_id", (v.verify(bound, "dev-2") as VerifyResult.Invalid).reason)
+        // без указания устройства (проверка только подписи) и токены без привязки принимаются
+        assertTrue(v.verify(bound) is VerifyResult.Valid)
+        assertTrue(v.verify(token(payload()), "dev-2") is VerifyResult.Valid)
     }
 
     @Test

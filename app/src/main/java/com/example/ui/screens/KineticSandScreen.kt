@@ -415,10 +415,7 @@ fun KineticSandScreen(
     val age = LocalAgeProfile.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
 
-    val tools = remember(age.id) {
-        if (age.isToddler2) listOf(SandTool.STAR, SandTool.HEART, SandTool.PAW, SandTool.FLOWER, SandTool.FINGER, SandTool.SMOOTH)
-        else SandTool.values().toList()
-    }
+    val tools = remember(age.id) { SandTool.values().toList() }
     var activeTool by remember { mutableStateOf(tools[0]) }
     var colorIndex by remember { mutableIntStateOf(0) }
     val sandColor = SAND_COLORS[colorIndex].second
@@ -664,7 +661,7 @@ fun KineticSandScreen(
                 }
                 if (!touched) {
                     Text(
-                        text = if (age.isToddler2) "Нажми на песок — останется отпечаток!" else "Нажми — отпечаток, води пальцем — след",
+                        text = "Нажми — отпечаток, води пальцем — след",
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Black,

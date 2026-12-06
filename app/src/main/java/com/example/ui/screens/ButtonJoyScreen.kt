@@ -113,7 +113,7 @@ private class BParticle(
 private class BRing(val x: Float, val y: Float, val color: Color, val maxR: Float) { var t = 0f }
 private class BWord(val text: String, var x: Float, var y: Float, val color: Color) { var t = 0f }
 
-private class BtnWorld(val density: Float, val toddler: Boolean) {
+private class BtnWorld(val density: Float) {
     var w = 0f
     var h = 0f
     var time = 0f
@@ -201,7 +201,7 @@ private class BtnWorld(val density: Float, val toddler: Boolean) {
         if (words.size > 6) words.removeAt(0)
         rings.add(BRing(c.cx, c.cy, s.color, c.r * 1.9f))
         onSound("vib", 0f, 0f)
-        meter += if (toddler) 0.07f else 0.05f
+        meter += 0.05f
         if (meter >= 1f && party <= 0f) {
             meter = 0f
             party = 8f
@@ -376,8 +376,7 @@ fun ButtonJoyScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val density = LocalDensity.current.density
-    val toddler = com.example.shared.LocalAgeProfile.current.isToddler2
-    val world = remember(toddler) { BtnWorld(density, toddler) }
+    val world = remember { BtnWorld(density) }
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {

@@ -60,20 +60,12 @@ fun FaceAntistressScreen(
     }
 
     // Shapes in current level
-    val shapesForLevel = remember(currentLevel, ageProfile.isToddler2) {
-        if (ageProfile.isToddler2) {
-            if (currentLevel >= 3) {
-                listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE)
-            } else {
-                listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE)
-            }
-        } else {
-            when (currentLevel) {
-                1 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE)
-                2 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE, SorterShapeKind.STAR)
-                3 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE, SorterShapeKind.STAR, SorterShapeKind.HEART)
-                else -> SorterShapeKind.values().toList()
-            }
+    val shapesForLevel = remember(currentLevel) {
+        when (currentLevel) {
+            1 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE)
+            2 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE, SorterShapeKind.STAR)
+            3 -> listOf(SorterShapeKind.CIRCLE, SorterShapeKind.SQUARE, SorterShapeKind.TRIANGLE, SorterShapeKind.STAR, SorterShapeKind.HEART)
+            else -> SorterShapeKind.values().toList()
         }
     }
 
@@ -126,7 +118,7 @@ fun FaceAntistressScreen(
         }
     }
 
-    LaunchedEffect(currentLevel, ageProfile.isToddler2) {
+    LaunchedEffect(currentLevel) {
         setupLevel()
     }
 

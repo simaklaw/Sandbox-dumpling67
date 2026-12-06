@@ -345,13 +345,6 @@ fun ShapeSorterScreen(
                             Color.White.copy(alpha = g), style = Stroke(width = 6.dp.toPx())
                         )
                     }
-                    // 2 года: подсвечиваем окошко, пока фигурку тащат
-                    if (age.isToddler2 && !win.isFilled && draggingKind == win.kind) {
-                        drawPath(
-                            sorterShapePath(win.kind, win.centerPos.x, win.centerPos.y, ps * 0.64f),
-                            Color.White, style = Stroke(width = 6.dp.toPx())
-                        )
-                    }
                 }
             }
 

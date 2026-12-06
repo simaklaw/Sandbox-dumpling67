@@ -26,6 +26,8 @@ class Settings:
     max_activations: int = 3
     activate_fail_limit: int = 10  # неудачных попыток активации с одного адреса за окно
     activate_fail_window_s: int = 600
+    order_limit: int = 20  # создаваемых заказов с одного адреса за окно (защита от спама платежей в ЮKassa)
+    order_window_s: int = 600
     extra: dict = field(default_factory=dict)
 
     def product(self, product_id: str) -> Product | None:

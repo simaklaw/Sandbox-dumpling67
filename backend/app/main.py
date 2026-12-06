@@ -45,27 +45,56 @@ def create_app(settings: Settings, yk: YooKassaClient, clock=time.time) -> FastA
     db = Db(settings.db_path)
     signer = Signer(settings.signing_private_key_b64)
     fails: dict[str, deque] = defaultdict(deque)
+    order_hits: dict[str, deque] = defaultdict(deque)
 
     @app.exception_handler(HTTPException)
     async def _http_error(_: Request, exc: HTTPException):
         return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
 
-    def rate_limited(ip: str) -> bool:
-        q = fails[ip]
+    def _prune(store: dict[str, deque], window_s: int) -> None:
+        """Выбрасывает устаревшие отметки и пустые очереди, чтобы словарь не рос бесконечно."""
         now = clock()
-        while q and now - q[0] > settings.activate_fail_window_s:
+        for key in list(store):
+            q = store[key]
+            while q and now - q[0] > window_s:
+                q.popleft()
+            if not q:
+                del store[key]
+
+    def _over_limit(store: dict[str, deque], ip: str, limit: int, window_s: int) -> bool:
+        if len(store) > 5000:  # редкая уборка: хватает на обычную нагрузку, но не даёт раздуть память
+            _prune(store, window_s)
+        q = store.get(ip)
+        if q is None:
+            return False
+        now = clock()
+        while q and now - q[0] > window_s:
             q.popleft()
-        return len(q) >= settings.activate_fail_limit
+        if not q:
+            del store[ip]
+            return False
+        return len(q) >= limit
+
+    def client_ip(request: Request) -> str:
+        # За reverse proxy адрес клиента подставляет uvicorn (--proxy-headers), если прокси указан в FORWARDED_ALLOW_IPS.
+        return request.client.host if request.client else "unknown"
+
+    def rate_limited(ip: str) -> bool:
+        return _over_limit(fails, ip, settings.activate_fail_limit, settings.activate_fail_window_s)
 
     @app.get("/api/v1/products")
     def products():
         return [{"id": p.id, "title": p.title, "kind": p.kind, "price": p.price} for p in settings.products]
 
     @app.post("/api/v1/orders")
-    def create_order(body: OrderIn):
+    def create_order(body: OrderIn, request: Request):
         product = settings.product(body.product_id)
         if product is None or product.kind != "durable":
             raise _err(400, "unknown_product")
+        ip = client_ip(request)
+        if _over_limit(order_hits, ip, settings.order_limit, settings.order_window_s):
+            raise _err(429, "rate_limited")
+        order_hits[ip].append(clock())
         order_id = str(uuid.uuid4())
         amount = f"{product.price:.2f}"
         now = int(clock())
@@ -173,7 +202,7 @@ def create_app(settings: Settings, yk: YooKassaClient, clock=time.time) -> FastA
 
     @app.post("/api/v1/licenses/activate")
     def activate(body: ActivateIn, request: Request):
-        ip = request.client.host if request.client else "unknown"
+        ip = client_ip(request)
         if rate_limited(ip):
             raise _err(429, "rate_limited")
         install_id = body.install_id.strip()

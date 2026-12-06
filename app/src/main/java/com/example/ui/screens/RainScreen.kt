@@ -144,7 +144,6 @@ private class RainWorld {
         h: Float,
         speedMul: Float,
         maxParticles: Int,
-        toddler: Boolean,
         sounds: RainSoundHelper,
         demoDelaySec: Int = 0
     ) {
@@ -180,7 +179,7 @@ private class RainWorld {
         if (touching || demoTimer > 0f) {
             spawnTimer -= dt
             if (spawnTimer <= 0f) {
-                spawnTimer = if (toddler) 0.12f else 0.08f
+                spawnTimer = 0.08f
                 spawnDrop()
                 sounds.playDropPlip()
             }
@@ -192,7 +191,7 @@ private class RainWorld {
             val d = dropIt.next()
             d.y += d.vy * speedMul * dt
             if (d.y >= groundY) {
-                land(d, groundY, h, maxParticles, toddler, sounds)
+                land(d, groundY, h, maxParticles, sounds)
                 dropIt.remove()
             }
         }
@@ -210,7 +209,7 @@ private class RainWorld {
                     f.isFullyGrown = true
                     bloomedSinceRainbow++
                     sounds.playButterfly()
-                    val need = if (toddler) 3 else 5
+                    val need = 5
                     if (bloomedSinceRainbow >= need && rainbowTimer <= 0f) {
                         rainbowTimer = RAINBOW_SECONDS
                         bloomedSinceRainbow = 0
@@ -267,7 +266,6 @@ private class RainWorld {
         groundY: Float,
         h: Float,
         maxParticles: Int,
-        toddler: Boolean,
         sounds: RainSoundHelper
     ) {
         val puddle = puddles.firstOrNull { abs(it.centerXDp - d.x) < it.widthDp / 2f }
@@ -277,7 +275,7 @@ private class RainWorld {
             puddle.dropCount++
             if (puddle.ripplePhase < 0.4f) sounds.playSplashSoft() // не заваливаем звуком
             puddle.ripplePhase = 1f
-            spawnSplash(d.x, groundY, Color(0xFF90CAF9), if (toddler) 3 else 5, cap)
+            spawnSplash(d.x, groundY, Color(0xFF90CAF9), 5, cap)
 
             if (puddle.dropCount >= 6 && !puddle.hasFrog) {
                 puddle.hasFrog = true
@@ -302,7 +300,7 @@ private class RainWorld {
             sounds.playGrassPat()
             spawnSplash(d.x, groundY, Color(0xFF7BD88F), 2, cap)
             // На траве вырастает цветок
-            if (Random.nextFloat() < (if (toddler) 0.55f else 0.35f)) {
+            if (Random.nextFloat() < 0.35f) {
                 if (flowers.size >= MAX_FLOWERS) {
                     flowers.firstOrNull { it.isFullyGrown }?.let { flowers.remove(it) }
                 }
@@ -368,7 +366,6 @@ fun RainScreen(
                     dt = dt, w = w, h = h,
                     speedMul = age.movingSpeedMultiplier.coerceAtLeast(0.6f),
                     maxParticles = age.maxParticles,
-                    toddler = age.isToddler2,
                     sounds = sounds,
                     demoDelaySec = age.autoDemoIdleDelaySeconds
                 )

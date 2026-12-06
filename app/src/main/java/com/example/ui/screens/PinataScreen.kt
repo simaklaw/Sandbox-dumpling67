@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -91,7 +90,7 @@ private class PPiece(var x: Float, var y: Float, var vx: Float, var vy: Float, v
 private class PHalf(val side: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var rot: Float, val vr: Float)
 private class PSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Int) { var life = 1f }
 
-private class PinataWorld(val toddler: Boolean) {
+private class PinataWorld {
     var w = 0f
     var h = 0f
     var time = 0f
@@ -103,7 +102,7 @@ private class PinataWorld(val toddler: Boolean) {
     var shape = 0
     var palette = PIN_PALETTES[0]
     var hp = 0
-    var maxHp = if (toddler) 4 else 7
+    var maxHp = 7
     var state = 2             // 0 висит, 1 разбита, 2 спускается
     var enterT = 0f
     var brokenT = 0f
@@ -133,7 +132,7 @@ private class PinataWorld(val toddler: Boolean) {
     val anchorX get() = w / 2f
     val anchorY = 12f
     val ropeL get() = min(h * 0.34f, 210f)
-    val radius get() = min(h * 0.19f, 92f) * (if (toddler) 1.1f else 1f)
+    val radius get() = min(h * 0.19f, 92f)
     val floorY get() = h - 52f
     val jarX get() = 56f
     val jarTop get() = floorY - 100f
@@ -203,7 +202,7 @@ private class PinataWorld(val toddler: Boolean) {
     private fun resolveHit() {
         if (state != 0) return
         val c = center()
-        val reach = radius * (if (toddler) 1.35f else 1.1f)
+        val reach = radius * 1.1f
         if (hypot(tapX - c.x, tapY - c.y) > reach) return
         hits++
         hint = 1
@@ -214,7 +213,7 @@ private class PinataWorld(val toddler: Boolean) {
         if (hp > 0) {
             addCrack()
             spawnPaper(tapX, tapY, 12, 260f)
-            val n = if (toddler) 2 else 1 + Random.nextInt(2)
+            val n = 1 + Random.nextInt(2)
             repeat(n) { spawnCandy(c.x + (Random.nextFloat() - 0.5f) * radius, c.y + radius * 0.3f, (Random.nextFloat() - 0.5f) * 160f, -60f - Random.nextFloat() * 120f) }
             onEvent("whack")
         } else {
@@ -229,7 +228,7 @@ private class PinataWorld(val toddler: Boolean) {
         halves.add(PHalf(-1, c.x, c.y, -170f, -260f, theta, -2.4f))
         halves.add(PHalf(1, c.x, c.y, 170f, -260f, theta, 2.4f))
         spawnPaper(c.x, c.y, 70, 430f)
-        val n = if (toddler) 26 else 38
+        val n = 38
         repeat(n) {
             val a = Random.nextFloat() * 6.28f
             val s = 120f + Random.nextFloat() * 380f
@@ -240,7 +239,7 @@ private class PinataWorld(val toddler: Boolean) {
 
     /** Палец ведёт по конфетам — они улетают в банку. */
     fun sweep(x: Float, y: Float) {
-        val r = if (toddler) 46f else 34f
+        val r = 34f
         for (c in candies) {
             if (c.collecting) continue
             if (hypot(c.x - x, c.y - y) < r) startCollect(c)
@@ -323,7 +322,6 @@ private class PinataWorld(val toddler: Boolean) {
                 c.vr *= 0.7f
                 if (abs(c.vy) < 60f) { c.vy = 0f }
             }
-            if (toddler && c.age > 7f && state != 2) startCollect(c)
         }
         // бумажки
         val pi = pieces.iterator()
@@ -354,8 +352,7 @@ fun PinataScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val density = LocalDensity.current.density
-    val toddler = LocalAgeProfile.current.isToddler2
-    val world = remember(toddler) { PinataWorld(toddler) }
+    val world = remember { PinataWorld() }
     var tick by remember { mutableIntStateOf(0) }
     var hudScore by remember { mutableIntStateOf(0) }
     var hudHint by remember { mutableIntStateOf(0) }
@@ -554,7 +551,7 @@ private fun DrawScope.drawPinataRoom(w: PinataWorld) {
     }
 
     // конфеты
-    for (cd in w.candies) drawCandy(cd, w.toddler)
+    for (cd in w.candies) drawCandy(cd)
 
     // бумажное конфетти
     for (p in w.pieces) {
@@ -652,8 +649,8 @@ private fun DrawScope.drawPinataBody(w: PinataWorld, c: Offset, half: Int) {
     drawPath(path, darker(pal[0], 0.55f), style = Stroke(width = 3.5f, join = StrokeJoin.Round))
 }
 
-private fun DrawScope.drawCandy(c: PCandy, toddler: Boolean) {
-    val k = if (toddler) 1.25f else 1f
+private fun DrawScope.drawCandy(c: PCandy) {
+    val k = 1f
     val col = Color(c.color)
     withTransform({ rotate(c.rot * 180f / PI.toFloat(), pivot = Offset(c.x, c.y)) }) {
         when (c.kind) {

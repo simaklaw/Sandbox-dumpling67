@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.IntSize
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -91,7 +90,7 @@ private class GalShot(val x: Float, val y: Float, val hit: Boolean) { var t = 0f
 private class GalPlus(val x: Float, val y: Float) { var t = 0f }
 private class GalSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Color, val r: Float) { var life = 1f }
 
-private class GalleryWorld(val density: Float, val toddler: Boolean) {
+private class GalleryWorld(val density: Float) {
     var w = 0f
     var h = 0f
     var time = 0f
@@ -143,11 +142,11 @@ private class GalleryWorld(val density: Float, val toddler: Boolean) {
     private val laneSpeed = floatArrayOf(36f, 48f, 62f)
     private val laneDir = floatArrayOf(1f, -1f, 1f)
 
-    val objW get() = 80f * density * (if (toddler) 1.15f else 1f)
+    val objW get() = 80f * density
     fun laneTop(i: Int) = h * (0.36f + 0.145f * i)
-    private val perLane get() = if (toddler) 1 else if (mode == 3) 3 else 2
+    private val perLane get() = if (mode == 3) 3 else 2
     private fun speedMul(): Float {
-        val base = if (toddler) 0.65f else 1f
+        val base = 1f
         if (mode == 3) return base * min(3.4f, 1.25f + 0.04f * score)
         return if (mode <= 0) base * (1f + 0.08f * min(level, 5)) else base * min(3.2f, 1f + 0.045f * score)
     }
@@ -183,7 +182,7 @@ private class GalleryWorld(val density: Float, val toddler: Boolean) {
         o.kind = laneKinds[lane][Random.nextInt(laneKinds[lane].size)]
         o.hitT = -1f
         o.sp = 0.85f + Random.nextFloat() * 0.3f
-        val gap = Random.nextFloat() * objW * (if (toddler) 3f else 2f)
+        val gap = Random.nextFloat() * objW * 2f
         o.x = if (laneDir[lane] > 0f) -objW - gap else w + objW + gap
     }
 
@@ -228,7 +227,7 @@ private class GalleryWorld(val density: Float, val toddler: Boolean) {
                 cos(ang) * 260f * density, -300f * density, Color(0xFFFFC107), 4.5f * density))
         }
         onEvent("shot", score)
-        val rad = objW * 0.66f * (if (toddler) 1.2f else 1f)
+        val rad = objW * 0.66f
         val gd = golden
         if (gd != null && gd.hitT < 0f) {
             val c = goldenCenter(gd)
@@ -309,7 +308,7 @@ private class GalleryWorld(val density: Float, val toddler: Boolean) {
                 gd.x += gd.dir * 40f * density * dt
                 if (gd.hitT > 1.4f) { golden = null; goldenTimer = 10f + Random.nextFloat() * 8f }
             } else {
-                gd.x += gd.dir * (if (toddler) 100f else 140f) * density * dt
+                gd.x += gd.dir * 140f * density * dt
                 if (gd.x < -objW * 1.6f || gd.x > w + objW * 1.6f) { golden = null; goldenTimer = 8f + Random.nextFloat() * 8f }
             }
         }
@@ -384,7 +383,6 @@ fun ShootingGalleryScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
-    val ageProfile = LocalAgeProfile.current
     val density = LocalDensity.current.density
 
     val front = listOf(
@@ -434,10 +432,9 @@ fun ShootingGalleryScreen(
         gameOver = ImageBitmap.imageResource(R.drawable.sg_gameover)
     )
 
-    val toddler = ageProfile.isToddler2
-    val world = remember { GalleryWorld(density, toddler).also { it.mode = if (toddler) 0 else -1 } }
+    val world = remember { GalleryWorld(density).also { it.mode = -1 } }
     var tick by remember { mutableIntStateOf(0) }
-    var modeUi by remember { mutableIntStateOf(if (toddler) 0 else -1) }
+    var modeUi by remember { mutableIntStateOf(-1) }
     var best by remember { mutableIntStateOf(0) }
     var newRecord by remember { mutableStateOf(false) }
     var overFlag by remember { mutableStateOf(false) }

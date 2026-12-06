@@ -70,7 +70,6 @@ fun PinballMarbleRunScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences("pinball_prefs", Context.MODE_PRIVATE) }
 
     var score by remember { mutableIntStateOf(0) }
@@ -124,7 +123,7 @@ fun PinballMarbleRunScreen(
             stars++
             soundManager.play("fanfare_short")
             burst(4.5f, 8f, 26)
-            if (!toddler) { lives++; banner = "Звезда! Бонус: лишний шарик" } else banner = "Звезда!"
+            lives++; banner = "Звезда! Бонус: лишний шарик"
         }
     }
 
@@ -152,10 +151,8 @@ fun PinballMarbleRunScreen(
     engine.onGemHit = { i -> engine.gemPositions.getOrNull(i)?.let { popup(if (it.x < 4.5f) it.x + 0.9f else it.x - 0.9f, it.y, 15, PbNeonLime) } }
     engine.onAllGemsLit = { burst(4.5f, 8f, 22); banner = "Все кристаллы! Мультибол" }
     engine.onBallLost = {
-        if (!toddler) {
-            lives--
-            if (lives <= 0) { lives = 0; gameOver = true; saveBest() }
-        }
+        lives--
+        if (lives <= 0) { lives = 0; gameOver = true; saveBest() }
     }
 
     LaunchedEffect(speedMode) { engine.currentSpeedMode = speedMode }
@@ -192,7 +189,7 @@ fun PinballMarbleRunScreen(
                     if (heldSince[0] == 0L) heldSince[0] = nowMs
                     val el = (nowMs - heldSince[0]) / 1000f
                     launchPower = 0.5f + 0.5f * sin(el * 3.4f - 1.5708f)
-                    if (nowMs - heldSince[0] > (if (toddler) 1300L else 6000L)) doLaunch()
+                    if (nowMs - heldSince[0] > 6000L) doLaunch()
                 } else heldSince[0] = 0L
                 val balls = engine.getBalls().filter { !it.held }
                 if (balls.isNotEmpty()) {
@@ -248,7 +245,7 @@ fun PinballMarbleRunScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             PinHud(
-                score = score, best = best, lives = lives, toddler = toddler,
+                score = score, best = best, lives = lives,
                 stars = stars, multiplier = multiplierUi, ballColor = ballColor,
                 onMenu = { menuOpen = true; soundManager.play("tap") }
             )
@@ -397,7 +394,7 @@ fun PinballMarbleRunScreen(
 
 @Composable
 private fun PinHud(
-    score: Int, best: Int, lives: Int, toddler: Boolean, stars: Int, multiplier: Int,
+    score: Int, best: Int, lives: Int, stars: Int, multiplier: Int,
     ballColor: Color, onMenu: () -> Unit
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -435,13 +432,8 @@ private fun PinHud(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        if (toddler) {
-                            Text("∞", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                            PinIcon(1, ballColor, Modifier.size(16.dp))
-                        } else {
-                            for (i in 0 until min(lives, 5)) PinIcon(1, ballColor, Modifier.size(16.dp))
-                            if (lives > 5) Text("+${lives - 5}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
+                        for (i in 0 until min(lives, 5)) PinIcon(1, ballColor, Modifier.size(16.dp))
+                        if (lives > 5) Text("+${lives - 5}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("РЕКОРД $best", color = PbNeonGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     if (multiplier > 1) Text("x$multiplier", color = PbNeonPink, fontSize = 15.sp, fontWeight = FontWeight.Black)

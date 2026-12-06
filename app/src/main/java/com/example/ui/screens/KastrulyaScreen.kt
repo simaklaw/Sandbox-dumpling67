@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
 import com.example.shared.rememberHaptics
@@ -179,7 +178,6 @@ fun KastrulyaScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val density = LocalDensity.current.density
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -292,7 +290,7 @@ fun KastrulyaScreen(
             m.phaseT = 0f
             m.heat = 0f
             snd("kc_clink")
-            setHint(if (toddler) "Бульк-бульк! Варится…" else "Води пальцем по кастрюле — мешай бульон!")
+            setHint("Води пальцем по кастрюле — мешай бульон!")
         }
     }
 
@@ -311,7 +309,7 @@ fun KastrulyaScreen(
         val g = pot()
         m.ladleX = px; m.ladleY = py; m.ladleVis = 1f
         if (m.phase != PH_BOIL) return
-        val gain = da * (if (toddler) 0.06f else 0.05f)
+        val gain = da * 0.05f
         m.heat += gain
         m.boilGain = min(1f, m.boilGain + da * 0.12f)
         if (m.clock > m.stirSfxAt) { m.stirSfxAt = m.clock + 0.38f; snd("kc_stir", 0.55f, 0.9f + Random.nextFloat() * 0.3f) }
@@ -510,7 +508,7 @@ fun KastrulyaScreen(
                 m.demoStirAng += dt * 5.5f
                 m.handX = g.cx + cos(m.demoStirAng) * g.rw * 0.5f
                 m.handY = g.rimY + sin(m.demoStirAng) * g.ry * 0.55f
-                if (!toddler) addStir(dt * 5.5f, m.handX, m.handY)
+                addStir(dt * 5.5f, m.handX, m.handY)
                 if (m.heat >= 0.88f) { m.stirring = true; takeOut() }
             }
             PH_FEED -> {
@@ -544,7 +542,7 @@ fun KastrulyaScreen(
         }
         // бездействие → автодемо
         if (!m.demo && m.phase == PH_CHOOSE && m.ings.isEmpty() && m.dragIng == null && !showAlbum && rewardSkin == null &&
-            m.clock - m.lastTouch > (if (toddler) 5f else 9f)
+            m.clock - m.lastTouch > 9f
         ) startDemo()
         if (m.demo && m.phase == PH_CHOOSE && m.demoStep >= 9 && m.flies.isEmpty() && m.ings.size >= 3) { /* ждём перехода варки */ }
         updateDemo(dt)
@@ -568,19 +566,18 @@ fun KastrulyaScreen(
         val boiling = m.phase == PH_BOIL
         if (boiling) {
             m.boilGain = max(0f, m.boilGain - dt * 0.35f)
-            val passive = if (toddler) 1f / 3.4f else 0.028f
+            val passive = 0.028f
             m.heat += passive * dt
-            if (toddler && m.heat >= 0.92f) { m.stirring = true; takeOut() }
-            else if (m.heat >= 1.45f) { m.stirring = true; takeOut() }
+            if (m.heat >= 1.45f) { m.stirring = true; takeOut() }
             // звук бульканья
             val inten = 0.35f + min(1f, m.heat) * 0.5f + m.boilGain * 0.3f
             if (m.clock > m.bubSfxAt) {
                 m.bubSfxAt = m.clock + max(0.22f, 0.65f - inten * 0.4f) + Random.nextFloat() * 0.15f
                 snd(if (Random.nextFloat() < 0.35f) "kc_boil" else "kc_bub" + Random.nextInt(1, 5), 0.35f + inten * 0.4f, 0.9f + Random.nextFloat() * 0.3f)
             }
-            if (m.heat >= 0.75f && !m.stirring) setHint(if (toddler) "Бульк-бульк! Варится…" else "Готово! Нажми на кастрюлю, чтобы достать")
-            else if (!toddler && m.heat < 0.75f) setHint("Води пальцем по кастрюле — мешай бульон!")
-            if (!toddler && m.heat >= 1.2f) setHint("Ой, пельмешек переваривается! Доставай!")
+            if (m.heat >= 0.75f && !m.stirring) setHint("Готово! Нажми на кастрюлю, чтобы достать")
+            else if (m.heat < 0.75f) setHint("Води пальцем по кастрюле — мешай бульон!")
+            if (m.heat >= 1.2f) setHint("Ой, пельмешек переваривается! Доставай!")
         }
         val inten = if (boiling) 0.35f + min(1.2f, m.heat) * 0.55f + m.boilGain * 0.25f else if (m.ings.isNotEmpty()) 0.2f else 0f
         // пузыри
@@ -851,7 +848,7 @@ fun KastrulyaScreen(
                     if (i < m.ings.size) kcIngredient(m.ings[i], Offset(cx, hudY), sr * 0.62f)
                 }
             }
-            if (m.phase == PH_BOIL && !toddler) {
+            if (m.phase == PH_BOIL) {
                 val bw = w * 0.5f
                 val bx = w * 0.25f
                 val by = hudY + sr * 1.7f

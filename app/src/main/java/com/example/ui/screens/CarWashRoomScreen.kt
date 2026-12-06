@@ -56,7 +56,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.LoopHandle
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
@@ -602,7 +601,6 @@ fun CarWashRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(CW_PREFS, Context.MODE_PRIVATE) }
 
     LaunchedEffect(Unit) {
@@ -864,7 +862,7 @@ fun CarWashRoomScreen(
         val px = m.cx + off.x
         val py = m.cy + off.y
         val real = m.carryReal
-        val mult = (if (toddler) 1.7f else 1f) * (if (real) 1f else 2f)
+        val mult = (if (real) 1f else 2f)
         val over = toyHit(px, py) && m.phase == 1
         val s = toyS()
         when (kind) {
@@ -874,7 +872,7 @@ fun CarWashRoomScreen(
                 if (over) {
                     m.using = true
                     if (real) m.toyReal = true
-                    val r = s * 0.42f * (if (toddler) 1.3f else 1f)
+                    val r = s * 0.42f
                     forCells(px, py, r) { k, q ->
                         m.foam[k] = min(1f, m.foam[k] + rub * dt * 5f * q)
                         if (m.foam[k] > 0.2f) m.dirt[k] = max(0f, m.dirt[k] - rub * dt * 2.2f * q * mult)
@@ -1027,10 +1025,10 @@ fun CarWashRoomScreen(
             m.phase == 0 -> "Грязнулька приехала!"
             m.phase == 2 -> "Ура! Какая чистая!"
             m.phase >= 3 -> "Чистюля танцует и едет домой!"
-            m.stage == 1 && m.foamF < 0.05f -> if (toddler) "Тапни по губке — она помоет!" else "Возьми губку и потри грязь"
+            m.stage == 1 && m.foamF < 0.05f -> "Возьми губку и потри грязь"
             m.stage == 1 -> "Три ещё — грязь исчезает под пеной!"
-            m.stage == 2 -> if (toddler) "Тапни по душу — смоем пену!" else "Смой пену душем"
-            else -> if (toddler) "Тапни по фену — высушим!" else "Высуши феном — до блеска!"
+            m.stage == 2 -> "Смой пену душем"
+            else -> "Высуши феном — до блеска!"
         }
     }
 

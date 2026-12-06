@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.i18n.Text
 import com.example.shared.rememberHaptics
@@ -470,7 +469,6 @@ fun SandboxRoomScreen(
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
-    val toddler = LocalAgeProfile.current.isToddler2
     val prefs = remember { context.getSharedPreferences(SB_PREFS, Context.MODE_PRIVATE) }
 
     LaunchedEffect(Unit) {
@@ -557,7 +555,7 @@ fun SandboxRoomScreen(
     /** Влажность под формочкой: берём только её «пятно», а не широкий круг (раньше среднее по кругу ×(1/6) требовало ~5 поливов). */
     fun moldMoist(mo: SbMold) = moistAt(mo.x, mo.y, moldS() * 0.6f)
 
-    fun readyThreshold() = if (toddler) 0.3f else 0.45f
+    fun readyThreshold() = 0.45f
 
     fun burst(kind: Int, x: Float, y: Float, n: Int, color: Color, spd: Float, size: Float, up: Float = 0f, life: Float = 0.8f, gy: Float = 1e9f) {
         repeat(n) {
@@ -765,7 +763,7 @@ fun SandboxRoomScreen(
             m.pouring = over
             if (over) {
                 m.usedCan = true
-                val rate = if (toddler) 1.1f else 0.8f
+                val rate = 0.8f
                 addMoist(ix, iy, W() * 0.095f, rate * dt)
                 m.tDrop -= dt
                 while (m.tDrop <= 0f) {
@@ -825,7 +823,7 @@ fun SandboxRoomScreen(
             if (m.carry == SB_CAN) {
                 m.hint = "Води лейкой по песку — песок станет мокрым"; hintText = m.hint; m.hintTimer = 3f
             } else if (m.carry == SB_SHOVEL) {
-                m.hint = if (toddler) "Води лопаткой — песок разгладится" else "Води лопаткой, чтобы разровнять. Отпусти на мокром песке — будет замок!"
+                m.hint = "Води лопаткой, чтобы разровнять. Отпусти на мокром песке — будет замок!"
                 hintText = m.hint; m.hintTimer = 3.5f
             }
             return
@@ -908,10 +906,10 @@ fun SandboxRoomScreen(
         val readyMold = m.molds.firstOrNull { !it.dead && it.phase == 2 }
         if (readyMold != null) return "Готово! Тапни по формочке"
         val full = m.molds.firstOrNull { !it.dead && it.phase == 1 }
-        if (full != null) return if (toddler) "Нужна вода! Тапни по лейке" else "Песок сухой — возьми лейку и полей формочку"
+        if (full != null) return "Песок сухой — возьми лейку и полей формочку"
         if (m.molds.any { !it.dead && it.phase == 0 }) return "Песок сыплется в формочку…"
         if (m.cakes.any { !it.dead && !it.collapsing && it.real }) return "Тапни по куличику — он рассыплется!"
-        return if (toddler) "Тапни по формочке — она встанет на песок" else "Перетащи формочку на песок"
+        return "Перетащи формочку на песок"
     }
 
     // ── цикл ──
@@ -978,7 +976,7 @@ fun SandboxRoomScreen(
             mo.wob = max(0f, mo.wob - dt * 1.8f)
             when (mo.phase) {
                 0 -> {
-                    val dur = if (toddler) 0.8f else 1.1f
+                    val dur = 1.1f
                     mo.fill = min(1f, mo.t / dur)
                     if (Random.nextFloat() < 0.5f && mo.fill < 1f) {
                         burst(0, mo.x + (Random.nextFloat() - 0.5f) * moldS(), mo.y - moldS() * 1.6f, 1, Color(0xFFEBC26B), 0f, moldS() * 0.1f, life = 0.35f, gy = mo.y - moldS() * 0.2f)

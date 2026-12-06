@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -261,10 +260,10 @@ private fun ZrLevel.mushroom(x0: Float): Float {
 }
 
 /** Плоты на воде. */
-private fun ZrLevel.rafts(x0: Float, toddler: Boolean): Float {
+private fun ZrLevel.rafts(x0: Float): Float {
     for (k in 0 until 4) {
         val p = ZrPlat(x0 + 70f + k * 160f, x0 + 170f + k * 160f, 0f, ZR_K_RAFT)
-        p.amp = if (toddler) 14f else 24f
+        p.amp = 24f
         p.phase = k * PI.toFloat()
         p.speed = 1.1f
         plats.add(p)
@@ -303,7 +302,7 @@ private fun ZrLevel.lift(x0: Float): Float {
     return x0 + 800f
 }
 
-private fun buildLevel(index: Int, toddler: Boolean): ZrLevel {
+private fun buildLevel(index: Int): ZrLevel {
     val (name, emoji, theme) = LEVEL_DEFS[index]
     val lv = ZrLevel(index, name, emoji, theme)
     var x = 0f
@@ -312,13 +311,13 @@ private fun buildLevel(index: Int, toddler: Boolean): ZrLevel {
         0 -> { var e = lv.stairs(x); e = lv.flat(e, 4, true); lv.stairs(e) }
         1 -> { var e = lv.hops(x, 3); e = lv.stones(e); e = lv.flat(e, 2); lv.hops(e, 2, 100f) }
         2 -> { var e = lv.mushroom(x); e = lv.flat(e, 2); e = lv.mushroom(e); lv.flat(e, 2, true) }
-        3 -> { var e = lv.rafts(x, toddler); e = lv.flat(e, 2); e = lv.rafts(e, toddler); lv.flat(e, 2, true) }
+        3 -> { var e = lv.rafts(x); e = lv.flat(e, 2); e = lv.rafts(e); lv.flat(e, 2, true) }
         4 -> { var e = lv.bridge(x); e = lv.flat(e, 2); e = lv.bridge(e); lv.flat(e, 2, true) }
         5 -> { var e = lv.lift(x); e = lv.flat(e, 2); e = lv.lift(e); lv.flat(e, 2, true) }
-        6 -> { var e = lv.stones(x); e = lv.bridge(e); e = lv.rafts(e, toddler); lv.flat(e, 2, true) }
+        6 -> { var e = lv.stones(x); e = lv.bridge(e); e = lv.rafts(e); lv.flat(e, 2, true) }
         else -> {
             var e = lv.mushroom(x); e = lv.stairs(e); e = lv.lift(e); e = lv.bridge(e)
-            e = lv.rafts(e, toddler); e = lv.hops(e, 2); lv.flat(e, 3, true)
+            e = lv.rafts(e); e = lv.hops(e, 2); lv.flat(e, 3, true)
         }
     }
     x = lv.flat(x, 2, false).let { it } // выравнивающий участок перед ракетой
@@ -329,7 +328,7 @@ private fun buildLevel(index: Int, toddler: Boolean): ZrLevel {
 
 // ───────────────────────────── Мир ─────────────────────────────
 
-private class ZrWorld(val toddler: Boolean) {
+private class ZrWorld {
     lateinit var lv: ZrLevel
     var vw = 700f
     var vh = 360f
@@ -389,7 +388,7 @@ private class ZrWorld(val toddler: Boolean) {
         jumpAnim = -1f; giggleT = 0f; combo = 0
         safeX = x; safeY = 0f; fallT = -1f
         got = 0; gotStars = 0
-        need = if (toddler) max(1, (level.crystals * 0.6f).toInt()) else level.crystals
+        need = level.crystals
         phase = 0; shipT = 0f; shipWiggle = 0f; celebrateT = 0f
         rocketX = level.len - 130f
         sparks.clear()
@@ -409,7 +408,7 @@ private class ZrWorld(val toddler: Boolean) {
         }
     }
 
-    private val airSpeed get() = if (toddler) 200f else 172f
+    private val airSpeed get() = 172f
 
     private fun jump(power: Float = 560f) {
         if (!onGround) return
@@ -533,7 +532,7 @@ private class ZrWorld(val toddler: Boolean) {
         // — пружины
         for (s in lv.springs) {
             if (abs(x - s.x) < 26f && y <= s.top + 8f && vy <= 0f && (onGround || y > s.top - 4f)) {
-                vy = if (toddler) 780f else 800f
+                vy = 800f
                 onGround = false; standing = null; s.squash = 1f
                 jumpAnim = 0f
                 onSpring()
@@ -598,7 +597,7 @@ private class ZrWorld(val toddler: Boolean) {
                 return
             }
             // пропасть, стена или ничего: смотрим, куда можно прыгнуть
-            val range = if (toddler) 150f else 125f
+            val range = 125f
             var landing = false
             var dist = 34f
             while (dist <= range) {
@@ -694,13 +693,11 @@ fun AlienRoomScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
-    val ageProfile = LocalAgeProfile.current
     val dp = LocalDensity.current.density
     val frames = rememberAlienFrames()
     val fireB = rememberFireB()
 
-    val toddler = ageProfile.isToddler2
-    val world = remember(toddler) { ZrWorld(toddler) }
+    val world = remember { ZrWorld() }
     var level by remember { mutableIntStateOf(-1) }       // -1 — карта
     var tick by remember { mutableIntStateOf(0) }
     var gotShown by remember { mutableIntStateOf(0) }
@@ -739,7 +736,7 @@ fun AlienRoomScreen(
     }
 
     fun openLevel(i: Int) {
-        val lv = buildLevel(i, toddler)
+        val lv = buildLevel(i)
         world.load(lv)
         gotShown = 0; starsShown = 0; needShown = world.need; totalShown = lv.crystals
         winStars = -1; hint = ""

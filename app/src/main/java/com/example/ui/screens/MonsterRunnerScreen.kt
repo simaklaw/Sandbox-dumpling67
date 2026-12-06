@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
-import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import kotlin.math.PI
 import kotlin.math.abs
@@ -109,7 +108,7 @@ private val RUN_BOSS_NAMES = listOf("СКЕЛЕТ-ВОЖАК", "ЛЕСНОЙ Л�
 private val RUN_BOSS_COL = longArrayOf(0xFFFFB74D, 0xFF9CCC65, 0xFFB388FF, 0xFFFF7043)
 private val RUN_BOSS_ICON = listOf("💀", "🌲", "👑", "🌋")
 
-private class RunWorld(val toddler: Boolean) {
+private class RunWorld {
     var dist = 0f
     var speed = 0f
     var hy = 0f
@@ -155,7 +154,7 @@ private class RunWorld(val toddler: Boolean) {
     val items = ArrayList<RunCoin>()
     var onEvent: (String) -> Unit = {}
 
-    val fireDelay get() = if (toddler) 0.6f else 0.42f
+    val fireDelay get() = 0.42f
     val bossShielded get() = bossMode != 3
     val cycleLen get() = BIOME_COUNT * RUN_LOC_LEN
     /** Доля пути до босса в текущем круге (для полоски прогресса). */
@@ -182,8 +181,8 @@ private class RunWorld(val toddler: Boolean) {
     }
 
     private fun baseSpeed(): Float {
-        val t = if (toddler) 150f else 230f
-        val cap = if (toddler) 230f else 400f
+        val t = 230f
+        val cap = 400f
         return min(cap, t + dist / 60f)
     }
 
@@ -195,7 +194,6 @@ private class RunWorld(val toddler: Boolean) {
         if (dist > 1200f) pool.add(3)
         if (dist > 2400f) pool.add(2)
         if (d > RUN_LOC_LEN * 1.0f || dist > cycleLen) pool.add(4)
-        if (toddler) return pool.filter { it != 4 }.random()
         return pool.random()
     }
 
@@ -228,7 +226,7 @@ private class RunWorld(val toddler: Boolean) {
                     val a = k / 4f * PI.toFloat()
                     items.add(RunCoin(nextX + w / 2f - 120f + k * 60f, h + 40f + sin(a) * 80f))
                 }
-            } else if (r < 0.40f && !toddler) {
+            } else if (r < 0.40f) {
                 obs.add(RunObs(nextX, kind, w, h))
                 obs.add(RunObs(nextX + w + 190f, (kind + 1) % 4, w, h))
                 for (k in 0..6) {
@@ -238,14 +236,14 @@ private class RunWorld(val toddler: Boolean) {
                 nextX += w + 190f
             } else if (r < 0.88f) {
                 spawnFoe(nextX, visibleW)
-                if (!toddler && Random.nextFloat() < 0.35f) {
+                if (Random.nextFloat() < 0.35f) {
                     val k2 = Random.nextInt(2)
                     foes.add(RunFoe(nextX + 190f, k2, loc))
                 }
             } else {
                 for (k in 0..5) items.add(RunCoin(nextX + k * 62f, 36f + (if (k % 2 == 0) 0f else 20f)))
             }
-            nextX += (sp * (if (toddler) 1.5f else 1.0f) + 250f) * (0.9f + Random.nextFloat() * 0.6f)
+            nextX += (sp * 1.0f + 250f) * (0.9f + Random.nextFloat() * 0.6f)
         }
     }
 
@@ -255,10 +253,8 @@ private class RunWorld(val toddler: Boolean) {
         vy = 380f
         if (hy <= 0f) hy = 1f
         shake = max(shake, 0.35f)
-        if (!toddler) {
-            lives--
-            if (lives <= 0) { over = true; onEvent("over") }
-        }
+        lives--
+        if (lives <= 0) { over = true; onEvent("over") }
         onEvent("hit")
     }
 
@@ -320,7 +316,7 @@ private class RunWorld(val toddler: Boolean) {
             bossLap = lap
             bossState = 1
             bossT = 0f
-            bossMax = if (toddler) 10 else 18
+            bossMax = 18
             bossHp = bossMax
             bossPhase = 0
             bossX = visibleW + 260f
@@ -422,15 +418,14 @@ private class RunWorld(val toddler: Boolean) {
         hxw = hx
         fireCd = max(0f, fireCd - dt)
         muzzle = max(0f, muzzle - dt)
-        if (toddler && fireCd <= 0f && (bossState == 2 || foes.any { !it.dead && it.x > hx + 100f && it.x < hx + visibleW * 0.7f })) fire()
         for (f in foes.toList()) {
             if (f.dead) continue
             f.flash = max(0f, f.flash - dt)
             f.age += dt
             when (f.kind) {
-                0, 2 -> f.x -= (if (f.kind == 2) 45f else (if (toddler) 30f else 70f)) * dt
+                0, 2 -> f.x -= (if (f.kind == 2) 45f else 70f) * dt
                 1 -> {
-                    f.x -= (if (toddler) 30f else 60f) * dt
+                    f.x -= 60f * dt
                     f.hopT -= dt
                     if (f.hopT <= 0f && f.y <= 0f) { f.vy = 560f; f.hopT = 1.1f + Random.nextFloat() * 0.5f }
                     if (f.y > 0f || f.vy > 0f) {
@@ -450,7 +445,7 @@ private class RunWorld(val toddler: Boolean) {
                         if (f.aim > 0f) f.aim = min(1f, f.aim + dt / 0.7f)
                         if (f.cd <= 0f) {
                             shots.add(RunShot(f.x - 40f, if (f.kind == 3) f.aimY else f.y, -(if (f.kind == 3) 430f else 380f), if (f.kind == 3) 0 else 2))
-                            f.cd = (if (toddler) 3.4f else 2.3f) + Random.nextFloat() * 1.2f
+                            f.cd = 2.3f + Random.nextFloat() * 1.2f
                             f.aim = 0f
                             onEvent("foeShot")
                         }
@@ -524,7 +519,7 @@ private class RunWorld(val toddler: Boolean) {
         val nl = (dist / RUN_LOC_LEN).toInt() % BIOME_COUNT
         if (nl != loc) { loc = nl; onEvent("loc") }
         val hx = dist + heroX
-        val pad = if (toddler) 16f else 10f
+        val pad = 10f
         for (o in obs) {
             if (invuln <= 0f && hx + 14f > o.x + pad && hx - 14f < o.x + o.w - pad && hy < o.h - pad) {
                 hurt()
@@ -601,7 +596,6 @@ internal fun MonsterRunnerScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val density = LocalDensity.current.density
-    val toddler = LocalAgeProfile.current.isToddler2
 
     val houseList = remember { loadHouse(context) }
     var heroIdx by remember {
@@ -618,7 +612,7 @@ internal fun MonsterRunnerScreen(
 
     var screen by remember { mutableStateOf(RunScreen.MENU) }
     var startLoc by remember { mutableIntStateOf(0) }
-    val world = remember(toddler) { RunWorld(toddler) }
+    val world = remember { RunWorld() }
     var tick by remember { mutableIntStateOf(0) }
     var clock by remember { mutableFloatStateOf(0f) }
     var banner by remember { mutableStateOf("") }
@@ -953,7 +947,7 @@ internal fun MonsterRunnerScreen(
                     RunChip("🪙 $hudCoins")
                     RunChip("📏 $hudDist м")
                     RunChip("👾 $hudKills")
-                    if (!toddler) RunChip("❤️".repeat(max(0, hudLives)))
+                    RunChip("❤️".repeat(max(0, hudLives)))
                 }
                 // дорога до босса: где ты, какая локация, где босс
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1067,8 +1061,7 @@ internal fun MonsterRunnerScreen(
             ) {
                 KitWindow(width = 330.dp, title = "Забег") {
                     Text(
-                        if (toddler) "👆 Тапай — монстрик прыгает и сам плюётся огнём!\n💀 Бей злодеев и босса, собирай монетки."
-                        else "👆 Тап — прыжок (в воздухе — двойной)\n🔥 Огонь или прыжок на голову бьёт злодеев\n💀 В конце круга — БОСС: бей, когда щит спадёт",
+                        "👆 Тап — прыжок (в воздухе — двойной)\n🔥 Огонь или прыжок на голову бьёт злодеев\n💀 В конце круга — БОСС: бей, когда щит спадёт",
                         fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(4.dp))

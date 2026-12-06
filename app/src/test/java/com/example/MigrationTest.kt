@@ -47,9 +47,9 @@ class MigrationTest {
                 val e = entities.getJSONObject(i)
                 val name = e.getString("tableName")
                 sql.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", name))
-                val idx = e.getJSONArray("indices")
-                for (j in 0 until idx.length()) {
-                    sql.execSQL(idx.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", name))
+                val idx = e.optJSONArray("indices")
+                for (j in 0 until (idx?.length() ?: 0)) {
+                    sql.execSQL(idx!!.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", name))
                 }
                 val fields = e.getJSONArray("fields")
                 val cols = (0 until fields.length()).map { fields.getJSONObject(it) }

@@ -37,8 +37,9 @@ class DirectLicenseGatewayTest {
         override suspend fun status(licenseId: String, installId: String) = status
     }
 
-    private fun token(product: String, license: String = "L1", key: PrivateKey = kp.private): String {
-        val json = """{"product_id":"$product","license_id":"$license","issued_at":1731500000,"expires_at":null,"v":1}"""
+    private fun token(product: String, license: String = "L1", key: PrivateKey = kp.private, install: String? = null): String {
+        val bind = if (install != null) ""","install_id":"$install"""" else ""
+        val json = """{"product_id":"$product","license_id":"$license","issued_at":1731500000,"expires_at":null,"v":1$bind}"""
         val bytes = json.toByteArray()
         val sig = Signature.getInstance("Ed25519").apply { initSign(key); update(bytes) }.sign()
         val enc = Base64.getUrlEncoder().withoutPadding()
@@ -70,6 +71,25 @@ class DirectLicenseGatewayTest {
         api.activate = ApiResult.Success(ActivateResponse(token("full_access", key = other.private), "full_access", 2))
         assertEquals(ActivationOutcome.BadSignature, gateway().activate("DPLA-X"))
         assertTrue(gateway().unlockedProducts.first().isEmpty())
+    }
+
+    @Test
+    fun tokenBoundToThisInstallActivates_tokenForAnotherInstallGrantsNothing() = runBlocking {
+        val g = gateway() // installId = "install-1"
+        api.activate = ApiResult.Success(ActivateResponse(token("full_access", install = "install-1"), "full_access", 2))
+        assertEquals(ActivationOutcome.Activated("full_access", 2), g.activate("K"))
+        assertEquals(setOf("full_access"), g.unlockedProducts.first())
+
+        // токен, скопированный с другого устройства, лежит в кэше, но права не открывает
+        db.entitlementDao().upsert(
+            com.example.data.local.EntitlementEntity(
+                "L2", "winter_pack", "durable", 1, true, "direct", token("winter_pack", "L2", install = "install-2"), 1
+            )
+        )
+        assertEquals(setOf("full_access"), g.unlockedProducts.first())
+
+        api.activate = ApiResult.Success(ActivateResponse(token("full_access", "L3", install = "install-2"), "full_access", 1))
+        assertEquals(ActivationOutcome.BadSignature, g.activate("K2"))
     }
 
     @Test

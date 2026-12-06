@@ -13,7 +13,9 @@ data class VerifiedEntitlement(
     val productId: String,
     val licenseId: String,
     val issuedAtMillis: Long,
-    val expiresAtMillis: Long?
+    val expiresAtMillis: Long?,
+    /** Устройство, на которое выдан токен; null у токенов без привязки. */
+    val installId: String? = null
 )
 
 sealed interface VerifyResult {
@@ -27,6 +29,7 @@ private data class Payload(
     @SerialName("license_id") val licenseId: String,
     @SerialName("issued_at") val issuedAt: Long,
     @SerialName("expires_at") val expiresAt: Long? = null,
+    @SerialName("install_id") val installId: String? = null,
     val v: Int
 )
 
@@ -34,6 +37,9 @@ private data class Payload(
  * Проверка подписанного токена права без сети. Формат: `base64url(payloadJson).base64url(ed25519Signature)`;
  * подпись считается по байтам payload ровно так, как они переданы (до base64). Публичный ключ — raw 32 байта в base64.
  * Пустой или битый ключ => всё отклоняется (права без подписи недопустимы).
+ * Привязка к устройству: если в токене есть `install_id` и передан [verify]`(token, installId)`, они должны совпасть,
+ * иначе токен, скопированный на другое устройство, отвергается (`install_id`). Подпись покрывает `install_id`, подменить его нельзя.
+ * Токены без `install_id` (выданные до привязки) принимаются как раньше.
  */
 @OptIn(ExperimentalEncodingApi::class)
 class EntitlementVerifier(
@@ -48,7 +54,7 @@ class EntitlementVerifier(
     }
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun verify(token: String): VerifyResult {
+    fun verify(token: String, installId: String? = null): VerifyResult {
         val v = verifier ?: return VerifyResult.Invalid("no_public_key")
         val parts = token.trim().split('.')
         if (parts.size != 2) return VerifyResult.Invalid("format")
@@ -74,8 +80,9 @@ class EntitlementVerifier(
             return VerifyResult.Invalid("payload")
         }
         if (p.v != 1) return VerifyResult.Invalid("version")
+        if (installId != null && p.installId != null && p.installId != installId) return VerifyResult.Invalid("install_id")
         val exp = p.expiresAt?.let { it * 1000 }
         if (exp != null && exp <= nowMillis()) return VerifyResult.Invalid("expired")
-        return VerifyResult.Valid(VerifiedEntitlement(p.productId, p.licenseId, p.issuedAt * 1000, exp))
+        return VerifyResult.Valid(VerifiedEntitlement(p.productId, p.licenseId, p.issuedAt * 1000, exp, p.installId))
     }
 }

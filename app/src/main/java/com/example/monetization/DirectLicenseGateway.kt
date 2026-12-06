@@ -37,7 +37,8 @@ class DirectLicenseGateway(
 ) {
     /** Разблокированные продукты: только строки с активным правом и токеном, прошедшим проверку подписи прямо сейчас. */
     val unlockedProducts: Flow<Set<String>> = dao.activeDurableFlow().map { rows ->
-        rows.filter { verifier.verify(it.token) is VerifyResult.Valid }.map { it.productId }.toSet()
+        val id = installId()
+        rows.filter { verifier.verify(it.token, id) is VerifyResult.Valid }.map { it.productId }.toSet()
     }
 
     suspend fun products() = api.products()
@@ -67,7 +68,7 @@ class DirectLicenseGateway(
     }
 
     private suspend fun store(resp: ActivateResponse): ActivationOutcome {
-        val verified = verifier.verify(resp.entitlement)
+        val verified = verifier.verify(resp.entitlement, installId())
         if (verified !is VerifyResult.Valid) return ActivationOutcome.BadSignature
         val e = verified.entitlement
         if (e.productId != resp.productId) return ActivationOutcome.BadSignature

@@ -232,7 +232,7 @@ def create_app(settings: Settings, yk: YooKassaClient, clock=time.time) -> FastA
                 c.execute("INSERT INTO activations(license_id, install_id, first_at, last_at) VALUES (?,?,?,?)",
                           (lic["id"], install_id, now, now))
                 have += 1
-        return {"entitlement": signer.entitlement(lic["product_id"], lic["id"], now),
+        return {"entitlement": signer.entitlement(lic["product_id"], lic["id"], now, install_id=install_id),
                 "product_id": lic["product_id"], "activations_left": max(settings.max_activations - have, 0)}
 
     @app.post("/api/v1/licenses/status")

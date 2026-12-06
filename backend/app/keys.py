@@ -45,15 +45,17 @@ class Signer:
             raise ValueError("SIGNING_PRIVATE_KEY должен быть 32 байта (raw Ed25519 seed) в base64")
         self._key = Ed25519PrivateKey.from_private_bytes(seed)
 
-    def entitlement(self, product_id: str, license_id: str, now: int | None = None) -> str:
-        payload = json.dumps(
-            {
-                "product_id": product_id,
-                "license_id": license_id,
-                "issued_at": int(now if now is not None else time.time()),
-                "expires_at": None,
-                "v": 1,
-            },
-            separators=(",", ":"),
-        ).encode()
+    def entitlement(self, product_id: str, license_id: str, now: int | None = None, install_id: str | None = None) -> str:
+        """Токен права. С install_id он привязан к устройству: приложение отвергает токен с чужим install_id,
+        поэтому скопированный на другое устройство токен не работает (подпись покрывает install_id)."""
+        data = {
+            "product_id": product_id,
+            "license_id": license_id,
+            "issued_at": int(now if now is not None else time.time()),
+            "expires_at": None,
+            "v": 1,
+        }
+        if install_id is not None:
+            data["install_id"] = install_id
+        payload = json.dumps(data, separators=(",", ":")).encode()
         return f"{_b64url(payload)}.{_b64url(self._key.sign(payload))}"

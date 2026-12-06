@@ -439,7 +439,7 @@ fun AnimalFeedingScreen(
             // Want cloud bubble (shows loved emoji) - Hidden for 2yo
             Box(
                 modifier = Modifier
-                    .height(if (ageProfile.isToddler2) 20.dp else 60.dp)
+                    .height(60.dp)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
@@ -538,7 +538,7 @@ fun AnimalFeedingScreen(
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    val foodCount = if (ageProfile.isToddler2) 3 else 4
+                    val foodCount = 4
                     val calculatedSizeDp = ((maxWidth.value - 24 - (foodCount - 1) * 10) / foodCount).coerceIn(72f, 96f).dp
                     val emojiFontSize = (calculatedSizeDp.value * 0.52f).sp
 

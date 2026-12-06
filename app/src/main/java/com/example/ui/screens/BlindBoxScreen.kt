@@ -76,7 +76,7 @@ fun BlindBoxScreen(
     var isAlbumOpen by remember { mutableStateOf(false) }
 
     // Box configurations
-    val boxCount = if (ageProfile.isToddler2) 3 else 4
+    val boxCount = 4
     val boxColors = listOf(ColorPink, ColorYellow, ColorBlue, ColorGreen)
 
     val boxes = remember {
@@ -132,7 +132,7 @@ fun BlindBoxScreen(
             haptics.vibrate(25)
 
             // 3. Choose Surprise (Favor non-unlocked 60%)
-            val maxSurprises = if (ageProfile.isToddler2) 6 else 10
+            val maxSurprises = 10
             val catalog = BoxSurpriseCatalog.ALL_SURPRISES.take(maxSurprises)
             val locked = catalog.filter { it.id !in unlockedSurpriseIds && it.id != lastSurpriseId }
 
@@ -199,9 +199,9 @@ fun BlindBoxScreen(
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val rows = if (ageProfile.isToddler2) 1 else 2
-            val cols = if (ageProfile.isToddler2) 3 else 2
-            val boxSizeDp = if (ageProfile.isToddler2) 110.dp else 140.dp
+            val rows = 2
+            val cols = 2
+            val boxSizeDp = 140.dp
 
             for (r in 0 until rows) {
                 Row(
@@ -283,7 +283,7 @@ fun BlindBoxScreen(
                         }
 
                         // Grid of 10 (or 6) surprise stickers
-                        val maxSurprises = if (ageProfile.isToddler2) 6 else 10
+                        val maxSurprises = 10
                         val catalog = BoxSurpriseCatalog.ALL_SURPRISES.take(maxSurprises)
 
                         LazyVerticalGrid(

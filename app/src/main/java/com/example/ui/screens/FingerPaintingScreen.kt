@@ -91,14 +91,14 @@ fun FingerPaintingScreen(
     val bubbles = remember { mutableStateListOf<SpongeBubble>() }
     val gameState by repository.gameState.collectAsStateWithLifecycle()
 
-    val colors = if (ageProfile.isToddler2) TODDLER_PALETTE_COLORS_4 else PALETTE_COLORS_8
+    val colors = PALETTE_COLORS_8
 
     var selectedColor by remember { mutableStateOf(colors[0]) }
     // OFF by default: Normal solid color line mode
     var isRainbowActive by remember { mutableStateOf(false) }
     var selectedBrushMode by remember { mutableStateOf(CanvasBrushMode.PASTEL_COLOR) }
     var selectedStamp by remember { mutableStateOf(FUN_STAMPS[0]) }
-    var strokeWidth by remember { mutableFloatStateOf(if (ageProfile.isToddler2) 32f else 24f) }
+    var strokeWidth by remember { mutableFloatStateOf(24f) }
     var lastPaintTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showIdleHint by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }

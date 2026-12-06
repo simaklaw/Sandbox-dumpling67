@@ -54,7 +54,7 @@ fun DecorLayer(
     val scope = rememberCoroutineScope()
 
     // Filter budget by age profile (max 6 for 2yo, max 12 for 3-5yo)
-    val maxDecors = if (ageProfile.isToddler2) 6 else 12
+    val maxDecors = 12
     val budgetedItems = remember(items, maxDecors) { items.take(maxDecors) }
 
     // Rate limiter for global decor sounds (< 3 per sec)
@@ -69,7 +69,7 @@ fun DecorLayer(
             // Compute base center coordinates
             var posX = spec.xFraction * widthPx
             var posY = spec.yFraction * heightPx
-            val itemSizePx = with(density) { (if (ageProfile.isToddler2) spec.sizeDp.coerceAtLeast(80f) else spec.sizeDp).dp.toPx() }
+            val itemSizePx = with(density) { spec.sizeDp.dp.toPx() }
             val itemRect = Rect(
                 left = posX - itemSizePx / 2f,
                 top = posY - itemSizePx / 2f,
@@ -102,7 +102,7 @@ fun DecorLayer(
                 initialValue = -6f,
                 targetValue = 6f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(if (ageProfile.isToddler2) 3600 else 2200, easing = FastOutSlowInEasing),
+                    animation = tween(2200, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "idleY"
@@ -294,7 +294,7 @@ fun DecorLayer(
             }
 
             if (!isDisappeared) {
-                val displaySizeDp = if (ageProfile.isToddler2) spec.sizeDp.coerceAtLeast(80f) else spec.sizeDp
+                val displaySizeDp = spec.sizeDp
                 val baseRot = if (spec.kind == DecorKind.GEAR) idleGearRot else 0f
 
                 val tapModifier = if (spec.interactive) {

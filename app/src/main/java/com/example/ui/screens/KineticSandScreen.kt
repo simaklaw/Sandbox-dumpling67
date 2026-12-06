@@ -451,7 +451,7 @@ fun KineticSandScreen(
 
     fun pressAt(f: SandField, px: Float, py: Float, tool: SandTool) {
         val mold = molds[tool] ?: return
-        val size = if (age.isToddler2) 36f else 28f
+        val size = 28f
         f.pressMold(mold, px / f.cellPx, py / f.cellPx, size, (Random.nextFloat() - 0.5f) * 0.35f, 1.0f)
         soundManager.play("sand_press_${1 + Random.nextInt(2)}", volume = 0.95f, rate = 0.92f + Random.nextFloat() * 0.16f)
         haptics.vibrateSquish()
@@ -509,7 +509,7 @@ fun KineticSandScreen(
             tool.isMold -> {
                 // след из отпечатков вдоль пальца
                 trailAcc += dist
-                val step = (if (age.isToddler2) 120f else 92f) * dens
+                val step = 92f * dens
                 if (trailAcc >= step) { trailAcc = 0f; pressAt(f, cur.x, cur.y, tool) }
             }
             tool == SandTool.SMOOTH -> {

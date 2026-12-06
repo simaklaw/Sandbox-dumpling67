@@ -5,6 +5,10 @@ on:
     paths: ['backend/**', '.github/workflows/backend.yml']
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml']
+  # Раз в неделю: версии закреплены, поэтому новые уязвимости в них сами не появятся в списке.
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
 
 jobs:
   test:
@@ -19,3 +23,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Аудит зависимостей на известные уязвимости
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt

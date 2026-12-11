@@ -30,16 +30,17 @@ let camera;
 let started = false;
 let finished = false;
 let startTime = 0;
+let progressTime = 0;
 let modelRefs = {};
 let vfxRoot;
-let vfxMaterialMaps = [];
+let particles = [];
 let backgroundColor;
 let lights = {};
 let composition;
 let nightRoom;
 let heroes;
 let backdropBalloonMaterial;
-let puzikWaveHand;
+let cameraDrag = { x: 0, y: 0 };
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, v) => {
@@ -181,91 +182,79 @@ function cubic(a, b, c, d, t) {
     .addScaledVector(d, t * t * t);
 }
 
-function makeAtlasMap(baseTexture, x, y, width, height) {
-  const texture = baseTexture.clone();
-  texture.repeat.set(width / 1024, height / 1024);
-  texture.offset.set(x / 1024, 1 - (y + height) / 1024);
-  texture.needsUpdate = true;
-  vfxMaterialMaps.push(texture);
-  return texture;
+function makeStarGeometry() {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const radius = i % 2 === 0 ? 0.16 : 0.071;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.055,
+    bevelEnabled: true,
+    bevelSegments: 1,
+    steps: 1,
+    bevelSize: 0.012,
+    bevelThickness: 0.012,
+  });
+  geometry.center();
+  return geometry;
 }
 
-function createParticles(baseTexture) {
+function createParticles() {
   vfxRoot = new THREE.Group();
-  vfxRoot.name = 'VFX stars, ribbons, and sparkles from user sprite sheet';
+  vfxRoot.name = '3D star and ribbon mesh particles';
   vfxRoot.visible = !isStillRender;
   composition.add(vfxRoot);
-  const atlas = {
-    star: makeAtlasMap(baseTexture, 15, 10, 225, 225),
-    ribbonRed: makeAtlasMap(baseTexture, 18, 255, 85, 145),
-    ribbonBlue: makeAtlasMap(baseTexture, 122, 270, 64, 74),
-    ribbonGreen: makeAtlasMap(baseTexture, 247, 284, 72, 112),
-    dust: makeAtlasMap(baseTexture, 18, 630, 220, 190),
-    burstGold: makeAtlasMap(baseTexture, 18, 836, 165, 184),
-    burstBlue: makeAtlasMap(baseTexture, 185, 836, 165, 184),
-    burstPink: makeAtlasMap(baseTexture, 353, 836, 165, 184),
-  };
-  const kinds = ['star', 'dust', 'ribbonRed', 'burstGold', 'ribbonBlue', 'star', 'dust', 'ribbonGreen', 'burstBlue', 'ribbonRed', 'burstPink', 'star'];
-  for (let i = 0; i < 48; i++) {
-    const kind = kinds[i % kinds.length];
-    const ribbon = kind.startsWith('ribbon');
-    const burst = kind.startsWith('burst');
-    const aspect = kind === 'ribbonRed' ? 1.55 : kind === 'ribbonBlue' ? 0.92 : kind === 'ribbonGreen' ? 1.50 : kind === 'dust' ? 0.84 : 1.0;
-    const material = new THREE.SpriteMaterial({
-      map: atlas[kind],
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      depthTest: true,
-      blending: ribbon ? THREE.NormalBlending : THREE.AdditiveBlending,
-      toneMapped: false,
-    });
-    const sprite = new THREE.Sprite(material);
-    const scale = ribbon ? 0.12 + (i % 4) * 0.018 : burst ? 0.20 + (i % 4) * 0.025 : kind === 'dust' ? 0.13 + (i % 4) * 0.018 : 0.19 + (i % 4) * 0.025;
-    sprite.scale.set(scale, scale * aspect, 1);
-    sprite.renderOrder = 12;
-    sprite.userData = {
-      kind,
-      seed: i * 12.9898,
-      angle: (i / 48) * Math.PI * 2,
-      radius: 0.32 + (i % 8) * 0.13,
-      speed: 1.0 + (i % 5) * 0.16,
-      drift: 0.24 + (i % 7) * 0.045,
-      baseScale: scale,
-      aspect,
-      spin: (i % 2 ? 1 : -1) * (ribbon ? 1.4 : 0.55),
-    };
-    vfxRoot.add(sprite);
-  }
-  vfxRoot.renderOrder = 10;
-}
+  const starMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffda55,
+    emissive: 0x8c5200,
+    emissiveIntensity: 0.75,
+    roughness: 0.3,
+    metalness: 0.12,
+  });
+  const ribbonMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+  const starMesh = new THREE.InstancedMesh(makeStarGeometry(), starMaterial, 18);
+  const ribbonMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.035, 0.025), ribbonMaterial, 14);
+  starMesh.name = 'Extruded 3D stars';
+  ribbonMesh.name = 'Solid 3D confetti strips';
+  starMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  ribbonMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  starMesh.frustumCulled = false;
+  ribbonMesh.frustumCulled = false;
+  vfxRoot.add(starMesh, ribbonMesh);
 
-function createPuzikWaveHand(puzik) {
-  const hand = new THREE.Group();
-  hand.name = 'Puzik greeting hand';
-  hand.position.set(-puzik.bounds.x * 0.43, -0.04, puzik.bounds.z * 0.52 + 0.08);
-  hand.visible = false;
-  const palmMaterial = new THREE.MeshBasicMaterial({ color: 0x83dc45, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  const fingerMaterial = new THREE.MeshBasicMaterial({ color: 0x8be64b, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), palmMaterial);
-  palm.position.set(0.035, 0.035, 0);
-  palm.scale.set(0.095, 0.105, 0.045);
-  hand.add(palm);
-  for (const [x, y, width] of [[-0.045, 0.132, 0.021], [-0.012, 0.158, 0.020], [0.023, 0.148, 0.020], [0.057, 0.122, 0.019]]) {
-    const finger = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fingerMaterial);
-    finger.position.set(x, y, 0);
-    finger.scale.set(width, 0.060, 0.038);
-    hand.add(finger);
+  const colors = [0xffdb58, 0xff6b65, 0x48b8ff, 0x6bd36e, 0xff78be, 0xffa649];
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 32; i++) {
+    const isStar = i < 18;
+    const mesh = isStar ? starMesh : ribbonMesh;
+    const index = isStar ? i : i - 18;
+    mesh.setColorAt(index, new THREE.Color(isStar ? colors[i % colors.length] : colors[(i + 2) % colors.length]));
+    particles.push({
+      mesh,
+      index,
+      kind: isStar ? 'star' : 'ribbon',
+      seed: i * 12.9898,
+      angle: (i / 32) * Math.PI * 2,
+      radius: 0.28 + (i % 7) * 0.12,
+      speed: 0.85 + (i % 5) * 0.14,
+      drift: 0.20 + (i % 6) * 0.035,
+      baseScale: isStar ? 0.60 + (i % 3) * 0.18 : 0.78 + (i % 4) * 0.14,
+      spin: (i % 2 ? 1 : -1) * (isStar ? 0.75 : 1.8),
+    });
   }
-  const thumb = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fingerMaterial);
-  thumb.position.set(0.105, 0.015, 0);
-  thumb.scale.set(0.055, 0.085, 0.040);
-  thumb.rotation.z = -0.58;
-  hand.add(thumb);
-  hand.userData.materials = [palmMaterial, fingerMaterial];
-  puzik.wrapper.add(hand);
-  return hand;
+  starMesh.instanceColor.needsUpdate = true;
+  ribbonMesh.instanceColor.needsUpdate = true;
+  vfxRoot.userData.dummy = dummy;
 }
 
 async function loadModel(loader, key, target, dimension = 'y') {
@@ -284,10 +273,12 @@ function layoutModel(asset, x, y, z) {
 
 function addBackdropBalloonCorrection(backdrop) {
   // The source backdrop has one combined mesh; this left balloon samples cloud/red atlas islands.
-  const material = new THREE.MeshBasicMaterial({
+  const material = new THREE.MeshStandardMaterial({
     color: 0x39a9df,
-    side: THREE.DoubleSide,
-    toneMapped: false,
+    roughness: 0.34,
+    metalness: 0.04,
+    emissive: 0x07243a,
+    emissiveIntensity: 0.18,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -300,6 +291,23 @@ function addBackdropBalloonCorrection(backdrop) {
   backdropBalloonMaterial = material;
 }
 
+function prepareLitModels(assets) {
+  for (const asset of assets) {
+    asset.root.traverse((node) => {
+      if (!node.isMesh || !node.material) return;
+      node.castShadow = false;
+      node.receiveShadow = false;
+      node.frustumCulled = false;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        // Keep the GLB's PBR texture, normal map, roughness and metalness intact.
+        material.side = THREE.DoubleSide;
+        material.needsUpdate = true;
+      }
+    });
+  }
+}
+
 function resize() {
   if (!renderer || !camera) return;
   const width = Math.max(1, stage.clientWidth);
@@ -308,7 +316,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.setSize(width, height, false);
   if (renderMode === 'logo') {
-    const viewH = 5.75;
+    const viewH = Math.max(5.75, 4.9 / aspect);
     camera.top = viewH / 2;
     camera.bottom = -viewH / 2;
     camera.left = -(viewH * aspect) / 2;
@@ -320,7 +328,7 @@ function resize() {
     camera.left = -viewH / 2;
     camera.right = viewH / 2;
   } else {
-    const viewH = Math.max(7.2, 4.25 / aspect);
+    const viewH = Math.max(6.4, 4.9 / aspect);
     camera.top = viewH / 2;
     camera.bottom = -viewH / 2;
     camera.left = -(viewH * aspect) / 2;
@@ -329,7 +337,7 @@ function resize() {
   camera.updateProjectionMatrix();
   if (composition) {
     const visibleWidth = camera.right - camera.left;
-    const fit = renderMode === 'logo' ? 1 : renderMode === 'icon' ? 1 : Math.min(1, visibleWidth / 4.25);
+    const fit = renderMode === 'logo' || renderMode === 'icon' ? 1 : Math.min(1, visibleWidth / 4.25);
     composition.scale.setScalar(fit);
   }
 }
@@ -360,7 +368,7 @@ function createLighting() {
 function createRenderer() {
   renderer = new THREE.WebGLRenderer({
     alpha: false,
-    antialias: false,
+    antialias: true,
     powerPreference: 'low-power',
     preserveDrawingBuffer: isStillRender,
   });
@@ -433,7 +441,7 @@ function initialLayout() {
   logo.wrapper.userData.finalY = 0.14;
 
   modelRefs.room.setOpacity(1);
-  createParticles(modelRefs.vfxTexture);
+  createParticles();
 }
 
 function jumpPosition(from, to, t, lift = 1.7, depth = 0.9) {
@@ -443,6 +451,13 @@ function jumpPosition(from, to, t, lift = 1.7, depth = 0.9) {
 }
 
 function setProgress(t) {
+  progressTime = t;
+  camera.position.set(
+    Math.sin(t * 0.28) * 0.46 + cameraDrag.x * 1.4,
+    0.25 + Math.sin(t * 0.42) * 0.13 + cameraDrag.y * 0.8,
+    12
+  );
+  camera.lookAt(cameraDrag.x * 0.18, cameraDrag.y * 0.10, 0);
   const day = smooth(PHASE_NIGHT_END, PHASE_MAGIC_END, t);
   if (scene.background && scene.background.isColor) {
     scene.background.copy(color(0x101c49)).lerp(color(0x8bcdf1), day);
@@ -482,6 +497,10 @@ function setProgress(t) {
     const breathe = 1 + 0.025 * Math.sin(t * 3.2);
     puzik.wrapper.scale.setScalar(0.82 * breathe);
     teddy.wrapper.scale.setScalar(0.82 * breathe);
+    puzik.wrapper.rotation.y = Math.sin(t * 0.95) * 0.035;
+    teddy.wrapper.rotation.y = -Math.sin(t * 0.82) * 0.025;
+    puzik.wrapper.rotation.x = Math.sin(t * 1.2) * 0.018;
+    teddy.wrapper.rotation.x = -Math.sin(t * 1.1) * 0.016;
     pelmen.wrapper.position.copy(plStart.lerp(centerFlight, flight));
     const pulse = 0.78 + 0.08 * Math.sin(t * 4.0) + (1 - wake) * 0.03;
     pelmen.wrapper.scale.setScalar(pulse);
@@ -499,20 +518,33 @@ function setProgress(t) {
     puzik.wrapper.rotation.z = -0.20 * (1 - jump) + Math.sin(t * 5.5) * 0.035;
     teddy.wrapper.rotation.z = 0.18 * (1 - jump) + Math.sin(t * 5.1) * 0.025;
     pelmen.wrapper.rotation.z = 0.12 * (1 - jump);
+    puzik.wrapper.rotation.y = Math.sin(t * 2.0) * 0.16;
+    teddy.wrapper.rotation.y = -Math.sin(t * 1.7) * 0.10;
+    pelmen.wrapper.rotation.y = Math.sin(t * 1.8) * 0.12;
   }
 
-  const waveIn = smooth(4.86, 5.18, t);
-  const waveOut = smooth(5.82, 5.98, t);
-  // Keep the character mesh intact; a separate hand gives Puzik a clean final wave.
-  if (puzikWaveHand) {
-    const handOpacity = waveIn * (1 - waveOut);
-    puzikWaveHand.visible = handOpacity > 0.005;
-    puzikWaveHand.rotation.z = 0.08 + Math.sin((t - 5.10) * Math.PI * 4.8) * 0.36 * (1 - waveOut);
-    puzikWaveHand.rotation.x = Math.sin((t - 5.10) * Math.PI * 4.8) * 0.10 * (1 - waveOut);
-    puzikWaveHand.userData.materials.forEach((material) => { material.opacity = handOpacity; });
+  const waveIn = isStillRender ? 0 : smooth(4.78, 5.02, t);
+  const waveOut = 1 - smooth(5.82, 5.98, t);
+  const hello = waveIn * waveOut;
+  if (!isStillRender) {
+    const wave = Math.sin((t - 4.95) * Math.PI * 4.2);
+    puzik.wrapper.rotation.z += hello * (0.045 + wave * 0.12);
+    puzik.wrapper.rotation.y += hello * wave * 0.30;
+    puzik.wrapper.position.y += hello * (0.035 + Math.max(0, wave) * 0.09);
   }
-  const teddyWave = isStillRender ? 0.85 : (0.62 + 0.22 * Math.sin(t * 9.5)) * smooth(3.15, 4.25, t);
-  teddy.poseArms(teddyWave, 0.18 * smooth(3.15, 4.25, t));
+  const idle = isStillRender ? 0 : smooth(4.46, 4.82, t);
+  puzik.wrapper.scale.multiplyScalar(1 + idle * 0.014 * Math.sin(t * 4.0));
+  teddy.wrapper.scale.multiplyScalar(1 + idle * 0.018 * Math.sin(t * 3.7 + 0.9));
+  pelmen.wrapper.scale.multiplyScalar(1 + idle * 0.020 * Math.sin(t * 4.3 + 1.6));
+  for (const asset of [puzik, teddy, pelmen]) {
+    const hitAt = asset.wrapper.userData.reactionAt;
+    if (Number.isFinite(hitAt)) {
+      const response = 1 - smooth(hitAt, hitAt + 0.55, t);
+      asset.wrapper.position.y += Math.sin(response * Math.PI) * 0.26;
+      asset.wrapper.rotation.y += response * 0.42;
+      asset.wrapper.scale.multiplyScalar(1 + response * 0.07);
+    }
+  }
 
   const logoIn = smooth(PHASE_MAGIC_END, PHASE_JUMP_END, t);
   backdrop.wrapper.visible = isStillRender || logoIn > 0.001;
@@ -526,42 +558,54 @@ function setProgress(t) {
   modelRefs.logo.setOpacity(isStillRender ? 1 : logoIn);
   if (backdropBalloonMaterial) backdropBalloonMaterial.opacity = isStillRender ? 1 : logoIn;
 
-  const fxStart = smooth(1.98, 2.22, t);
-  const fxOut = 1 - smooth(5.18, 5.98, t);
+  const fxStart = smooth(1.98, 2.20, t);
+  const fxOut = 1 - smooth(5.32, 5.98, t);
   const burstIn = smooth(PHASE_MAGIC_END, 3.55, t);
   const fallIn = smooth(4.24, 4.54, t);
   const fallTime = Math.max(0, t - 4.30);
-  vfxRoot.children.forEach((sprite, index) => {
-    const data = sprite.userData;
+  const dummy = vfxRoot.userData.dummy;
+  for (const data of particles) {
     const magicT = Math.max(0, t - PHASE_NIGHT_END);
-    const angle = data.angle + magicT * (2.3 + data.speed);
+    const angle = data.angle + magicT * (1.9 + data.speed);
     const radius = data.radius * (0.18 + 0.82 * smooth(PHASE_NIGHT_END, PHASE_MAGIC_END, t));
-    const alpha = data.kind.startsWith('ribbon') ? 0.92 : data.kind === 'dust' ? 0.66 : 0.90;
     const twinkle = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 7.0 + data.seed));
+    let x;
+    let y;
+    let z;
     if (t < PHASE_MAGIC_END) {
-      sprite.position.set(-0.05 + Math.cos(angle) * radius, -0.72 + Math.sin(angle) * radius * 0.66, -0.38 + (index % 3) * 0.015);
+      x = Math.cos(angle) * radius;
+      y = -0.72 + Math.sin(angle) * radius * 0.66;
+      z = 1.12 + Math.sin(angle * 1.7) * 0.28;
     } else if (t < 4.48) {
-      const spread = 0.22 + easeOut(burstIn) * (0.82 + (index % 4) * 0.15);
-      sprite.position.set(-0.05 + Math.cos(data.angle) * spread, -0.62 + Math.sin(data.angle) * spread * 0.72, -0.38 + (index % 3) * 0.015);
+      const spread = 0.22 + easeOut(burstIn) * (0.82 + (data.index % 4) * 0.15);
+      x = Math.cos(data.angle) * spread;
+      y = -0.62 + Math.sin(data.angle) * spread * 0.72;
+      z = 0.86 + Math.sin(data.angle) * 0.42;
     } else {
-      const lane = (index % 16) / 16;
-      const side = index % 2 === 0 ? -1 : 1;
-      const fallX = side * (2.18 + lane * 0.58) + Math.sin(data.angle + fallTime * data.speed) * 0.12;
-      const fallY = 1.08 - fallTime * data.drift * 1.25;
-      const burstX = -0.05 + Math.cos(data.angle) * (1.04 + (index % 4) * 0.12);
-      const burstY = -0.62 + Math.sin(data.angle) * (0.78 + (index % 3) * 0.10);
-      sprite.position.set(
-        mix(burstX, fallX, fallIn),
-        mix(burstY, fallY, fallIn),
-        -0.38 + (index % 4) * 0.01
-      );
+      const lane = data.index / 18;
+      const side = data.index % 2 === 0 ? -1 : 1;
+      const fallX = side * (2.08 + lane * 0.42) + Math.sin(data.angle + fallTime * data.speed) * 0.12;
+      const fallY = 0.98 - fallTime * data.drift * 1.25;
+      const burstX = Math.cos(data.angle) * (1.04 + (data.index % 4) * 0.12);
+      const burstY = -0.62 + Math.sin(data.angle) * (0.78 + (data.index % 3) * 0.10);
+      x = mix(burstX, fallX, fallIn);
+      y = mix(burstY, fallY, fallIn);
+      z = 0.76 + Math.sin(data.angle + fallTime) * 0.32;
     }
-    const burstScale = data.kind.startsWith('burst') ? 1 + 0.38 * burstIn : 1 + 0.12 * burstIn;
-    const lifeScale = mix(0.55, 1, fxStart) * mix(0.68, 1, fxOut) * burstScale;
-    sprite.scale.set(data.baseScale * lifeScale, data.baseScale * data.aspect * lifeScale, 1);
-    sprite.material.opacity = clamp01(fxStart * fxOut * alpha * twinkle);
-    sprite.material.rotation = data.angle + t * data.spin;
-  });
+    const fade = clamp01(fxStart * fxOut * twinkle);
+    const burstScale = data.kind === 'star' ? 1 + 0.28 * burstIn : 1;
+    const lifeScale = data.baseScale * fade * burstScale;
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(
+      data.kind === 'star' ? t * data.spin * 0.8 : t * data.spin,
+      data.kind === 'star' ? Math.sin(t * 1.4 + data.seed) * 0.32 : Math.sin(t * 2 + data.seed) * 0.52,
+      data.angle + t * data.spin
+    );
+    dummy.scale.setScalar(lifeScale);
+    dummy.updateMatrix();
+    data.mesh.setMatrixAt(data.index, dummy.matrix);
+  }
+  for (const mesh of [vfxRoot.children[0], vfxRoot.children[1]]) mesh.instanceMatrix.needsUpdate = true;
 }
 
 function renderOnce() {
@@ -581,26 +625,20 @@ async function boot() {
     createRenderer();
     createLighting();
     const loader = new GLTFLoader();
-    const textureLoader = new THREE.TextureLoader();
-    const [puzik, teddy, pelmen, room, logo, backdrop, vfxTexture] = await Promise.all([
+    const [puzik, teddy, pelmen, room, logo, backdrop] = await Promise.all([
       loadModel(loader, 'puzik', 1.42),
       loadModel(loader, 'teddy', 1.42),
       loadModel(loader, 'pelmen', 1.42),
       loadModel(loader, 'room', 3.78, 'x'),
       loadModel(loader, 'logo', 3.82, 'x'),
       loadModel(loader, 'backdrop', 4.05, 'x'),
-      textureLoader.loadAsync('vfx/vfx-sheet.png'),
     ]);
-    vfxTexture.colorSpace = THREE.SRGBColorSpace;
-    vfxTexture.generateMipmaps = false;
-    vfxTexture.minFilter = THREE.LinearFilter;
-    modelRefs = { puzik, teddy, pelmen, room, logo, backdrop, vfxTexture };
-    for (const asset of [puzik, teddy, pelmen, room, logo, backdrop]) asset.root.traverse((node) => { if (node.isMesh) node.material = new THREE.MeshBasicMaterial({ map: node.material.map || null, color: node.material.color || 0xffffff, side: THREE.DoubleSide, transparent: node.material.transparent, opacity: node.material.opacity }); });
+    modelRefs = { puzik, teddy, pelmen, room, logo, backdrop };
+    prepareLitModels([puzik, teddy, pelmen, room, logo, backdrop]);
     modelRefs.puzik.poseArms = () => {};
     // Teddy is a single unrigged mesh; vertex-weighted arm bending can split its silhouette.
     modelRefs.teddy.poseArms = () => {};
     initialLayout();
-    puzikWaveHand = createPuzikWaveHand(puzik);
 
     if (renderMode === 'icon') {
       scene.background = new THREE.Color(CAPTURE_MATTE);
@@ -662,7 +700,44 @@ async function boot() {
       requestAnimationFrame(animate);
     };
     requestAnimationFrame(animate);
-    renderer.domElement.addEventListener('pointerdown', () => finish('skip'), { passive: true });
+    const canvas = renderer.domElement;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointer = null;
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointerNdc.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(pointerNdc, camera);
+      const pickable = [modelRefs.puzik, modelRefs.pelmen, modelRefs.teddy].map((asset) => asset.root);
+      const hit = raycaster.intersectObjects(pickable, true)[0];
+      const asset = hit
+        ? [modelRefs.puzik, modelRefs.pelmen, modelRefs.teddy].find((candidate) => candidate.root.getObjectById(hit.object.id))
+        : null;
+      pointer = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, asset };
+      canvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointer || !(e.buttons & 1)) return;
+      const dx = e.clientX - pointer.lastX;
+      const dy = e.clientY - pointer.lastY;
+      pointer.lastX = e.clientX;
+      pointer.lastY = e.clientY;
+      if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 8) pointer.moved = true;
+      cameraDrag.x = Math.max(-0.42, Math.min(0.42, cameraDrag.x - dx / Math.max(1, rectSafeWidth(canvas)) * 1.1));
+      cameraDrag.y = Math.max(-0.24, Math.min(0.24, cameraDrag.y + dy / Math.max(1, rectSafeHeight(canvas)) * 0.7));
+    }, { passive: true });
+    canvas.addEventListener('pointerup', () => {
+      if (!pointer) return;
+      if (!pointer.moved && pointer.asset) pointer.asset.wrapper.userData.reactionAt = progressTime;
+      else if (!pointer.moved) finish('skip');
+      pointer = null;
+    }, { passive: true });
+    canvas.addEventListener('pointercancel', () => { pointer = null; }, { passive: true });
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       finish('failed');
@@ -672,6 +747,14 @@ async function boot() {
     window.introError = String(error);
     finish('failed');
   }
+}
+
+function rectSafeWidth(canvas) {
+  return canvas.getBoundingClientRect().width || 1;
+}
+
+function rectSafeHeight(canvas) {
+  return canvas.getBoundingClientRect().height || 1;
 }
 
 boot();

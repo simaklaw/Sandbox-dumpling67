@@ -813,7 +813,7 @@ fun LaundryScreen(
                     m.parts.add(
                         LwPart(
                             4, mouthX, mouthY, (Random.nextFloat() - 0.5f) * w * 0.5f, -h * (0.12f + Random.nextFloat() * 0.1f),
-                            1.5f, 1.5f, w * 0.03f, if (k == 0) Color(0xFFFF5C8A) else Color(0xFFFF8FB1),
+                            1.5f, 1.5f, w * 0.016f, if (k == 0) Color(0xFFFF5C8A) else Color(0xFFFF8FB1),
                             0f, (Random.nextFloat() - 0.5f) * 2f
                         )
                     )
@@ -824,7 +824,7 @@ fun LaundryScreen(
                 m.smackT = 0f
                 sm.playFxRaw("lw2_kiss", volume = 0.9f)
                 haptics.vibrateShort()
-                burst(4, w * 0.5f, h * 0.33f, 14, Color(0xFFFF5C8A), w * 0.55f, w * 0.035f, up = 120f, life = 1.5f)
+                burst(4, w * 0.5f, h * 0.33f, 6, Color(0xFFFF5C8A), w * 0.4f, w * 0.016f, up = 120f, life = 1.5f)
                 burst(2, w * 0.5f, h * 0.33f, 18, Color(0xFFFFE066), w * 0.7f, w * 0.02f, up = 80f, life = 1.2f)
             }
             if (m.smackDone) m.smackT += dt
@@ -1030,7 +1030,7 @@ fun LaundryScreen(
                 val puck = lwPucker(m.stageT)
                 val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 4, 5, 1, 2, 3)[beat % 6]
                 val kinds = m.items.map { it.kind }.distinct()
-                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], kinds, m.stageT, foam = false)
+                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], emptyList(), -1f, foam = false)
                 // «губки бантиком» вместо открытой улыбки, пока Зелик целует
                 if (puck > 0.01f) {
                     withTransform({ translate(pose[0], pose[1]); rotate(pose[3], Offset.Zero) }) {
@@ -1073,7 +1073,7 @@ fun LaundryScreen(
                 if (fade > 0.01f) {
                     val c0 = Offset(w * 0.5f, h * 0.33f)
                     withTransform({ rotate(-12f, c0) }) {
-                        lwLips(c0, w * 0.4f * pop, Color(0xFFE8456B).copy(alpha = 0.88f * fade))
+                        lwLips(c0, w * 0.2f * pop, Color(0xFFE8456B).copy(alpha = 0.88f * fade))
                     }
                 }
             }
@@ -1328,7 +1328,7 @@ private fun lwFinalePose(ft: Float, w: Float, h: Float, home: Offset, t: Float):
     val hop = s * h * 0.05f * dance
     val sway = sin(beat * 0.5f) * w * 0.07f * dance
     val rot = sin(beat * 0.5f) * 13f * dance
-    var size = lwLerp(w * 0.2f, w * 0.5f, k)
+    var size = lwLerp(w * 0.2f, w * 0.34f, k)
     val kissPulse = lwPucker(ft)
     size *= 1f + 0.12f * kissPulse
     val x = lwLerp(home.x, w * 0.5f, k) + sway
@@ -1670,10 +1670,12 @@ private fun DrawScope.lwHand(c: Offset, r: Float, down: Boolean) {
 private fun DrawScope.lwSticker(id: Int, c: Offset, r: Float, im: LwImgs) {
     when (id) {
         0 -> {
-            drawCircle(Color(0xFFBFE6FF), r, c)
-            drawCircle(Color.White, r, c, style = Stroke(r * 0.1f))
-            drawCircle(Color.White.copy(alpha = 0.9f), r * 0.2f, Offset(c.x - r * 0.4f, c.y - r * 0.42f))
-            drawCircle(Color(0xFF7FC8FF), r * 0.55f, Offset(c.x + r * 0.1f, c.y + r * 0.15f), style = Stroke(r * 0.08f))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFF4FBFF), Color(0xFFB3E0FF), Color(0xFF7FC8FF)), center = Offset(c.x - r * 0.3f, c.y - r * 0.3f), radius = r * 1.3f), r, c)
+            drawCircle(Color(0xFF4AA8FF), r, c, style = Stroke(r * 0.07f))
+            drawCircle(Color.White.copy(alpha = 0.95f), r * 0.17f, Offset(c.x - r * 0.42f, c.y - r * 0.45f))
+            drawCircle(Color.White.copy(alpha = 0.8f), r * 0.07f, Offset(c.x - r * 0.15f, c.y - r * 0.62f))
+            drawCircle(Color(0xFFFF8FB1).copy(alpha = 0.55f), r * 0.28f, Offset(c.x + r * 0.35f, c.y + r * 0.35f))
+            drawCircle(Color(0xFFFFE066).copy(alpha = 0.6f), r * 0.2f, Offset(c.x + r * 0.05f, c.y + r * 0.55f))
         }
         1 -> {
             val p = Path()

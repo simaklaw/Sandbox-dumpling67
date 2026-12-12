@@ -551,7 +551,7 @@ private fun RunChip(text: String, modifier: Modifier = Modifier) {
         modifier
             .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) { Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+    ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 @Composable
@@ -994,7 +994,7 @@ internal fun MonsterRunnerScreen(
                 // подсказки первых забегов
                 if (runsCount <= 3 && hudTime < 12f && hudBossState == 0) {
                     Column(
-                        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 26.dp),
+                        Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, end = 140.dp, bottom = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         RunChip("👆 Тап по экрану — прыжок (в воздухе — ещё раз)")

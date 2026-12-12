@@ -394,11 +394,11 @@ internal fun DrawScope.drawBoneFighter(
                     val nose = Path().apply { moveTo(6f, -1.5f); lineTo(11.5f, -3.5f); lineTo(11f, -0.5f); close() }
                     drawPath(nose, bone0); drawPath(nose, shade, style = Stroke(1.1f))
                     for (ex in floatArrayOf(-0.6f, 6.2f)) {
-                        foOval(ex + 1.5f, -8.5f, 2.9f, 3.5f, Color(0xFF1A1411))
-                        foCirc(ex + 2.4f, -8.5f, 1.15f, if (flash) Color.White else st.eye)
+                        foOval(ex + 1.5f, -8.5f, 3.3f, 3.9f, Color(0xFF1A1411))
+                        foCirc(ex + 2.4f, -8.5f, 1.5f, if (flash) Color.White else st.eye)
+                        foCirc(ex + 1.6f, -9.6f, 0.7f, Color.White)
                     }
                     foCirc(9.8f, -5.1f, 0.8f, Color(0xFF1A1411))
-                    foLn(-1.8f, -12.8f, 3.2f, -12f, 1.2f, shade); foLn(5.2f, -12.1f, 9.8f, -13f, 1.2f, shade)
                 }
             }
             withTransform({ translate(0.7f, 2.5f) }) { foHat(st.hat) }
@@ -503,76 +503,55 @@ internal fun DrawScope.drawHeroFighter(
  * Злой дух: парящий призрак в капюшоне с рогами. (cx, cy) — центр, w/h — размеры; charge 0..1 — копит воздушный удар.
  */
 internal fun DrawScope.drawSpirit(cx: Float, cy: Float, w: Float, h: Float, t: Int, flash: Boolean, charge: Float) {
-    withTransform({ translate(cx, cy) }) {
+    withTransform({ translate(cx, cy + sin(t * 0.08f) * h * 0.03f) }) {
         val hw = w * 0.5f
+        // мягкое свечение, без вихрей
         drawCircle(
-            Brush.radialGradient(listOf(Color(0xFFBA68FF).copy(alpha = 0.42f + charge * 0.3f), Color(0x00BA68FF)), center = Offset.Zero, radius = w * 1.15f),
-            w * 1.15f, Offset.Zero
+            Brush.radialGradient(listOf(Color(0xFFD1C4E9).copy(alpha = 0.30f + charge * 0.25f), Color(0x00D1C4E9)), center = Offset.Zero, radius = w * 0.95f),
+            w * 0.95f, Offset.Zero
         )
-        // вихри воздуха вокруг
-        for (i in 0 until 3) {
-            val a0 = (t * (0.07f + i * 0.03f) + i * 2.1f) * R2D
-            val r = w * (0.78f + i * 0.12f)
-            drawArc(Color(0xFFC8F0FF).copy(alpha = 0.55f - i * 0.12f), a0, 86f, false, Offset(-r, -r), Size(r * 2f, r * 2f), style = Stroke(3f - i * 0.6f, cap = StrokeCap.Round))
-        }
-        // рваный подол
+        // круглое тело-облачко с волнистым подолом
         val body = Path()
         body.moveTo(-hw, h * 0.05f)
-        body.cubicTo(-hw * 1.05f, -h * 0.52f, hw * 1.05f, -h * 0.52f, hw, h * 0.05f)
-        val n = 6
-        for (i in 0..n) {
-            val x = hw - i.toFloat() / n * 2f * hw
-            val y = h * 0.42f + sin(i * 1.9f + t * 0.18f) * h * 0.07f + (if (i % 2 == 1) h * 0.1f else 0f)
-            body.lineTo(x, y)
+        body.cubicTo(-hw * 1.1f, -h * 0.62f, hw * 1.1f, -h * 0.62f, hw, h * 0.05f)
+        val n = 5
+        for (i in 0 until n) {
+            val x0 = hw - i.toFloat() / n * 2f * hw
+            val x1 = hw - (i + 1).toFloat() / n * 2f * hw
+            val dy = sin(t * 0.15f + i * 1.3f) * h * 0.03f
+            body.quadraticTo((x0 + x1) / 2f, h * 0.62f + dy, x1, h * 0.38f)
         }
         body.close()
-        val top = if (flash) Color.White else Color(0xFFF3E5F5)
-        val mid = if (flash) Color.White else Color(0xFFB39DDB)
-        val bot = if (flash) Color.White else Color(0x8C673AB7)
-        drawPath(body, Brush.verticalGradient(listOf(top, mid, bot), startY = -h * 0.5f, endY = h * 0.5f), alpha = 0.93f)
-        drawPath(body, Color(0xFF311B92), style = Stroke(2.4f, join = StrokeJoin.Round))
-        // капюшон и рога
-        val hood = Path().apply {
-            moveTo(-hw * 0.95f, -h * 0.12f); quadraticTo(-hw * 0.9f, -h * 0.58f, 0f, -h * 0.56f)
-            quadraticTo(hw * 0.9f, -h * 0.58f, hw * 0.95f, -h * 0.12f); quadraticTo(hw * 0.5f, -h * 0.3f, 0f, -h * 0.28f)
-            quadraticTo(-hw * 0.5f, -h * 0.3f, -hw * 0.95f, -h * 0.12f); close()
-        }
-        drawPath(hood, Color(0xFF311B92))
+        val top = if (flash) Color.White else Color(0xFFFFFFFF)
+        val bot = if (flash) Color.White else Color(0xFFD1C4E9)
+        drawPath(body, Brush.verticalGradient(listOf(top, bot), startY = -h * 0.5f, endY = h * 0.5f))
+        drawPath(body, Color(0xFF7E57C2), style = Stroke(3f, join = StrokeJoin.Round))
+        // маленькие закруглённые рожки
         for (s in floatArrayOf(-1f, 1f)) {
-            val horn = Path().apply {
-                moveTo(s * hw * 0.5f, -h * 0.5f); quadraticTo(s * hw * 1.1f, -h * 0.58f, s * hw * 1.05f, -h * 0.82f)
-                quadraticTo(s * hw * 0.75f, -h * 0.62f, s * hw * 0.28f, -h * 0.5f); close()
-            }
-            drawPath(horn, Color(0xFFFFF8E1)); drawPath(horn, Color(0xFF4A148C), style = Stroke(1.6f))
+            foCirc(s * hw * 0.5f, -h * 0.5f, hw * 0.16f, Color(0xFFFFE082))
+            drawCircle(Color(0xFF7E57C2), hw * 0.16f, Offset(s * hw * 0.5f, -h * 0.5f), style = Stroke(2.2f))
         }
-        // лицо
-        foOval(0f, -h * 0.13f, hw * 0.62f, h * 0.17f, Color(0xFF12001F))
+        // большие добрые глаза
         for (s in floatArrayOf(-1f, 1f)) {
-            withTransform({ translate(s * hw * 0.28f, -h * 0.15f); rotate(s * -0.25f * R2D, Offset.Zero) }) {
-                foOval(0f, 0f, hw * 0.17f, h * 0.045f, Color(0xFFFFAB00))
-                foOval(s * 2f, 0f, hw * 0.07f, h * 0.035f, Color(0xFFFF1744))
-            }
+            val ex = s * hw * 0.36f
+            val ey = -h * 0.12f
+            foCirc(ex, ey, hw * 0.2f, Color.White)
+            drawCircle(Color(0xFF7E57C2), hw * 0.2f, Offset(ex, ey), style = Stroke(2.2f))
+            foCirc(ex + s * hw * 0.02f, ey + hw * 0.02f, hw * 0.11f, Color(0xFF311B92))
+            foCirc(ex - hw * 0.02f, ey - hw * 0.04f, hw * 0.04f, Color.White)
         }
-        val mouth = Path().apply {
-            moveTo(-hw * 0.35f, 0f)
-            for (i in 0..6) lineTo(-hw * 0.35f + i * hw * 0.117f, if (i % 2 == 1) h * 0.07f else 0f)
-            lineTo(hw * 0.35f, h * 0.1f); lineTo(-hw * 0.35f, h * 0.1f); close()
+        // румянец и улыбка
+        for (s in floatArrayOf(-1f, 1f)) foOval(s * hw * 0.58f, h * 0.06f, hw * 0.12f, h * 0.04f, Color(0x66FF8A80))
+        val smile = Path().apply {
+            moveTo(-hw * 0.2f, h * 0.08f); quadraticTo(0f, h * (0.2f + charge * 0.06f), hw * 0.2f, h * 0.08f)
         }
-        drawPath(mouth, Color(0xFF12001F))
-        for (i in 0 until 6 step 2) {
-            val tooth = Path().apply {
-                moveTo(-hw * 0.35f + i * hw * 0.117f, 0f); lineTo(-hw * 0.35f + (i + 1) * hw * 0.117f, h * 0.07f)
-                lineTo(-hw * 0.35f + (i + 2) * hw * 0.117f, 0f); close()
-            }
-            drawPath(tooth, Color.White)
-        }
-        // руки-вихри
+        drawPath(smile, Color(0xFF4A148C), style = Stroke(3f, cap = StrokeCap.Round))
+        // ручки-облачка
         for (s in floatArrayOf(-1f, 1f)) {
-            val a = Path().apply {
-                moveTo(s * hw * 0.8f, h * 0.08f)
-                quadraticTo(s * hw * 1.4f, h * (0f - charge * 0.3f), s * hw * 1.55f, h * (-0.2f - charge * 0.3f))
-            }
-            drawPath(a, Color(0xFFE6F5FF).copy(alpha = 0.9f), style = Stroke(5f, cap = StrokeCap.Round))
+            val hx = s * hw * 1.15f
+            val hy = h * (0.02f - charge * 0.3f)
+            foCirc(hx, hy, hw * 0.17f, Color(0xFFEDE7F6))
+            drawCircle(Color(0xFF7E57C2), hw * 0.17f, Offset(hx, hy), style = Stroke(2.2f))
         }
     }
 }

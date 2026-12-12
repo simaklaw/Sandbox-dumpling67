@@ -38,7 +38,15 @@ import kotlin.random.Random
 
 // Физика в dp: на любой плотности экрана стрела летит одинаково (раньше был подогнанный множитель 2.2).
 private const val GRAVITY_DP = 1120f   // dp/с²
-private const val LAUNCH_K = 14.3f     // скорость (dp/с) на каждый dp натяжения
+/**
+ * Скорость стрелы по силе натяжения (0..1). Максимум подобран так, чтобы полная сила поднимала стрелу
+ * почти до верха экрана (reachPx — высота от лука до верха), а не за его пределы: раньше стрела улетала
+ * вверх за экран и падала только на ногу чучела.
+ */
+private fun launchSpeed(power: Float, g: Float, reachPx: Float): Float {
+    val vMax = sqrt(2f * g * reachPx * 0.95f)
+    return vMax * (0.3f + 0.7f * power.coerceIn(0f, 1f))
+}
 private const val MAX_PULL_DP = 150f
 private const val MIN_PULL_DP = 28f
 private const val ARROW_LEN_DP = 64f
@@ -490,7 +498,7 @@ fun ScarecrowArcheryScreen(
 
                                 if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
                                     val start = bowCenterPx - pullDirection * 20f * dens / 2.75f
-                                    var v = -pullDirection * (pullDistance * LAUNCH_K)
+                                    var v = -pullDirection * launchSpeed(power, GRAVITY_DP * dens, bowCenterPx.y)
                                     if (scarecrowCenterPx != Offset.Zero) {
                                         v = assistLaunch(
                                             start, v, GRAVITY_DP * dens,
@@ -571,7 +579,7 @@ fun ScarecrowArcheryScreen(
                 val pullDirection = bowDragOffsetPx / pullDist
                 drawDottedTrajectory(
                     startPos = bCenter - pullDirection * 20f * density / 2.75f,
-                    initialVelocity = -pullDirection * (pullDist * LAUNCH_K),
+                    initialVelocity = -pullDirection * launchSpeed(power, GRAVITY_DP * density, bCenter.y),
                     gravity = GRAVITY_DP * density,
                     power = power
                 )

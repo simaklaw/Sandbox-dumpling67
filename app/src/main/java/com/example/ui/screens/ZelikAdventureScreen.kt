@@ -309,7 +309,9 @@ private class ZFrames(
     val sunWalk: List<ImageBitmap>,
     val sunFade: List<ImageBitmap>,
     val sunCured: ImageBitmap,
-    val sheep: ImageBitmap // атлас барашков: 4 ряда (пасётся →, ←; идёт →, ←) × 4 кадра
+    val sheep: ImageBitmap, // атлас барашков: 4 ряда (пасётся →, ←; идёт →, ←) × 4 кадра
+    val bossGolem: ImageBitmap, // каменный голем (поля, лес, вулкан, лёд — с оттенком)
+    val bossKnight: ImageBitmap // тёмный рыцарь (замок)
 )
 
 @Composable
@@ -357,7 +359,9 @@ private fun rememberZFrames(): ZFrames {
     )
     val sunCured = ImageBitmap.imageResource(R.drawable.sun_cured)
     val sheep = ImageBitmap.imageResource(R.drawable.zelik_sheep)
-    return remember { ZFrames(idle, walk, run, jump, hurt, dead, fire, attack, sunWalk, sunFade, sunCured, sheep) }
+    val bossGolem = ImageBitmap.imageResource(R.drawable.boss_golem)
+    val bossKnight = ImageBitmap.imageResource(R.drawable.boss_knight)
+    return remember { ZFrames(idle, walk, run, jump, hurt, dead, fire, attack, sunWalk, sunFade, sunCured, sheep, bossGolem, bossKnight) }
 }
 
 // ---------- Игровой мир ----------
@@ -2010,7 +2014,7 @@ private fun DrawScope.drawSunflower(e: ZEnemy, t: Int, f: ZFrames) {
     }
 }
 
-private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float) {
+private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float, f: ZFrames) {
     if (b.dead) return
     val sx = b.x + b.w / 2f
     val face = if (tx >= sx) 1f else -1f
@@ -2037,7 +2041,6 @@ private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float) {
         drawRect(Color.Red.copy(alpha = 0.12f + 0.3f * k), Offset(zx - 95f, GROUND_Y - 16f), Size(190f, 16f))
         drawCircle(Color.Red.copy(alpha = 0.2f + 0.3f * k), 40f + 50f * k, Offset(zx, GROUND_Y - 4f), style = Stroke(5f))
     }
-    val st = if (b.kind == 5) ICE_BOSS else BOSS_STYLES[b.kind.coerceIn(0, BOSS_STYLES.size - 1)]
     val arm = when (b.state) {
         1 -> 0.55f + 0.1f * sin(t * 0.7f)
         2 -> -0.5f
@@ -2057,9 +2060,34 @@ private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float) {
         else -> 0f
     }
     val tuck = if (b.state == 3 || b.state == 4) 1f else 0f
-    val jaw = if (b.state == 1 || b.state == 5 || b.state == 3) 0.9f else 0f
-    drawOval(Color.Black.copy(alpha = 0.25f), Offset(sx - b.w * 0.55f, GROUND_Y - 9f), Size(b.w * 1.1f, 18f))
-    drawBoneFighter(sx, b.y + b.h, b.h, face, st, b.walk, b.stride, arm, lean = lean, tuck = tuck, flash = b.hitFlash > 0, jaw = jaw)
+    drawOval(Color.Black.copy(alpha = 0.25f), Offset(sx - b.w * 0.75f, GROUND_Y - 9f), Size(b.w * 1.5f, 18f))
+    // 3D-модель, запечённая в картинку; движение — наклон, подскок и сжатие от ступней
+    val img = if (b.kind == 2) f.bossKnight else f.bossGolem
+    val tint = when (b.kind) {
+        1 -> Color(0xFFB8F0A0)
+        3 -> Color(0xFFFFA58A)
+        5 -> Color(0xFFA8E6FF)
+        else -> Color.White
+    }
+    val dh = b.h * (if (b.kind == 2) 1.12f else 1.0f)
+    val dw = dh * img.width / img.height
+    val bob = abs(sin(b.walk)) * 4f * b.stride
+    val squash = 1f - 0.1f * tuck + (if (b.state == 6) -0.08f else 0f)
+    val feetY = b.y + b.h - bob * (1f - tuck)
+    withTransform({
+        translate(sx, feetY)
+        rotate((lean + arm * 0.12f) * 57.2958f * face, Offset.Zero)
+        scale(face * (2f - squash), squash, Offset.Zero)
+    }) {
+        drawImage(
+            img,
+            dstOffset = androidx.compose.ui.unit.IntOffset((-dw / 2f).toInt(), (-dh).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(dw.toInt(), dh.toInt()),
+            filterQuality = FilterQuality.Medium,
+            colorFilter = if (b.hitFlash > 0) ColorFilter.tint(Color.White, BlendMode.SrcAtop)
+            else if (tint != Color.White) ColorFilter.tint(tint, BlendMode.Modulate) else null
+        )
+    }
 }
 
 private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireSheet, fb: FireSheet, wings: FireSheet, water: FireSheet, helper: ZHelperGfx? = null, bio: ZBiomeGfx? = null) {
@@ -2239,7 +2267,7 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
             if (e.x < left - 60f || e.x > right + 60f) continue
             if (e.tier >= 1) drawSunflower(e, t, f) else drawFighter(e)
         }
-        drawBoss(w.boss, t, tx)
+        drawBoss(w.boss, t, tx, f)
         if (helper != null && w.helperOn && !w.dead) {
             val lay = monLayout(helper.imgs, w.hx, w.hy + 44f, 70f, 84f)
             drawMonster(helper.imgs, helper.spec, lay, helper.anim, t / 60f, 1f, w.helperDir * 0.6f)

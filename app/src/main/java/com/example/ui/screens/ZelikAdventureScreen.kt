@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
+import com.example.shared.TablerIcons
 import androidx.compose.material3.Surface
 import com.example.shared.i18n.Text
 import com.example.shared.i18n.tr
@@ -2632,7 +2635,7 @@ fun ZelikAdventureScreen(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     ZHudChip {
-                        Text("❤️", fontSize = 14.sp, maxLines = 1)
+                        ZHudIcon(TablerIcons.Heart, Color(0xFFE53935))
                         Spacer(Modifier.width(4.dp))
                         Box(
                             Modifier
@@ -2644,19 +2647,19 @@ fun ZelikAdventureScreen(
                             ZLifeBar(hud.hp / PLAYER_MAX_HP.toFloat(), if (hud.hp <= 3) Color(0xFFE53935) else Color(0xFF66BB6A))
                         }
                     }
-                    ZHudChip { Text("👽×${hud.lives}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
-                    ZHudChip { Text("🪙${hud.coins}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                    ZHudChip { ZHudIcon(TablerIcons.Alien, Color(0xFF2E7D32)); Text("×${hud.lives}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                    ZHudChip { ZHudIcon(TablerIcons.Coin, Color(0xFFF9A825)); Text("${hud.coins}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ZHudChip { Text("⭐×${hud.ammo}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
-                    ZHudChip { Text("🌸${hud.blooms}/${hud.bloomsTotal}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457), maxLines = 1, softWrap = false) }
-                    ZHudChip { Text("👾${hud.mobsLeft}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF455A64), maxLines = 1, softWrap = false) }
+                    ZHudChip { ZHudIcon(TablerIcons.Star, Color(0xFFF9A825)); Text("×${hud.ammo}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                    ZHudChip { ZHudIcon(TablerIcons.Flower, Color(0xFFD81B60)); Text("${hud.blooms}/${hud.bloomsTotal}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457), maxLines = 1, softWrap = false) }
+                    ZHudChip { ZHudIcon(TablerIcons.Ghost, Color(0xFF607D8B)); Text("${hud.mobsLeft}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF455A64), maxLines = 1, softWrap = false) }
                 }
                 if (hud.bossActive) {
                     val bossName = if (hud.bossKind == 4) tr("ЗЛОЙ ДУХ") else tr("БОСС")
                     Column(Modifier.width(220.dp)) {
                         Text(
-                            if (hud.bossPhase >= 2) "$bossName 🔥 ${hud.bossHp}/${hud.bossMax}" else "$bossName ${hud.bossHp}/${hud.bossMax}",
+                            "$bossName ${hud.bossHp}/${hud.bossMax}",
                             fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, softWrap = false
                         )
                         Box(
@@ -2876,6 +2879,11 @@ fun ZelikAdventureScreen(
     }
 }
 
+
+@Composable
+private fun ZHudIcon(icon: ImageVector, tint: Color) {
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp).padding(end = 2.dp))
+}
 
 @Composable
 private fun ZHudChip(content: @Composable RowScope.() -> Unit) {

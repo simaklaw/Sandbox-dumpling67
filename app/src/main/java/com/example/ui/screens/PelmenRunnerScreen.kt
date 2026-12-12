@@ -292,7 +292,6 @@ fun PelmenRunnerScreen(
         )
     }
 
-    // Initialize JBox2D Physics Engine with RunnerSoundEffectsManager
     val physicsEngine = remember {
         lateinit var engine: PelmenRunnerPhysicsEngine
         engine = PelmenRunnerPhysicsEngine(

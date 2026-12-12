@@ -152,7 +152,6 @@ fun AnimalFeedingScreen(
         return favorites.random()
     }
 
-    // Initialize favorite clouds
     LaunchedEffect(selectedPetId) {
         if (!wantFoodMap.containsKey(selectedPetId)) {
             wantFoodMap[selectedPetId] = getFavoriteFoodForPet(selectedPetId)

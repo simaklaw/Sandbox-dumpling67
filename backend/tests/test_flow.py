@@ -231,3 +231,16 @@ def test_token_is_bound_to_the_activating_install(env):
         assert r.status_code == 200, r.text
         ids.append(json.loads(base64.urlsafe_b64decode(pad(r.json()["entitlement"].split(".")[0])))["install_id"])
     assert ids == ["dev-1", "dev-2"]
+
+
+def test_webhook_rejects_malformed_object_id(env):
+    client, *_ = env
+    for bad in ("../x", "a" * 65, "", 123, None):
+        assert _webhook(client, "payment.succeeded", bad).status_code == 400
+
+
+def test_oversized_fields_are_rejected(env):
+    client, *_ = env
+    r = client.post("/api/v1/licenses/activate", json={"license_key": "A" * 1000, "install_id": "x"})
+    assert r.status_code == 422
+    assert client.post("/api/v1/orders", json={"product_id": "p" * 1000}).status_code == 422

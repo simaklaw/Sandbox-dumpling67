@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .config import Settings
 from .db import Db
@@ -21,19 +22,24 @@ from .yookassa import YooKassaClient, YooKassaError
 log = logging.getLogger("licenses")
 
 
+# Длины ограничены, чтобы чужие запросы не раздували память и логи.
 class OrderIn(BaseModel):
-    product_id: str
+    product_id: str = Field(max_length=64)
 
 
 class ActivateIn(BaseModel):
-    license_key: str
-    install_id: str
-    app_version: str = ""
+    license_key: str = Field(max_length=64)
+    install_id: str = Field(max_length=100)
+    app_version: str = Field(default="", max_length=32)
 
 
 class StatusIn(BaseModel):
-    license_id: str
-    install_id: str
+    license_id: str = Field(max_length=64)
+    install_id: str = Field(max_length=100)
+
+
+# Идентификаторы объектов ЮKassa (платёж, возврат): латиница, цифры, дефис; чужой мусор в их API не отправляем.
+_YK_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 def _err(status: int, code: str) -> HTTPException:
@@ -143,6 +149,8 @@ def create_app(settings: Settings, yk: YooKassaClient, clock=time.time) -> FastA
             data = await request.json()
             event = data["event"]
             obj_id = data["object"]["id"]
+            if not isinstance(event, str) or not isinstance(obj_id, str) or not _YK_ID.fullmatch(obj_id):
+                raise ValueError("bad ids")
         except (ValueError, KeyError, TypeError):
             raise _err(400, "bad_request")
         event_key = f"{event}:{obj_id}"

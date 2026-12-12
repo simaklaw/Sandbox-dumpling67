@@ -625,7 +625,6 @@ fun FunnyRunningBoobaScreen(
         val screenWidthDp = maxWidth.value
         val screenHeightDp = maxHeight.value
 
-        // Initialize sky bonuses
         LaunchedEffect(screenWidthDp, screenHeightDp) {
             generateSkyBonuses(screenWidthDp, screenHeightDp)
         }

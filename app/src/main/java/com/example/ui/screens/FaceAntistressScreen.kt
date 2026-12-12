@@ -92,7 +92,6 @@ fun FaceAntistressScreen(
         )
     }
 
-    // Initialize level layout
     fun setupLevel() {
         pieces.clear()
         holes.clear()

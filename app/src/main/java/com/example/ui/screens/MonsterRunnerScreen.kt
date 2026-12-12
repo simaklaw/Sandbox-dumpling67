@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.shared.i18n.tr
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -692,7 +693,7 @@ internal fun MonsterRunnerScreen(
             }
             "bossStart" -> {
                 soundManager.play("sw_rage", volume = 1f, rate = 0.8f)
-                banner = "⚠️ БОСС: " + RUN_BOSS_NAMES[world.bossLap.coerceAtLeast(0) % 4] + "!"
+                banner = "⚠️ " + tr("БОСС") + ": " + tr(RUN_BOSS_NAMES[world.bossLap.coerceAtLeast(0) % 4]) + "!"
             }
             "bossAtk" -> {
                 soundManager.play("sw_warn", volume = 0.7f, rate = 0.9f)
@@ -1011,7 +1012,7 @@ internal fun MonsterRunnerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        RUN_BOSS_ICON[hudBossIdx] + " " + RUN_BOSS_NAMES[hudBossIdx], fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White,
+                        RUN_BOSS_ICON[hudBossIdx] + " " + tr(RUN_BOSS_NAMES[hudBossIdx]), fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White,
                         modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 2.dp)
                     )
                     Spacer(Modifier.height(3.dp))
@@ -1116,7 +1117,7 @@ internal fun MonsterRunnerScreen(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 330.dp, title = "Босс побеждён!") {
                     Text(
-                        RUN_BOSS_ICON[hudBossIdx] + " " + RUN_BOSS_NAMES[hudBossIdx] + " повержен!   +40 🪙",
+                        RUN_BOSS_ICON[hudBossIdx] + " " + tr(RUN_BOSS_NAMES[hudBossIdx]) + " " + tr("повержен!") + "   +40 🪙",
                         fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(4.dp))

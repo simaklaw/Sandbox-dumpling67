@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import com.example.shared.i18n.Text
+import com.example.shared.i18n.tr
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -2591,92 +2594,56 @@ fun ZelikAdventureScreen(
         }
 
         if (w != null && screen == ZScreen.PLAY) {
-            // Шапка: здоровье, жизни, монеты, патроны.
+            // Шапка: всё в одной колонке слева, справа место под паузу; ничего не накладывается.
             Column(
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(top = 6.dp, end = 8.dp)
+                    .padding(top = 6.dp, start = 8.dp, end = 64.dp)
+                    .widthIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(88.dp))
-                    Surface(shape = RoundedCornerShape(20.dp), color = Color.White.copy(alpha = 0.85f), shadowElevation = 3.dp) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ZHudChip {
+                        Text("❤️", fontSize = 14.sp, maxLines = 1)
+                        Spacer(Modifier.width(4.dp))
+                        Box(
+                            Modifier
+                                .width(80.dp)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFCFD8DC))
                         ) {
-                            Text("❤️", fontSize = 15.sp)
-                            Spacer(Modifier.width(4.dp))
-                            Box(
-                                Modifier
-                                    .width(92.dp)
-                                    .height(12.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFFCFD8DC))
-                            ) {
-                                ZLifeBar(hud.hp / PLAYER_MAX_HP.toFloat(), if (hud.hp <= 3) Color(0xFFE53935) else Color(0xFF66BB6A))
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text("👽×${hud.lives}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
-                            Spacer(Modifier.width(8.dp))
-                            Text("🪙${hud.coins}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
-                            Spacer(Modifier.width(8.dp))
-                            Text("⭐×${hud.ammo}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
-                            Spacer(Modifier.width(8.dp))
-                            Text("🌸${hud.blooms}/${hud.bloomsTotal}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457))
+                            ZLifeBar(hud.hp / PLAYER_MAX_HP.toFloat(), if (hud.hp <= 3) Color(0xFFE53935) else Color(0xFF66BB6A))
+                        }
+                    }
+                    ZHudChip { Text("👽×${hud.lives}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                    ZHudChip { Text("🪙${hud.coins}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ZHudChip { Text("⭐×${hud.ammo}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F), maxLines = 1, softWrap = false) }
+                    ZHudChip { Text("🌸${hud.blooms}/${hud.bloomsTotal}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457), maxLines = 1, softWrap = false) }
+                    ZHudChip { Text("👾${hud.mobsLeft}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF455A64), maxLines = 1, softWrap = false) }
+                }
+                if (hud.bossActive) {
+                    val bossName = if (hud.bossKind == 4) tr("ЗЛОЙ ДУХ") else tr("БОСС")
+                    Column(Modifier.width(220.dp)) {
+                        Text(
+                            if (hud.bossPhase >= 2) "$bossName 🔥 ${hud.bossHp}/${hud.bossMax}" else "$bossName ${hud.bossHp}/${hud.bossMax}",
+                            fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, softWrap = false
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFCFD8DC))
+                        ) {
+                            ZLifeBar(hud.bossHp / hud.bossMax.toFloat(), if (hud.bossPhase >= 2) Color(0xFFE53935) else if (hud.bossPhase == 1) Color(0xFFFB8C00) else Color(0xFF8E24AA))
                         }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Row {
-                    Spacer(Modifier.width(88.dp))
-                    Surface(shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.75f)) {
-                        Text(
-                            "Уровень ${hud.level} ${ZBIOME_NAMES[biomeOfLevel(hud.level)]} · монстров: ${hud.mobsLeft}",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF455A64)
-                        )
-                    }
-                }
-            }
-            if (hud.bossActive) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 74.dp)
-                        .width(220.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    val bossName = if (hud.bossKind == 4) "ЗЛОЙ ДУХ" else "БОСС"
-                    Text(if (hud.bossPhase >= 2) "$bossName 🔥 ЯРОСТЬ!" else if (hud.bossPhase == 1) "$bossName 😡 ${hud.bossHp}/${hud.bossMax}" else "$bossName ${hud.bossHp}/${hud.bossMax}", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color(0xFF4A148C))
-
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(12.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFFCFD8DC))
-                    ) {
-                        ZLifeBar(hud.bossHp / hud.bossMax.toFloat(), if (hud.bossPhase >= 2) Color(0xFFE53935) else if (hud.bossPhase == 1) Color(0xFFFB8C00) else Color(0xFF8E24AA))
-                    }
-                }
-            }
-
-            if (hud.heroesLeft > 0) {
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = if (hud.bossActive) 110.dp else 74.dp),
-                    shape = RoundedCornerShape(12.dp), color = Color.White.copy(alpha = 0.8f)
-                ) {
-                    Text(
-                        "Героев осталось: ${hud.heroesLeft}",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B9A)
-                    )
+                if (hud.heroesLeft > 0) {
+                    ZHudChip { Text("${tr("Героев осталось")}: ${hud.heroesLeft}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B9A), maxLines = 1, softWrap = false) }
                 }
             }
 
@@ -2710,7 +2677,7 @@ fun ZelikAdventureScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
-                        .padding(top = 118.dp)
+                        .padding(top = 120.dp)
                         .graphicsLayer { alpha = (hud.intro / 6f).coerceIn(0f, 1f) },
                     shape = RoundedCornerShape(16.dp), color = Color(0xE6FFF8E1), shadowElevation = 4.dp
                 ) {
@@ -2878,5 +2845,13 @@ fun ZelikAdventureScreen(
                 tick++
             }
         }
+    }
+}
+
+
+@Composable
+private fun ZHudChip(content: @Composable RowScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.88f), shadowElevation = 2.dp) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }

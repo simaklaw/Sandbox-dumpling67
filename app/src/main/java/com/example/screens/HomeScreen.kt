@@ -131,15 +131,17 @@ fun HomeScreen(
                 // Large child-friendly app logo / text (5s hold opens touch target audit)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = if (com.example.BuildConfig.DEBUG) Modifier.pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                isLogoPressed = true
-                                tryAwaitRelease()
-                                isLogoPressed = false
-                            }
-                        )
-                    } else Modifier
+                    modifier = Modifier.weight(1f).then(
+                        if (com.example.BuildConfig.DEBUG) Modifier.pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    isLogoPressed = true
+                                    tryAwaitRelease()
+                                    isLogoPressed = false
+                                }
+                            )
+                        } else Modifier
+                    )
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -152,14 +154,17 @@ fun HomeScreen(
                     ) { ZelikBadge(Modifier.fillMaxSize()) }
                     Text(
                         text = "Детская площадка",
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
+                        lineHeight = 24.sp,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
                         color = Color(0xFFFFF4DC),
                         fontWeight = FontWeight.Black,
                         style = PlayTypography.titleLarge.copy(shadow = androidx.compose.ui.graphics.Shadow(IslandShadow.copy(alpha = 0.55f), Offset(0f, 4f), 8f))
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.wrapContentWidth()) {
                     // 🎵 Фоновая музыка вкл/выкл
                     Box(
                         modifier = Modifier
@@ -223,7 +228,7 @@ fun HomeScreen(
                                     phaseOffset = (ri * 2 + ci) * 220,
                                     collage = games.mapNotNull { it.iconRes }.take(3),
                                     iconSize = if (showPeek) 64.dp else 50.dp,
-                                    titleSize = 19,
+                                    titleSize = if (com.example.shared.i18n.tr(info.title).length > 12) 16 else 19,
                                     badge = games.size.toString(),
                                     soundManager = soundManager,
                                     haptics = haptics,

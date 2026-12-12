@@ -237,22 +237,7 @@ fun AnimalRoomScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Bar: Spacer for HomeButton (80 dp) + 12 dp gap + 🐮 Icon (No text title)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(modifier = Modifier.size(80.dp))
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "🐮",
-                    fontSize = 38.sp
-                )
-            }
-
-            // 2 x 3 Grid of 6 Cards for Current Page (No vertical scrolling)
+            // Сетка 2×3: три ряда всегда делят высоту поровну, поэтому на неполной странице карточки не растягиваются
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -260,103 +245,25 @@ fun AnimalRoomScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 for (row in 0 until 3) {
-                    val idx0 = row * 2
-                    val idx1 = row * 2 + 1
-                    if (idx0 < pageItems.size) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            val globalIdx0 = currentPage * pageSize + idx0
-                            val item0 = pageItems[idx0]
-                            val isHigh0 = highlightedIndex == globalIdx0
-                            val scale0 = pulseAnimatables[globalIdx0].value * (if (isHigh0) 1.08f else 1.0f)
-                            val jump0 = jumpAnimatables[globalIdx0].value
-
-                            Surface(
-                                shape = ShapeCard,
-                                color = item0.bgColor,
-                                border = BorderStroke(
-                                    width = if (isHigh0) 5.dp else 3.5.dp,
-                                    color = if (isHigh0) ColorPurple else ColorInk
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .scale(scale0)
-                                    .shadow(if (isHigh0) 12.dp else 4.dp, ShapeCard)
-                                    .plasticineClickable(haptics = haptics) {
-                                        triggerAnimal(globalIdx0)
-                                    }
-                                    .testTag("animal_card_${item0.soundKey}")
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize(0.78f)
-                                            .clip(CircleShape)
-                                            .background(item0.badgeColor.copy(alpha = 0.25f))
-                                    )
-                                    Image(
-                                        painter = painterResource(item0.imageRes),
-                                        contentDescription = item0.name,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .fillMaxSize(0.84f)
-                                            .graphicsLayer { scaleX = jump0; scaleY = jump0 }
-                                    )
-                                }
-                            }
-
-                            if (idx1 < pageItems.size) {
-                                val globalIdx1 = currentPage * pageSize + idx1
-                                val item1 = pageItems[idx1]
-                                val isHigh1 = highlightedIndex == globalIdx1
-                                val scale1 = pulseAnimatables[globalIdx1].value * (if (isHigh1) 1.08f else 1.0f)
-                                val jump1 = jumpAnimatables[globalIdx1].value
-
-                                Surface(
-                                    shape = ShapeCard,
-                                    color = item1.bgColor,
-                                    border = BorderStroke(
-                                        width = if (isHigh1) 5.dp else 3.5.dp,
-                                        color = if (isHigh1) ColorPurple else ColorInk
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .scale(scale1)
-                                        .shadow(if (isHigh1) 12.dp else 4.dp, ShapeCard)
-                                        .plasticineClickable(haptics = haptics) {
-                                            triggerAnimal(globalIdx1)
-                                        }
-                                        .testTag("animal_card_${item1.soundKey}")
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize(0.78f)
-                                            .clip(CircleShape)
-                                            .background(item1.badgeColor.copy(alpha = 0.25f))
-                                    )
-                                    Image(
-                                        painter = painterResource(item1.imageRes),
-                                        contentDescription = item1.name,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .fillMaxSize(0.84f)
-                                            .graphicsLayer { scaleX = jump1; scaleY = jump1 }
-                                    )
-                                    }
-                                }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        for (col in 0 until 2) {
+                            val idx = row * 2 + col
+                            if (idx < pageItems.size) {
+                                val gi = currentPage * pageSize + idx
+                                AnimalCard(
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    item = pageItems[idx],
+                                    highlighted = highlightedIndex == gi,
+                                    pulse = pulseAnimatables[gi].value,
+                                    jump = jumpAnimatables[gi].value,
+                                    haptics = haptics,
+                                    onClick = { triggerAnimal(gi) }
+                                )
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
@@ -365,76 +272,118 @@ fun AnimalRoomScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(80.dp)) // Space for bottom choir button
-        }
-
-        // Left Navigation Arrow (88 dp)
-        if (currentPage > 0) {
-            Box(
-                contentAlignment = Alignment.Center,
+            // Нижняя панель вне сетки: стрелки по краям, «Хор» по центру. Ничего не закрывает карточки.
+            Row(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 6.dp)
-                    .size(88.dp)
-                    .border(3.5.dp, ColorInk, CircleShape)
-                    .background(ColorYellow, CircleShape)
-                    .clip(CircleShape)
-                    .plasticineClickable(haptics = haptics) {
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (currentPage > 0) {
+                    PageArrow(left = true, haptics = haptics) {
                         currentPage--
                         soundManager.play("transition")
                     }
-            ) {
-                Text("◀️", fontSize = 42.sp)
-            }
-        }
+                } else Spacer(Modifier.size(72.dp))
 
-        // Right Navigation Arrow (88 dp)
-        if (currentPage < totalPages - 1) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 6.dp)
-                    .size(88.dp)
-                    .border(3.5.dp, ColorInk, CircleShape)
-                    .background(ColorYellow, CircleShape)
-                    .clip(CircleShape)
-                    .plasticineClickable(haptics = haptics) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(88.dp)
+                        .border(4.dp, ColorInk, CircleShape)
+                        .background(ColorPurple, CircleShape)
+                        .clip(CircleShape)
+                        .plasticineClickable(haptics = haptics) { startChoir() }
+                        .testTag("choir_button")
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("🎵", fontSize = 28.sp)
+                        Text(text = "Хор", fontSize = 14.sp, fontWeight = FontWeight.Black, color = ColorInk)
+                    }
+                }
+
+                if (currentPage < totalPages - 1) {
+                    PageArrow(left = false, haptics = haptics) {
                         currentPage++
                         soundManager.play("transition")
                     }
-            ) {
-                Text("▶️", fontSize = 42.sp)
+                } else Spacer(Modifier.size(72.dp))
             }
         }
+    }
+}
 
-        // 🎵 88dp Choir Button ("Хор") - Fixed in Bottom Center
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp)
-                .size(88.dp)
-                .border(4.dp, ColorInk, CircleShape)
-                .background(ColorPurple, CircleShape)
-                .clip(CircleShape)
-                .plasticineClickable(haptics = haptics) {
-                    startChoir()
+@Composable
+private fun AnimalCard(
+    modifier: Modifier,
+    item: AnimalSoundCardItem,
+    highlighted: Boolean,
+    pulse: Float,
+    jump: Float,
+    haptics: com.example.shared.Haptics,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = ShapeCard,
+        color = item.bgColor,
+        border = BorderStroke(
+            width = if (highlighted) 5.dp else 3.5.dp,
+            color = if (highlighted) ColorPurple else ColorInk
+        ),
+        modifier = modifier
+            .scale(pulse * (if (highlighted) 1.08f else 1.0f))
+            .shadow(if (highlighted) 12.dp else 4.dp, ShapeCard)
+            .plasticineClickable(haptics = haptics, onClick = onClick)
+            .testTag("animal_card_${item.soundKey}")
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(0.78f)
+                    .clip(CircleShape)
+                    .background(item.badgeColor.copy(alpha = 0.25f))
+            )
+            Image(
+                painter = painterResource(item.imageRes),
+                contentDescription = item.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize(0.84f)
+                    .graphicsLayer { scaleX = jump; scaleY = jump }
+            )
+        }
+    }
+}
+
+/** Круглая стрелка перелистывания: треугольник рисуется сам (эмодзи ◀️/▶️ на разных телефонах выглядят по-разному). */
+@Composable
+private fun PageArrow(left: Boolean, haptics: com.example.shared.Haptics, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(72.dp)
+            .border(3.5.dp, ColorInk, CircleShape)
+            .background(ColorYellow, CircleShape)
+            .clip(CircleShape)
+            .plasticineClickable(haptics = haptics, onClick = onClick)
+            .testTag(if (left) "animal_page_prev" else "animal_page_next")
+    ) {
+        Canvas(Modifier.size(30.dp)) {
+            val w = size.width
+            val h = size.height
+            val path = androidx.compose.ui.graphics.Path().apply {
+                if (left) {
+                    moveTo(w * 0.80f, h * 0.10f); lineTo(w * 0.15f, h * 0.50f); lineTo(w * 0.80f, h * 0.90f)
+                } else {
+                    moveTo(w * 0.20f, h * 0.10f); lineTo(w * 0.85f, h * 0.50f); lineTo(w * 0.20f, h * 0.90f)
                 }
-                .testTag("choir_button")
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("🎵", fontSize = 28.sp)
-                Text(
-                    text = "Хор",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White
-                )
+                close()
             }
+            drawPath(path, ColorInk)
         }
     }
 }

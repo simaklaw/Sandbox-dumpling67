@@ -1028,9 +1028,10 @@ fun LaundryScreen(
                 val cell = pose[2] * LW_ZK
                 val beat = (m.stageT * 7.2f).toInt()
                 val puck = lwPucker(m.stageT)
-                val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 4, 5, 1, 2, 3)[beat % 6]
+                // только позы с неподвижным корпусом (0–3): одежда нарисована по корпусу и не «съезжает»
+                val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 0, 2, 1, 0, 3)[beat % 6]
                 val kinds = m.items.map { it.kind }.distinct()
-                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], emptyList(), -1f, foam = false)
+                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], kinds, m.stageT - 0.7f, foam = false)
                 // «губки бантиком» вместо открытой улыбки, пока Зелик целует
                 if (puck > 0.01f) {
                     withTransform({ translate(pose[0], pose[1]); rotate(pose[3], Offset.Zero) }) {
@@ -1289,8 +1290,8 @@ private fun DrawScope.lwZelik(
             // слои: платье, шорты, футболка, нагрудник, носочки, платочек; {y, размер} в долях ячейки
             val order = listOf(4, 5, 1, 2, 0, 3)
             val spec = mapOf(
-                4 to floatArrayOf(0.20f, 0.42f), 5 to floatArrayOf(0.245f, 0.30f), 1 to floatArrayOf(0.165f, 0.40f),
-                2 to floatArrayOf(0.17f, 0.30f), 0 to floatArrayOf(0.30f, 0.13f), 3 to floatArrayOf(-0.245f, 0.26f)
+                4 to floatArrayOf(0.125f, 0.34f), 5 to floatArrayOf(0.225f, 0.21f), 1 to floatArrayOf(0.105f, 0.27f),
+                2 to floatArrayOf(0.11f, 0.245f), 0 to floatArrayOf(0.29f, 0.11f), 3 to floatArrayOf(-0.235f, 0.20f)
             )
             var n = 0
             for (k in order) {
@@ -1328,7 +1329,7 @@ private fun lwFinalePose(ft: Float, w: Float, h: Float, home: Offset, t: Float):
     val hop = s * h * 0.05f * dance
     val sway = sin(beat * 0.5f) * w * 0.07f * dance
     val rot = sin(beat * 0.5f) * 13f * dance
-    var size = lwLerp(w * 0.2f, w * 0.34f, k)
+    var size = lwLerp(w * 0.2f, w * 0.38f, k)
     val kissPulse = lwPucker(ft)
     size *= 1f + 0.12f * kissPulse
     val x = lwLerp(home.x, w * 0.5f, k) + sway

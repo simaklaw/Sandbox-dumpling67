@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search);
+const f=q.get('f'),yaw=parseFloat(q.get('yaw')||'0'),tint=q.get('tint');
+const S=1024;
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S,S);r.setClearColor(0,0);document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();
+sc.add(new THREE.HemisphereLight(0xffffff,0x9a9aa8,2.0));
+const d=new THREE.DirectionalLight(0xfff2e0,2.2);d.position.set(3,5,6);sc.add(d);
+new GLTFLoader().load('/glb/'+f,g=>{
+  const o=g.scene;const pivot=new THREE.Group();pivot.add(o);pivot.rotation.y=yaw*Math.PI/180;sc.add(pivot);
+  pivot.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(pivot);const s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+  const m=Math.max(s.x,s.y)*1.06;
+  const cam=new THREE.OrthographicCamera(-m/2,m/2,m/2,-m/2,0.01,100);
+  cam.position.set(c.x,c.y,c.z+10);cam.lookAt(c.x,c.y,c.z);
+  r.render(sc,cam);window.DONE=1;
+},undefined,e=>{window.DONE=1;window.ERR=''+e});
+</script>

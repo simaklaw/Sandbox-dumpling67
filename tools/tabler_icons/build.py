@@ -13,6 +13,7 @@ ICONS = {  # имя файла -> имя свойства Kotlin
     "device-mobile-vibration": "Vibration", "microphone": "Microphone", "refresh": "Refresh",
     "info-circle": "Info", "bulb": "Bulb", "leaf": "Leaf", "trash": "Trash", "shield-lock": "ShieldLock", "star": "Star",
     "heart": "Heart", "coin": "Coin", "flower": "Flower", "alien": "Alien", "flame": "Flame", "ghost-2": "Ghost",
+    "gift": "Gift", "trophy": "Trophy", "run": "Run", "bomb": "Bomb", "flip-vertical": "FlipVertical",
 }
 # иконки с собственными цветами (рисуются с tint = Color.Unspecified): имя файла -> (заливка, контур)
 COLORED = {"star": ("0xFFFFC83D", "0xFF5A3A26")}

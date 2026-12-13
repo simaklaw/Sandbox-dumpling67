@@ -257,7 +257,7 @@ fun ParentSettingsDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("🎁 Сюрпризы", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ColorInk)
+                                IconText(TablerIcons.Gift, "Сюрпризы", 12.sp, ColorInk)
                             }
 
                             Button(
@@ -270,7 +270,7 @@ fun ParentSettingsDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("🏃‍♂️ Бегун", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ColorInk)
+                                IconText(TablerIcons.Run, "Бегун", 12.sp, ColorInk)
                             }
                         }
                     }

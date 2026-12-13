@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
+import com.example.shared.IconText
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.border
@@ -858,9 +860,9 @@ private fun MonShop(wallet: Int, unlocked: Set<String>, onBuy: (ShopItem) -> Uni
     Box(Modifier.fillMaxSize().background(Color(0xFFFCE4EC)).pointerInput(Unit) { detectTapGestures { } }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 8.dp)) {
             Row(Modifier.padding(start = 12.dp, end = 70.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("🛒 Магазин", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                IconText(TablerIcons.Cart, "Магазин", 22.sp, Color(0xFF6A1B4D), FontWeight.Black)
                 Spacer(Modifier.width(12.dp))
-                Text("🪙 $wallet", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFFEF6C00))
+                IconText(TablerIcons.Coin, "$wallet", 20.sp, Color(0xFFEF6C00), FontWeight.Black)
             }
             Text(
                 "Монетки зарабатываются в «Забеге монстрика». Нажми на часть, чтобы купить.",

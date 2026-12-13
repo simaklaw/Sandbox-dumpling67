@@ -1,10 +1,9 @@
 package com.example
 
-import com.example.screens.INTRO_ASSEMBLY
-import com.example.screens.INTRO_BURST
-import com.example.screens.INTRO_FINAL
-import com.example.screens.INTRO_SWIRL_START
-import com.example.screens.INTRO_TOTAL
+import com.example.screens.INTRO_BUTTON_AT
+import com.example.screens.INTRO_ENTER_LOGO
+import com.example.screens.INTRO_FADE
+import com.example.screens.INTRO_IDLE_END
 import com.example.screens.introFade
 import com.example.shared.CustomVoices
 import org.junit.Assert.assertEquals
@@ -34,12 +33,11 @@ class CustomVoicesTest {
 
     @Test
     fun introTimelineIsOrderedAndShort() {
-        val marks = listOf(INTRO_SWIRL_START, INTRO_BURST, INTRO_ASSEMBLY, INTRO_FINAL, INTRO_TOTAL)
-        for (i in 1 until marks.size) assertTrue("этапы заставки идут по порядку", marks[i] > marks[i - 1])
-        assertTrue("заставка не длиннее 9 с, иначе на запуске ждать долго", INTRO_TOTAL <= 9f)
-        assertTrue("финал успевает показаться до конца", INTRO_TOTAL - INTRO_FINAL >= 1.5f)
+        assertTrue("логотип падает раньше, чем появляется кнопка", INTRO_ENTER_LOGO < INTRO_BUTTON_AT)
+        assertTrue("кнопка «играть» появляется быстро", INTRO_BUTTON_AT <= 3f)
+        assertTrue("без касаний заставка гаснет не дольше чем через 12 с", INTRO_IDLE_END <= 12f)
         assertEquals(1f, introFade(0f), 0f)
-        assertEquals(0f, introFade(INTRO_TOTAL), 0f)
+        assertEquals(0f, introFade(INTRO_FADE), 0f)
     }
 
     @Test

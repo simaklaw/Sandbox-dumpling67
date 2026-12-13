@@ -829,7 +829,7 @@ fun BirdFlightScreen(
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("🏆", fontSize = 13.sp)
+                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Trophy, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("$recUi", fontSize = 20.sp, fontFamily = pixelFont, color = Color(0xFFFFE066))
             }
@@ -1024,7 +1024,7 @@ fun BirdFlightScreen(
                             }
                             Spacer(Modifier.width(8.dp))
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("🏆", fontSize = 14.sp)
+                                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Trophy, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(17.dp))
                                 Text("${m.rec[k]}", fontSize = 20.sp, fontFamily = pixelFont, color = Color(0xFFE0780A))
                             }
                         }
@@ -1062,7 +1062,7 @@ fun BirdFlightScreen(
                         Text("Новый рекорд!", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFFE0780A))
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🏆", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Trophy, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("$recUi", fontSize = 26.sp, fontFamily = pixelFont, color = Color(0xFFE0780A))
                         }

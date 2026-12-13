@@ -383,7 +383,7 @@ fun FingerPaintingScreen(
                                     isRainbowActive = !isRainbowActive
                                     soundManager.play("magic")
                                 }
-                        ) { Text("🌈", fontSize = 22.sp) }
+                        ) { androidx.compose.material3.Icon(com.example.shared.TablerIcons.Rainbow, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFE91E63), modifier = Modifier.size(26.dp)) }
                     }
                 } else {
                 // Компактная панель: ряд 1 — кисти (или штампы) и размеры, ряд 2 — цвета и радуга

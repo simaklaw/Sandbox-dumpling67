@@ -14,6 +14,8 @@ ICONS = {  # имя файла -> имя свойства Kotlin
     "info-circle": "Info", "bulb": "Bulb", "leaf": "Leaf", "trash": "Trash", "shield-lock": "ShieldLock", "star": "Star",
     "heart": "Heart", "coin": "Coin", "flower": "Flower", "alien": "Alien", "flame": "Flame", "ghost-2": "Ghost",
     "gift": "Gift", "trophy": "Trophy", "run": "Run", "bomb": "Bomb", "flip-vertical": "FlipVertical",
+    "ruler": "Ruler", "shield": "Shield", "bolt": "Bolt", "home": "Home", "book": "Book", "magnet": "Magnet",
+    "rocket": "Rocket", "fish": "Fish", "rainbow": "Rainbow", "x": "Close", "sparkles": "Sparkles", "confetti": "Confetti",
 }
 # иконки с собственными цветами (рисуются с tint = Color.Unspecified): имя файла -> (заливка, контур)
 COLORED = {"star": ("0xFFFFC83D", "0xFF5A3A26")}

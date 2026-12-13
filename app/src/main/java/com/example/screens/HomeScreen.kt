@@ -143,24 +143,12 @@ fun HomeScreen(
                         } else Modifier
                     )
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(50.dp)
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF1C8), ColorYellow)), CircleShape)
-                            .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
-                            .clip(CircleShape)
-                    ) { ZelikBadge(Modifier.fillMaxSize()) }
-                    Text(
-                        text = "Детская площадка",
-                        fontSize = 22.sp,
-                        lineHeight = 24.sp,
-                        maxLines = 2,
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
-                        color = Color(0xFFFFF4DC),
-                        fontWeight = FontWeight.Black,
-                        style = PlayTypography.titleLarge.copy(shadow = androidx.compose.ui.graphics.Shadow(IslandShadow.copy(alpha = 0.55f), Offset(0f, 4f), 8f))
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.game_logo),
+                        contentDescription = "Детская площадка",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        alignment = Alignment.CenterStart,
+                        modifier = Modifier.height(76.dp).padding(end = 8.dp)
                     )
                 }
 
@@ -435,25 +423,6 @@ private fun MineButton(modifier: Modifier, soundManager: SoundManager, haptics: 
         Icon(TablerIcons.Star, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(8.dp))
         Text("Моё", fontSize = 20.sp, fontWeight = FontWeight.Black, color = ColorInk)
-    }
-}
-
-/** Логотип-значок: мордочка Зелика из спрайта заставки (кадр после приземления). */
-@Composable
-private fun ZelikBadge(modifier: Modifier) {
-    val sheet = ImageBitmap.imageResource(com.example.R.drawable.intro_alien_sheet)
-    Canvas(modifier) {
-        val cell = 320
-        val frame = 14
-        val s = size.minDimension * 1.35f // обрезаем по кругу: лицо крупнее
-        drawImage(
-            image = sheet,
-            srcOffset = androidx.compose.ui.unit.IntOffset((frame % 6) * cell + 40, (frame / 6) * cell + 8),
-            srcSize = androidx.compose.ui.unit.IntSize(cell - 80, cell - 80),
-            dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - s) / 2f).toInt(), ((size.height - s) / 2f + size.height * 0.12f).toInt()),
-            dstSize = androidx.compose.ui.unit.IntSize(s.toInt(), s.toInt()),
-            filterQuality = androidx.compose.ui.graphics.FilterQuality.High
-        )
     }
 }
 

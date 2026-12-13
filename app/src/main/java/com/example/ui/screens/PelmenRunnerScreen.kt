@@ -913,7 +913,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "📏", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Ruler, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "${distanceMeters}м",
@@ -935,7 +935,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "🪙", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Coin, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "$coinsCollected",
@@ -957,7 +957,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "🏆", fontSize = 15.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Trophy, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "$currentHighScore",
@@ -998,7 +998,7 @@ fun PelmenRunnerScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(text = "📖", fontSize = 24.sp)
+                                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Book, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(29.dp))
                                 Text(
                                     text = "$unlockedStickerCount/${allStickers.size.coerceAtLeast(12)}",
                                     fontSize = 10.sp,
@@ -1033,7 +1033,7 @@ fun PelmenRunnerScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(text = "🔬", fontSize = 24.sp)
+                                    androidx.compose.material3.Icon(com.example.shared.TablerIcons.Bolt, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(29.dp))
                                     Text(
                                         text = if (showPhysicsDebugOverlay) "СЕТКА" else "ТЕСТ",
                                         fontSize = 9.sp,
@@ -1178,7 +1178,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "🛡️", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Shield, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF1E88E5), modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "ЩИТ ${ceil(physicsEngine.shieldTimer).toInt()}с",
@@ -1201,7 +1201,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "🧲", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Magnet, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFD32F2F), modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "МАГНИТ ${ceil(physicsEngine.magnetTimer).toInt()}с",
@@ -1224,7 +1224,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "⚡", fontSize = 16.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Bolt, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "ТУРБО 67",
@@ -1351,7 +1351,7 @@ fun PelmenRunnerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(text = "🦘", fontSize = 34.sp)
+                        androidx.compose.material3.Icon(com.example.shared.TablerIcons.Run, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(41.dp))
                     }
                 }
             }

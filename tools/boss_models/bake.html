@@ -1,22 +1,60 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
+// Печёт позы босса из GLB без костей: руки и ноги — по координатам вершин (мягкие веса), как в alien3d.js.
+// Позы (индексы совпадают с ZBossPose в ZelikAdventureScreen.kt): 0 стоит, 1/2 шаг левой/правой,
+// 3 замах (руки вверх), 4 удар (руки вперёд-вниз), 5 рывок.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const q=new URLSearchParams(location.search);
-const f=q.get('f'),yaw=parseFloat(q.get('yaw')||'0'),tint=q.get('tint');
+const f=q.get('f'),yaw=parseFloat(q.get('yaw')||'0'),kind=q.get('kind');
 const S=1024;
 const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S,S);r.setClearColor(0,0);document.body.appendChild(r.domElement);
 const sc=new THREE.Scene();
 sc.add(new THREE.HemisphereLight(0xffffff,0x9a9aa8,2.0));
 const d=new THREE.DirectionalLight(0xfff2e0,2.2);d.position.set(3,5,6);sc.add(d);
+
+// aL/aR — подъём левой/правой руки (рад, + вверх), lL/lR — подъём ноги
+const RIG={
+  golem:{arm:{x0:.58,x1:.70,y0:-.55,y1:-.45,px:.62,py:.36},leg:{yTop:-.22,yBot:-.62,xs:.05},base:0,
+    poses:[{aL:0,aR:0,lL:0,lR:0},{aL:.22,aR:-.04,lL:.12,lR:0},{aL:-.04,aR:.22,lL:0,lR:.12},
+           {aL:1.0,aR:1.0,lL:0,lR:0},{aL:.6,aR:.6,lL:0,lR:0},{aL:.4,aR:.4,lL:.08,lR:.08}]},
+  knight:{arm:{x0:.30,x1:.40,y0:.35,y1:.45,px:.30,py:.55},leg:{yTop:-.05,yBot:-.20,xs:.03},base:-1.3,
+    poses:[{aL:0,aR:0,lL:0,lR:0},{aL:.25,aR:-.15,lL:.05,lR:0},{aL:-.15,aR:.25,lL:0,lR:.05},
+           {aL:1.9,aR:1.9,lL:0,lR:0},{aL:.7,aR:.7,lL:0,lR:0},{aL:.5,aR:.5,lL:.04,lR:.04}]}
+};
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 new GLTFLoader().load('/glb/'+f,g=>{
-  const o=g.scene;const pivot=new THREE.Group();pivot.add(o);pivot.rotation.y=yaw*Math.PI/180;sc.add(pivot);
-  pivot.updateMatrixWorld(true);
-  const b=new THREE.Box3().setFromObject(pivot);const s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
-  const m=Math.max(s.x,s.y)*1.06;
+  let mesh=null;g.scene.updateMatrixWorld(true);
+  g.scene.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});
+  mesh.geometry.applyMatrix4(mesh.matrixWorld);mesh.removeFromParent();
+  mesh.position.set(0,0,0);mesh.rotation.set(0,0,0);mesh.scale.set(1,1,1);mesh.updateMatrix();
+  const pivot=new THREE.Group();pivot.add(mesh);pivot.rotation.y=yaw*Math.PI/180;sc.add(pivot);
+  const pos=mesh.geometry.attributes.position,orig=Float32Array.from(pos.array),rig=RIG[kind];
+  function apply(p){
+    const A=rig.arm,L=rig.leg;
+    for(let i=0;i<pos.count;i++){
+      let x=orig[i*3],y=orig[i*3+1],z=orig[i*3+2];const s=x>=0?1:-1,ax=Math.abs(x);
+      const wa=sm(A.x0,A.x1,ax)*sm(A.y0,A.y1,y);
+      if(wa>0){
+        const ang=(rig.base+(s>0?p.aR:p.aL))*s*wa;
+        const dx=x-s*A.px,dy=y-A.py,c=Math.cos(ang),sn=Math.sin(ang);
+        x=s*A.px+dx*c-dy*sn;y=A.py+dx*sn+dy*c;
+      }
+      const wl=(1-sm(L.yBot,L.yTop,y))*sm(0,L.xs,ax)*(wa>0?0:1);
+      if(wl>0)y+=(s>0?p.lR:p.lL)*wl;
+      pos.setXYZ(i,x,y,z);
+    }
+    pos.needsUpdate=true;// нормали не пересчитываем: computeVertexNormals на этих сетках даёт NaN и чёрный рендер
+  }
+  const box=new THREE.Box3();
+  rig.poses.forEach(p=>{apply(p);pivot.updateMatrixWorld(true);box.union(new THREE.Box3().setFromObject(pivot))});
+  const sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+  const m=Math.max(sz.x,sz.y)*1.04;
   const cam=new THREE.OrthographicCamera(-m/2,m/2,m/2,-m/2,0.01,100);
   cam.position.set(c.x,c.y,c.z+10);cam.lookAt(c.x,c.y,c.z);
-  r.render(sc,cam);window.DONE=1;
+  window.FRAMES=[];
+  rig.poses.forEach(p=>{apply(p);r.render(sc,cam);window.FRAMES.push(r.domElement.toDataURL('image/png'))});
+  window.DONE=1;
 },undefined,e=>{window.DONE=1;window.ERR=''+e});
 </script>

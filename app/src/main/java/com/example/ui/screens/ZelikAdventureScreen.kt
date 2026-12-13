@@ -671,8 +671,8 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
             meds.add(ZMed(arenaRight - 120f, GROUND_Y - 40f))
         }
 
-        val bossHp = ((when (diff) { 0 -> 40; 1 -> 60; else -> 80 }) * 1.8f).toInt() + (n - 1) * 16
-        val interval = max(110, 190 - n * 12) + (if (diff == 0) 50 else 0)
+        val bossHp = (when (diff) { 0 -> 150; 1 -> 220; else -> 300 }) + (n - 1) * 45
+        val interval = max(80, 150 - n * 12) + (if (diff == 0) 40 else 0)
         roster.clear()
         if (spiritLevel) {
             val hp = (bossHp * 1.25f).toInt()
@@ -1315,7 +1315,7 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
         val x0 = boss.x
         when (boss.state) {
             0 -> {
-                val speed = 1.4f * rage
+                val speed = 2.1f * rage
                 if (dist > 260f) boss.x += dir * speed * 1.6f
                 else if (dist > 120f) boss.x += dir * speed
                 else if (dist < 100f) boss.x -= dir * speed * 1.2f
@@ -2072,18 +2072,37 @@ private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float, f: ZFrames) {
         5 -> Color(0xFFA8E6FF)
         else -> Color.White
     }
+    // лист 3×2: 0 стоит, 1/2 шаг, 3 замах, 4 удар, 5 рывок (печёт tools/boss_models/bake.py)
+    val cw = img.width / 3
+    val ch = img.height / 2
+    val pose = when (b.state) {
+        1 -> if ((t / 4) % 2 == 0) 3 else 5     // перед рывком «заводится»
+        2 -> 5
+        3 -> 3
+        4 -> 4
+        5 -> if (b.stateT < 26) 3 else 4
+        6 -> if (b.stateT < 8) 4 else 0
+        else -> if (b.stride > 0.3f) (if (sin(b.walk) > 0f) 1 else 2) else 0
+    }
     val dh = b.h * (if (b.kind == 2) 1.12f else 1.0f)
-    val dw = dh * img.width / img.height
-    val bob = abs(sin(b.walk)) * 4f * b.stride
-    val squash = 1f - 0.1f * tuck + (if (b.state == 6) -0.08f else 0f)
+    val dw = dh * cw / ch
+    val breath = if (b.state == 0 && b.stride < 0.3f) sin(t * 0.09f) * 0.015f else 0f
+    val bob = abs(sin(b.walk)) * 7f * b.stride
+    val squash = 1f - 0.1f * tuck + (if (b.state == 6) -0.08f else 0f) + breath
     val feetY = b.y + b.h - bob * (1f - tuck)
+    // тяжёлый шаг: по земле расходится пыль
+    if (b.stride > 0.5f && abs(sin(b.walk)) < 0.08f) {
+        drawOval(Color(0xFFD7C4A3).copy(alpha = 0.35f), Offset(sx - b.w * 0.8f, GROUND_Y - 12f), Size(b.w * 1.6f, 14f))
+    }
     withTransform({
         translate(sx, feetY)
-        rotate((lean + arm * 0.12f) * 57.2958f * face, Offset.Zero)
+        rotate((lean + arm * 0.1f) * 57.2958f * face + sin(b.walk) * 3f * b.stride * face, Offset.Zero)
         scale(face * (2f - squash), squash, Offset.Zero)
     }) {
         drawImage(
             img,
+            srcOffset = androidx.compose.ui.unit.IntOffset((pose % 3) * cw, (pose / 3) * ch),
+            srcSize = androidx.compose.ui.unit.IntSize(cw, ch),
             dstOffset = androidx.compose.ui.unit.IntOffset((-dw / 2f).toInt(), (-dh).toInt()),
             dstSize = androidx.compose.ui.unit.IntSize(dw.toInt(), dh.toInt()),
             filterQuality = FilterQuality.Medium,

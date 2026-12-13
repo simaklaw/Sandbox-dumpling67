@@ -108,7 +108,7 @@ private class LwImgs(private val r: Resources) {
     val shorts = load(R.drawable.wl_shorts)
     val cup = load(R.drawable.wl_cup)
     val foam = load(R.drawable.wl_foam)
-    val zelik = load(R.drawable.wl_zelik)
+    val dumpling = load(R.drawable.wl_dumpling)
 
     fun cleanOf(kind: Int): ImageBitmap = when (kind) {
         0 -> sockClean
@@ -179,7 +179,7 @@ private class LwModel {
     var afterT = 0f
     var bubT = 0f
 
-    // финал: Зелик танцует и целует
+    // финал: пельмешек танцует и целует
     var nextKissT = 0f
     var nextSparkT = 0f
     var smackDone = false
@@ -797,12 +797,12 @@ fun LaundryScreen(
             }
         }
 
-        // финал: Зелик танцует, шлёт воздушные поцелуи и в конце целует «в экран»
+        // финал: пельмешек танцует, шлёт воздушные поцелуи и в конце целует «в экран»
         if (m.stage == ST_DONE) {
             val ft = m.stageT
             val pose = lwFinalePose(ft, w, h, dumplingPos(), m.clock)
-            val mouthX = pose[0]
-            val mouthY = pose[1] - pose[2] * LW_ZK * 0.012f
+            val mouthX = pose[0] - pose[2] * 0.05f
+            val mouthY = pose[1] + pose[2] * 0.02f
             if (ft >= m.nextSparkT && ft < 5.4f) {
                 m.nextSparkT = ft + 0.18f
                 burst(2, pose[0], pose[1] - pose[2] * 0.1f, 2, Color(0xFFFFE066), w * 0.35f, w * 0.014f, up = 40f, life = 0.9f)
@@ -1021,7 +1021,7 @@ fun LaundryScreen(
                 }
             }
 
-            // мини-Зелик: помощник; на финале сам «одевается» в выстиранное, танцует и целует игрока
+            // пельмешек-помощник; на финале сам «одевается» в выстиранное, танцует и целует игрока
             val dp = dumplingPos()
             if (m.stage == ST_DONE) {
                 val pose = lwFinalePose(m.stageT, w, h, dp, t)
@@ -1032,10 +1032,10 @@ fun LaundryScreen(
                 val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 0, 2, 1, 0, 3)[beat % 6]
                 val kinds = m.items.map { it.kind }.distinct()
                 lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], kinds, m.stageT - 0.7f, foam = false)
-                // «губки бантиком» вместо открытой улыбки, пока Зелик целует
+                // «губки бантиком» вместо открытой улыбки, пока пельмешек целует
                 if (puck > 0.01f) {
                     withTransform({ translate(pose[0], pose[1]); rotate(pose[3], Offset.Zero) }) {
-                        lwLips(Offset(0f, -cell * 0.012f), cell * 0.13f * puck, Color(0xFFE8456B))
+                        lwLips(Offset(-cell * 0.045f, cell * 0.03f), cell * 0.2f * puck, Color(0xFFE8456B))
                     }
                 }
             } else {
@@ -1234,12 +1234,12 @@ fun LaundryScreen(
 
 // ───────────────────────── рисование ─────────────────────────
 
-/** Размер ячейки спрайта Зелика относительно «видимого» размера (сам Зелик занимает ~65% ячейки). */
-private const val LW_ZK = 1.45f
+/** Пельмешек рисуется в ячейке шириной cell: видимый размер равен размеру ячейки. */
+private const val LW_ZK = 1f
 
 private class LwIdle(val pose: Int, val rot: Float, val hop: Float, val sy: Float)
 
-/** Что делает Зелик в комнате: ждёт и машет, пляшет под барабан, подпрыгивает, когда открывается дверца. */
+/** Что делает пельмешек в комнате: ждёт и машет, пляшет под барабан, подпрыгивает, когда открывается дверца. */
 private fun lwIdle(stage: Int, t: Float): LwIdle = when (stage) {
     ST_WASH -> {
         val b = t * 3.4f
@@ -1261,37 +1261,37 @@ private fun lwIdle(stage: Int, t: Float): LwIdle = when (stage) {
 }
 
 /**
- * Рисует Зелика из листа `wl_zelik` (6 поз по 256 px: 0 стоит, 1 руки в стороны, 2/3 машет правой/левой,
- * 4 присел, 5 вытянулся) в ячейке cell с центром (cx,cy). Масштаб и наклон — от ступней. Пока foam=true,
- * нижняя часть прикрыта пеной (он «купается»); на финале (dressT >= 0) на него по очереди надевается всё выстиранное.
+ * Рисует пельмешка (`wl_dumpling`, одна поза) в ячейке шириной cell с центром (cx,cy). Масштаб и наклон — от ступней.
+ * Пока foam=true, нижняя часть прикрыта пеной (он «купается»); на финале (dressT >= 0) на него по очереди
+ * надевается всё выстиранное. Якоря одежды подобраны по спрайту (тело чуть левее центра из-за облачка пара справа).
  */
 private fun DrawScope.lwZelik(
-    imgs: LwImgs, poseIdx: Int, cx: Float, cy: Float, cell: Float, rot: Float, sx: Float, sy: Float,
+    imgs: LwImgs, @Suppress("UNUSED_PARAMETER") poseIdx: Int, cx: Float, cy: Float, cell: Float, rot: Float, sx: Float, sy: Float,
     kinds: List<Int>, dressT: Float, foam: Boolean
 ) {
-    val cs = 256
-    val feet = cell * 0.32f
+    val feet = cell * 0.40f
+    val img = imgs.dumpling
+    val dh = (cell * img.height / img.width).toInt()
     withTransform({
         translate(cx, cy); rotate(rot, Offset(0f, feet)); scale(sx, sy, Offset(0f, feet))
     }) {
         drawImage(
-            imgs.zelik,
-            srcOffset = IntOffset((poseIdx % 3) * cs, (poseIdx / 3) * cs), srcSize = IntSize(cs, cs),
-            dstOffset = IntOffset((-cell / 2f).toInt(), (-cell / 2f).toInt()), dstSize = IntSize(cell.toInt(), cell.toInt()),
+            img,
+            dstOffset = IntOffset((-cell / 2f).toInt(), -dh / 2), dstSize = IntSize(cell.toInt(), dh),
             filterQuality = FilterQuality.Medium
         )
         if (foam) {
-            val blobs = listOf(-0.075f to 0.215f, 0.075f to 0.215f, 0f to 0.255f, -0.04f to 0.17f, 0.04f to 0.17f)
+            val blobs = listOf(-0.28f to 0.36f, -0.08f to 0.40f, 0.12f to 0.37f, -0.18f to 0.30f, 0.02f to 0.31f)
             for ((i, o) in blobs.withIndex()) {
-                lwSpr(imgs.foam, cell * o.first, cell * o.second, cell * (0.21f + 0.02f * (i % 2)), i * 40f, 0.96f)
+                lwSpr(imgs.foam, cell * o.first, cell * o.second, cell * (0.24f + 0.02f * (i % 2)), i * 40f, 0.96f)
             }
         }
         if (dressT >= 0f) {
-            // слои: платье, шорты, футболка, нагрудник, носочки, платочек; {y, размер} в долях ячейки
+            // слои: платье, шорты, футболка, нагрудник, носочки, платочек; {x, y, размер} в долях ячейки
             val order = listOf(4, 5, 1, 2, 0, 3)
             val spec = mapOf(
-                4 to floatArrayOf(0.125f, 0.34f), 5 to floatArrayOf(0.225f, 0.21f), 1 to floatArrayOf(0.105f, 0.27f),
-                2 to floatArrayOf(0.11f, 0.245f), 0 to floatArrayOf(0.29f, 0.11f), 3 to floatArrayOf(-0.235f, 0.20f)
+                4 to floatArrayOf(-0.06f, 0.27f, 0.56f), 5 to floatArrayOf(-0.06f, 0.37f, 0.32f), 1 to floatArrayOf(-0.06f, 0.255f, 0.38f),
+                2 to floatArrayOf(-0.06f, 0.215f, 0.24f), 0 to floatArrayOf(-0.065f, 0.405f, 0.11f), 3 to floatArrayOf(-0.01f, -0.385f, 0.24f)
             )
             var n = 0
             for (k in order) {
@@ -1300,14 +1300,14 @@ private fun DrawScope.lwZelik(
                 val u = ((dressT - at) / 0.35f).coerceIn(0f, 1f)
                 if (u <= 0f) continue
                 val pop = 1f + sin(u * 3.14f) * 0.25f
-                val oy = spec.getValue(k)[0]
-                val sz = spec.getValue(k)[1]
-                val img = imgs.cleanOf(k)
+                val a = spec.getValue(k)
+                val sz = a[2]
+                val sprite = imgs.cleanOf(k)
                 if (k == 0) {
-                    lwSpr(img, -cell * 0.095f, cell * oy, cell * sz * pop, -8f, u)
-                    lwSpr(img, cell * 0.095f, cell * oy, cell * sz * pop, 8f, u)
+                    lwSpr(sprite, cell * (a[0] - 0.155f), cell * a[1], cell * sz * pop, -8f, u)
+                    lwSpr(sprite, cell * (a[0] + 0.155f), cell * a[1], cell * sz * pop, 8f, u)
                 } else {
-                    lwSpr(img, 0f, cell * (oy - (1f - u) * 0.15f), cell * sz * pop, 0f, u)
+                    lwSpr(sprite, cell * a[0], cell * (a[1] - (1f - u) * 0.15f), cell * sz * pop, if (k == 3) 10f else 0f, u)
                 }
             }
         }
@@ -1315,7 +1315,7 @@ private fun DrawScope.lwZelik(
 }
 
 /**
- * Поза Зелика в финале: 0–0.9 с выезжает в центр и растёт, до 3.3 с танцует (прыжки с растяжением,
+ * Поза пельмешка в финале: 0–0.9 с выезжает в центр и растёт, до 3.3 с танцует (прыжки с растяжением,
  * покачивание), 3.3–4.2 с «целует» (наклон к зрителю и пульс), к 5.4 с уезжает домой.
  * Возвращает [x, y, размер, поворот°, scaleX, scaleY].
  */
@@ -1339,7 +1339,7 @@ private fun lwFinalePose(ft: Float, w: Float, h: Float, home: Offset, t: Float):
     return floatArrayOf(x, y, size, rot - kissPulse * 6f, sx, sy)
 }
 
-/** 0..1: насколько Зелик «сложил губки» (плавный вход и выход вокруг 3.3–4.2 с). */
+/** 0..1: насколько пельмешек «сложил губки» (плавный вход и выход вокруг 3.3–4.2 с). */
 private fun lwPucker(ft: Float): Float = lwEase((ft - 3.2f) / 0.2f) * (1f - lwEase((ft - 4.0f) / 0.3f))
 
 private fun DrawScope.lwSprXY(img: ImageBitmap, cx: Float, cy: Float, maxDim: Float, rot: Float, sx: Float, sy: Float) {

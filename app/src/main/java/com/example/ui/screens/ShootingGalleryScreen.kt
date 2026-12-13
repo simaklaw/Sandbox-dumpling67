@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
+import com.example.shared.IconText
 import com.example.shared.withFrameNanosEco
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -548,7 +550,7 @@ fun ShootingGalleryScreen(
                                 Text(m.third, fontSize = 11.sp, color = Color(0xFF6D4C41), textAlign = TextAlign.Center)
                                 if (i > 0) {
                                     val b = bestOf(i)
-                                    if (b > 0) Text("🏆 $b", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                                    if (b > 0) IconText(TablerIcons.Trophy, "$b", 13.sp, Color(0xFFE65100))
                                 }
                             }
                         }
@@ -567,7 +569,7 @@ fun ShootingGalleryScreen(
             KitWindow(width = 320.dp, title = "Игра окончена") {
                 Text("Счёт: ${world.score}", fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
                 Text("Рекорд: $best", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D))
-                if (newRecord && best > 0) Text("🏆 Новый рекорд!", fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFFE65100))
+                if (newRecord && best > 0) IconText(TablerIcons.Trophy, "Новый рекорд!", 16.sp, Color(0xFFE65100), FontWeight.Black)
                 Spacer(Modifier.height(4.dp))
                 KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 14.sp) { choose(2) }
                 KitLongButton(R.drawable.ui_btn_long_blue, "Режимы", 130.dp, 13.sp) { modeUi = -1; world.reset(-1); overFlag = false; overShown = false }

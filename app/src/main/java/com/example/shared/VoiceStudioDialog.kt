@@ -117,7 +117,7 @@ fun VoiceStudioDialog(soundManager: SoundManager, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.88f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("🎤 Свои голоса", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ColorInk)
+                IconText(TablerIcons.Microphone, "Свои голоса", 20.sp, ColorInk, modifier = Modifier.padding(bottom = 2.dp))
                 Text(
                     "Нажмите ● и скажите фразу (до ${CustomVoices.MAX_MS / 1000} секунд), потом ■. " +
                         "Запись заменит встроенный звук; ✕ вернёт встроенный. Записи хранятся только на этом телефоне.",

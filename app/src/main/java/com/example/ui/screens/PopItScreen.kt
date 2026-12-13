@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
+import com.example.shared.IconText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -235,12 +237,12 @@ fun PopItScreen(
             ) {
                 Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF4338CA), modifier = Modifier.weight(1f).clickable { flipBoard() }) {
                     Box(Modifier.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("🔃 Перевернуть", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        IconText(TablerIcons.FlipVertical, "Перевернуть", 15.sp, Color.White)
                     }
                 }
                 Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF6D28D9), modifier = Modifier.weight(1f).clickable { reset() }) {
                     Box(Modifier.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("🔄 Сброс", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        IconText(TablerIcons.Refresh, "Сброс", 15.sp, Color.White)
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
+import com.example.shared.IconText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -214,7 +216,7 @@ fun BubbleWrapScreen(
                     modifier = Modifier.weight(1f).clickable { newSheet() }.testTag("reset_sheet_btn")
                 ) {
                     Box(Modifier.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("🔄 Новый лист", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF17324D))
+                        IconText(TablerIcons.Refresh, "Новый лист", 15.sp, Color(0xFF17324D))
                     }
                 }
                 Surface(
@@ -227,7 +229,7 @@ fun BubbleWrapScreen(
                     }.testTag("pop_all_btn")
                 ) {
                     Box(Modifier.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("💥 Лопнуть всё", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                        IconText(TablerIcons.Bomb, "Лопнуть всё", 15.sp, Color.White)
                     }
                 }
             }

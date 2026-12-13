@@ -205,4 +205,49 @@ object TablerIcons {
             "M11 14h2a1 1 0 0 0 -2 0"
         )
     }
+    val Gift: ImageVector by lazy {
+        tabler(
+            "Gift",
+            "M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2",
+            "M12 8l0 13",
+            "M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7",
+            "M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"
+        )
+    }
+    val Trophy: ImageVector by lazy {
+        tabler(
+            "Trophy",
+            "M8 21l8 0",
+            "M12 17l0 4",
+            "M7 4l10 0",
+            "M17 4v8a5 5 0 0 1 -10 0v-8",
+            "M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+            "M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"
+        )
+    }
+    val Run: ImageVector by lazy {
+        tabler(
+            "Run",
+            "M11.007 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+            "M4 17l5 1l.75 -1.5",
+            "M15 21v-4l-4 -3l1 -6",
+            "M7 12v-3l5 -1l3 3l3 1"
+        )
+    }
+    val Bomb: ImageVector by lazy {
+        tabler(
+            "Bomb",
+            "M15.349 5.349l3.301 3.301a1.2 1.2 0 0 1 0 1.698l-.972 .972a7.5 7.5 0 1 1 -5 -5l.972 -.972a1.2 1.2 0 0 1 1.698 0l.001 .001",
+            "M17 7l1.293 -1.293a2.414 2.414 0 0 0 .707 -1.707a1 1 0 0 1 1 -1h1",
+            "M7 13a3 3 0 0 1 3 -3"
+        )
+    }
+    val FlipVertical: ImageVector by lazy {
+        tabler(
+            "FlipVertical",
+            "M3 12l18 0",
+            "M7 16l10 0l-10 5l0 -5",
+            "M7 8l10 0l-10 -5l0 5"
+        )
+    }
 }

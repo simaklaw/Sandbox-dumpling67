@@ -43,6 +43,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.res.imageResource
+import com.example.R
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 import com.example.audio.SoundEffectPlayer
@@ -109,6 +113,9 @@ fun PelmenRunnerScreen(
     val haptics = rememberHaptics()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
+    // Запечённые 3D-модели Meshy: герой-пельмень и золотой пельмень-коллекционка
+    val heroSprite = ImageBitmap.imageResource(R.drawable.sc_dumpling_pelmen)
+    val goldSprite = ImageBitmap.imageResource(R.drawable.sc_dumpling_gold)
 
     // Session stats
     var distanceMeters by remember { mutableIntStateOf(0) }
@@ -767,7 +774,7 @@ fun PelmenRunnerScreen(
                     }
                     RunnerEntityType.COLLECTIBLE_DUMPLING -> {
                         // Legendary Golden Dumpling
-                        drawGoldenDumplingGraphic(screenPos, wPx / 2f)
+                        drawGoldenDumplingGraphic(screenPos, wPx / 2f, goldSprite)
                     }
                     RunnerEntityType.POWERUP_SHIELD -> {
                         // Rainbow Bubble Shield Power-Up
@@ -815,6 +822,7 @@ fun PelmenRunnerScreen(
             rotate(degrees = baseRotation, pivot = heroScreenPos) {
                 scale(scaleX = finalScaleX, scaleY = finalScaleY, pivot = heroScreenPos) {
                     drawPelmenSixHeroGraphic(
+                        sprite = heroSprite,
                         center = heroScreenPos,
                         radius = heroRadiusPx,
                         isGrounded = physicsEngine.isGrounded,
@@ -1772,6 +1780,7 @@ private fun StickerItemCard(
 // ==========================================
 
 private fun DrawScope.drawPelmenSixHeroGraphic(
+    sprite: ImageBitmap,
     center: Offset,
     radius: Float,
     isGrounded: Boolean,
@@ -1802,92 +1811,17 @@ private fun DrawScope.drawPelmenSixHeroGraphic(
     drawCircle(color = Color(0xFFFFCC80), radius = legR, center = Offset(center.x + radius * 0.45f - legOffset, legY))
     drawCircle(color = ColorInk, radius = legR, center = Offset(center.x + radius * 0.45f - legOffset, legY), style = inkStroke)
 
-    // Main Dumpling Body (Soft Pill / Oval Shape)
-    val bodyPath = Path().apply {
-        val left = center.x - radius
-        val right = center.x + radius
-        val top = center.y - radius * 0.9f
-        val bottom = center.y + radius * 0.85f
-
-        moveTo(left + radius * 0.3f, top)
-        // Fluted Dumpling Folds on top
-        val crestCount = 4
-        val step = (radius * 1.4f) / crestCount
-        for (i in 0 until crestCount) {
-            val cx = left + radius * 0.3f + i * step + step / 2f
-            val cy = top - 10.dp.toPx()
-            val ex = left + radius * 0.3f + (i + 1) * step
-            quadraticBezierTo(cx, cy, ex, top)
-        }
-        // Round bottom
-        cubicTo(right + 6.dp.toPx(), center.y, right, bottom, center.x, bottom + 4.dp.toPx())
-        cubicTo(left, bottom, left - 6.dp.toPx(), center.y, left + radius * 0.3f, top)
-        close()
-    }
-
-    // Body Fill (Warm Dumpling Cream)
-    drawPath(
-        path = bodyPath,
-        brush = Brush.radialGradient(
-            colors = listOf(
-                if (isBoosting) Color(0xFFFFEB3B) else Color.White,
-                if (isBoosting) Color(0xFFFF9800) else Color(0xFFFFF9C4),
-                Color(0xFFFFE082)
-            ),
-            center = Offset(center.x - radius * 0.2f, center.y - radius * 0.2f),
-            radius = radius * 1.2f
-        )
-    )
-    drawPath(path = bodyPath, color = ColorInk, style = inkStroke)
-
-    // Rosy Pink Cheeks
-    drawCircle(color = Color(0xFFFF80AB).copy(alpha = 0.65f), radius = radius * 0.18f, center = Offset(center.x - radius * 0.48f, center.y + radius * 0.18f))
-    drawCircle(color = Color(0xFFFF80AB).copy(alpha = 0.65f), radius = radius * 0.18f, center = Offset(center.x + radius * 0.48f, center.y + radius * 0.18f))
-
-    // Expressive Eyes
-    val eyeR = radius * 0.14f
-    val leftEyeCenter = Offset(center.x - radius * 0.28f, center.y - radius * 0.05f)
-    val rightEyeCenter = Offset(center.x + radius * 0.28f, center.y - radius * 0.05f)
-
-    if (verticalVelocity < -6f) {
-        // Jumping up: Excited Big Eyes
-        drawCircle(color = ColorInk, radius = eyeR * 1.15f, center = leftEyeCenter)
-        drawCircle(color = ColorWhite, radius = eyeR * 0.5f, center = Offset(leftEyeCenter.x - 3.dp.toPx(), leftEyeCenter.y - 3.dp.toPx()))
-        drawCircle(color = ColorInk, radius = eyeR * 1.15f, center = rightEyeCenter)
-        drawCircle(color = ColorWhite, radius = eyeR * 0.5f, center = Offset(rightEyeCenter.x - 3.dp.toPx(), rightEyeCenter.y - 3.dp.toPx()))
-    } else {
-        // Happy Running Eyes
-        drawCircle(color = ColorInk, radius = eyeR, center = leftEyeCenter)
-        drawCircle(color = ColorWhite, radius = eyeR * 0.4f, center = Offset(leftEyeCenter.x - 2.dp.toPx(), leftEyeCenter.y - 2.dp.toPx()))
-        drawCircle(color = ColorInk, radius = eyeR, center = rightEyeCenter)
-        drawCircle(color = ColorWhite, radius = eyeR * 0.4f, center = Offset(rightEyeCenter.x - 2.dp.toPx(), rightEyeCenter.y - 2.dp.toPx()))
-    }
-
-    // Happy Mouth
-    val mouthPath = Path().apply {
-        val mx = center.x
-        val my = center.y + radius * 0.32f
-        moveTo(mx - 10.dp.toPx(), my)
-        quadraticBezierTo(mx, my + 14.dp.toPx(), mx + 10.dp.toPx(), my)
-        close()
-    }
-    drawPath(mouthPath, color = Color(0xFFD81B60))
-    drawPath(mouthPath, color = ColorInk, style = Stroke(width = 2.dp.toPx()))
-
-    // Red Headband with "67"
-    val bandY = center.y - radius * 0.35f
-    drawRoundRect(
-        color = Color(0xFFFF1744),
-        topLeft = Offset(center.x - radius * 0.72f, bandY - 6.dp.toPx()),
-        size = Size(radius * 1.44f, 13.dp.toPx()),
-        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-    )
-    drawRoundRect(
-        color = ColorInk,
-        topLeft = Offset(center.x - radius * 0.72f, bandY - 6.dp.toPx()),
-        size = Size(radius * 1.44f, 13.dp.toPx()),
-        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-        style = Stroke(width = 2.dp.toPx())
+    // Тело — запечённая 3D-модель пельменя (лицо уже нарисовано на модели)
+    val sh = radius * 2.5f
+    val sw = sh * sprite.width / sprite.height
+    drawImage(
+        image = sprite,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(sprite.width, sprite.height),
+        dstOffset = IntOffset((center.x - sw / 2f).toInt(), (center.y + radius * 0.95f - sh).toInt()),
+        dstSize = IntSize(sw.toInt(), sh.toInt()),
+        colorFilter = if (isBoosting) ColorFilter.tint(Color(0x66FFB300), BlendMode.SrcAtop) else null,
+        filterQuality = FilterQuality.High
     )
 }
 
@@ -2002,25 +1936,18 @@ private fun DrawScope.drawStarCoinGraphic(center: Offset, radius: Float) {
     drawStarGraphic(center, radius * 0.7f, ColorWhite)
 }
 
-private fun DrawScope.drawGoldenDumplingGraphic(center: Offset, radius: Float) {
+private fun DrawScope.drawGoldenDumplingGraphic(center: Offset, radius: Float, sprite: ImageBitmap) {
     drawCircle(color = Color(0xFFFFEB3B).copy(alpha = 0.4f), radius = radius * 1.5f, center = center)
-
-    // Golden dumpling shape
-    val dPath = Path().apply {
-        moveTo(center.x - radius, center.y)
-        quadraticBezierTo(center.x, center.y - radius * 1.2f, center.x + radius, center.y)
-        quadraticBezierTo(center.x, center.y + radius * 0.9f, center.x - radius, center.y)
-        close()
-    }
-    drawPath(
-        path = dPath,
-        brush = Brush.radialGradient(
-            colors = listOf(ColorWhite, Color(0xFFFFD700), Color(0xFFFF8F00)),
-            center = center,
-            radius = radius * 1.2f
-        )
+    val sh = radius * 2.4f
+    val sw = sh * sprite.width / sprite.height
+    drawImage(
+        image = sprite,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(sprite.width, sprite.height),
+        dstOffset = IntOffset((center.x - sw / 2f).toInt(), (center.y - sh / 2f).toInt()),
+        dstSize = IntSize(sw.toInt(), sh.toInt()),
+        filterQuality = FilterQuality.High
     )
-    drawPath(path = dPath, color = ColorInk, style = Stroke(width = 2.5.dp.toPx()))
 }
 
 private fun DrawScope.drawBoosterGateGraphic(center: Offset, width: Float, height: Float) {

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import android.hardware.Sensor
@@ -23,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -671,6 +675,7 @@ fun CradleRoomScreen(
     }
 
     // ───────────────────────── интерфейс ─────────────────────────
+    val teddyImg = ImageBitmap.imageResource(R.drawable.sc_teddy)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -738,6 +743,29 @@ fun CradleRoomScreen(
             // пол и коврик
             drawRect(Brush.verticalGradient(listOf(Color(0xFF5A4C6E), Color(0xFF3E3454)), startY = h * 0.8f, endY = h), Offset(0f, h * 0.8f), Size(w, h * 0.2f))
             drawOval(Color(0xFF8D82C8).copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.76f), Size(w * 0.84f, h * 0.1f))
+            // плюшевый мишка (запечённая 3D-модель) сидит на коврике и дышит; когда малыш спит — клонит голову
+            run {
+                val th = h * 0.2f
+                val tw = th * teddyImg.width / teddyImg.height
+                val breath = sin(t * 1.6f) * 0.02f
+                val tx = w * 0.12f
+                val ty = h * 0.835f
+                withTransform({
+                    translate(tx, ty)
+                    rotate(if (asleep) -6f else 0f, pivot = Offset.Zero)
+                    scale(1f - breath * 0.6f, 1f + breath, pivot = Offset.Zero)
+                }) {
+                    drawImage(
+                        image = teddyImg,
+                        srcOffset = IntOffset.Zero,
+                        srcSize = IntSize(teddyImg.width, teddyImg.height),
+                        dstOffset = IntOffset((-tw / 2f).toInt(), (-th).toInt()),
+                        dstSize = IntSize(tw.toInt(), th.toInt()),
+                        alpha = if (asleep) 0.85f else 1f,
+                        filterQuality = FilterQuality.High
+                    )
+                }
+            }
 
             // мобиль
             val mp = mobilePos()

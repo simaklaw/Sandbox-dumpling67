@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.example.R
+import androidx.compose.ui.res.imageResource
 import com.example.shared.drawPuzikCostume
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1032,6 +1033,7 @@ fun ShopRoomScreen(
             .fillMaxSize()
             .onSizeChanged { boxSize = it }
     ) {
+        val mascotImg = ImageBitmap.imageResource(R.drawable.sc_dumpling_pelmen)
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -1065,6 +1067,20 @@ fun ShopRoomScreen(
             // стена
             drawRect(Brush.verticalGradient(listOf(Color(0xFFFFE7BF), Color(0xFFFFD2A0)), 0f, cY), Offset.Zero, Size(w, cY))
             for (i in 0 until 10) if (i % 2 == 0) drawRect(Color.White.shA(0.18f), Offset(w * i / 10f, 0f), Size(w / 10f, cY))
+            // пельмешек-талисман (запечённая 3D-модель) подпрыгивает на стене у вывески
+            run {
+                val mh = cY * 0.26f
+                val mw = mh * mascotImg.width / mascotImg.height
+                val hop = kotlin.math.abs(sin(t * 2.2f)) * mh * 0.12f
+                drawImage(
+                    image = mascotImg,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(mascotImg.width, mascotImg.height),
+                    dstOffset = IntOffset((w * 0.86f - mw / 2f).toInt(), (cY * 0.72f - mh - hop).toInt()),
+                    dstSize = IntSize(mw.toInt(), mh.toInt()),
+                    filterQuality = FilterQuality.High
+                )
+            }
             // гирлянда флажков
             val gcol = listOf(Color(0xFFFF6B8A), Color(0xFFFFD43B), Color(0xFF4FC3FF), Color(0xFF6BE08C))
             val gp = Path().apply { moveTo(0f, h * 0.02f); quadraticTo(w * 0.5f, h * 0.085f, w, h * 0.02f) }

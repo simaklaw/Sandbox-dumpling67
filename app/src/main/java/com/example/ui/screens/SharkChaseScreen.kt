@@ -684,7 +684,7 @@ fun SharkChaseScreen(
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 50.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("🦈", fontSize = 22.sp)
+                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Fish, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF1E88E5), modifier = Modifier.size(26.dp))
                 Box(
                     Modifier.padding(horizontal = 6.dp).size(width = 150.dp, height = 12.dp)
                         .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
@@ -695,7 +695,7 @@ fun SharkChaseScreen(
                             .background(Color(0xFFFF5252), RoundedCornerShape(6.dp))
                     )
                 }
-                Text("👾", fontSize = 22.sp)
+                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Ghost, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF7E57C2), modifier = Modifier.size(26.dp))
             }
             if (hudWarn) {
                 Text(
@@ -729,7 +729,7 @@ fun SharkChaseScreen(
                             }
                         },
                     contentAlignment = Alignment.Center
-                ) { Text("🚀", fontSize = 42.sp) }
+                ) { androidx.compose.material3.Icon(com.example.shared.TablerIcons.Rocket, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFE53935), modifier = Modifier.size(50.dp)) }
             }
         }
 

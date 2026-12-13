@@ -268,11 +268,11 @@ fun JetBotScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     for (i in 0 until JetCfg.LIVES) {
-                        Text(if (i < livesUi) "❤️" else "🤍", fontSize = 26.sp)
+                        androidx.compose.material3.Icon(com.example.shared.TablerIcons.Heart, contentDescription = null, tint = if (i < livesUi) androidx.compose.ui.graphics.Color(0xFFE53935) else androidx.compose.ui.graphics.Color(0x55FFFFFF), modifier = Modifier.size(31.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    if (shieldUi) Text("🛡️", fontSize = 26.sp)
-                    if (boostUi) Text("⚡", fontSize = 26.sp)
+                    if (shieldUi) androidx.compose.material3.Icon(com.example.shared.TablerIcons.Shield, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF1E88E5), modifier = Modifier.size(31.dp))
+                    if (boostUi) androidx.compose.material3.Icon(com.example.shared.TablerIcons.Bolt, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(31.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("${levelUi + 1}/${JET_LEVELS.size} · ${JET_LEVELS[levelUi].name}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -356,7 +356,7 @@ fun JetBotScreen(
                                 .testTag("jetbot_home"),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("🏠", fontSize = 24.sp)
+                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Home, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(29.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Домой", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color(0xFF3A0728))
                         }

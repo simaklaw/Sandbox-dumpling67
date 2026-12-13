@@ -1036,7 +1036,7 @@ fun FunnyRunningBoobaScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(text = "⭐", fontSize = 28.sp)
+                    androidx.compose.material3.Icon(com.example.shared.TablerIcons.Star, contentDescription = null, tint = androidx.compose.ui.graphics.Color.Unspecified, modifier = Modifier.size(34.dp))
                     // Visual dots row inside jar (up to 5 dots)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(3.dp),

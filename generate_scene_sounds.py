@@ -11,7 +11,7 @@
   * sm3_boop, sm3_pet1..3, sm3_skin — «Смешинка»: «буп» по носу, тихие «мур-мур» поглаживания, смена цвета.
   * kc_munch1, kc_munch2 — жевание мишки: было шумовое «чавканье»; теперь тёплые «ням» из двух мягких маримбовых
                        капелек (без шума).
-  * grain_pour_loop, grain_scoop_loop — сыплющаяся крупа: тысячи крошечных зёрен-щелчков (бесшовная петля). Колокольчика нет.
+  * grain_pour_loop, grain_scoop_loop — сыплющаяся крупа: мягкое «шшш» (шум в узкой полосе, живая дрожь громкости, бесшовная петля). Ни колокольчика, ни тональных щелчков.
 
 Правила как у generate_polish_sounds.py: мягкая атака, пик ≤0,66, без клиппинга.
 Запуск:  python3 generate_scene_sounds.py       (нужны numpy, scipy, ffmpeg)
@@ -150,27 +150,23 @@ def s_munch(root, up):
 
 # ───────────────────────── крупа: бесшовные петли ─────────────────────────
 
-def grain_loop(sec, rate, lo, hi, tick_ms, gain, lp):
-    """Крупа сыплется: случайные крошечные зёрна-щелчки (rate в секунду, полоса lo..hi), без тональности.
-    Зёрна кладутся по кругу (по модулю длины), поэтому петля бесшовная."""
-    rng = np.random.default_rng(11 + int(rate))
+def grain_loop(sec, lo, hi, gain, seed, flutter=(3, 5, 8)):
+    """Крупа сыплется: мягкое «шшш» — шум, отфильтрованный в спектре (lo..hi Гц, плавные края), с живой дрожью
+    громкости. Шум строится в частотной области, поэтому он периодичен и петля бесшовная. Тональных щелчков нет."""
+    rng = np.random.default_rng(seed)
     n = int(sec * SR)
-    out = np.zeros(n)
-    count = int(sec * rate)
-    for _ in range(count):
-        at = rng.integers(0, n)
-        f = rng.uniform(lo, hi)
-        d = int(tick_ms / 1000 * SR * rng.uniform(0.6, 1.4))
-        t = np.arange(d) / SR
-        s = np.sin(2 * np.pi * f * t) * np.exp(-t * (3.2 / (tick_ms / 1000))) * rng.uniform(0.25, 1.0)
-        idx = (at + np.arange(d)) % n
-        out[idx] += s
-    # медленное «дыхание» потока, чтобы не звучало как ровный шум
-    tt_ = np.arange(n) / SR
-    out *= 0.8 + 0.2 * np.sin(2 * np.pi * (1.0 / sec) * 3 * tt_ + 1.1)
-    out = g.lowpass(out, lp)
-    out -= np.mean(out)
-    return out / np.max(np.abs(out)) * gain
+    spec = rng.normal(size=n // 2 + 1) + 1j * rng.normal(size=n // 2 + 1)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    shape = 1.0 / (1.0 + (lo / np.maximum(f, 1.0)) ** 4) / (1.0 + (f / hi) ** 4)
+    shape *= 1.0 / np.sqrt(1.0 + f / 900.0)          # чуть теплее: к верху спадает
+    x = np.fft.irfft(spec * shape, n)
+    t = np.arange(n) / SR
+    mod = 1.0
+    for k, c in enumerate(flutter):                    # целое число периодов за петлю => шов не слышен
+        mod = mod + 0.18 * np.sin(2 * np.pi * c / sec * t + rng.uniform(0, 6.28)) / (1 + 0.4 * k)
+    x = x * mod
+    x -= np.mean(x)
+    return x / np.max(np.abs(x)) * gain
 
 
 def jobs():
@@ -183,8 +179,8 @@ def jobs():
         "sm3_skin": s_skin,
         "kc_munch1": lambda: s_munch(260, 67),
         "kc_munch2": lambda: s_munch(300, 72),
-        "grain_pour_loop": lambda: grain_loop(1.6, 1500, 1800, 5200, 2.2, 0.42, 6500),
-        "grain_scoop_loop": lambda: grain_loop(1.4, 600, 900, 3200, 3.5, 0.40, 4200),
+        "grain_pour_loop": lambda: grain_loop(2.0, 700, 2600, 0.34, 21),
+        "grain_scoop_loop": lambda: grain_loop(1.6, 350, 1500, 0.34, 33, (2, 4, 7)),
     }
     for i, m in enumerate((79, 83, 86)):
         j[f"sm3_pet{i + 1}"] = (lambda m=m: s_pet(m))

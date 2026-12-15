@@ -47,6 +47,13 @@ private fun launchSpeed(power: Float, g: Float, reachPx: Float): Float {
     val vMax = sqrt(2f * g * reachPx * 0.95f)
     return vMax * (0.3f + 0.7f * power.coerceIn(0f, 1f))
 }
+/** Направление натяжения (единичный вектор): стрела летит против него и никогда ниже ~12° над горизонтом. */
+private fun upwardPull(dir: Offset): Offset {
+    val minY = sin(12f * PI.toFloat() / 180f)   // тянем вниз => dir.y > 0 => стрела летит вверх
+    if (dir.y >= minY) return dir
+    val x = if (dir.x >= 0f) sqrt(1f - minY * minY) else -sqrt(1f - minY * minY)
+    return Offset(x, minY)
+}
 private const val MAX_PULL_DP = 150f
 private const val MIN_PULL_DP = 28f
 private const val ARROW_LEN_DP = 64f
@@ -483,9 +490,8 @@ fun ScarecrowArcheryScreen(
                             change.consume()
                             if (isDraggingBow) {
                                 lastInteractionTime = System.currentTimeMillis()
-                                // тянуть можно только вниз: стрела летит вверх
-                                var next = bowDragOffsetPx + dragAmount
-                                next = Offset(next.x, max(0f, next.y))
+                                // тянуть можно в любую сторону; стрела полетит противоположно, но всегда немного вверх
+                                val next = bowDragOffsetPx + dragAmount
                                 val dist = next.getDistance()
                                 bowDragOffsetPx = if (dist > maxPullDistPx) next * (maxPullDistPx / dist) else next
                             }
@@ -493,7 +499,7 @@ fun ScarecrowArcheryScreen(
                         onDragEnd = {
                             if (isDraggingBow) {
                                 val pullDistance = bowDragOffsetPx.getDistance()
-                                val pullDirection = if (pullDistance > 0f) bowDragOffsetPx / pullDistance else Offset(0f, 1f)
+                                val pullDirection = if (pullDistance > 0f) upwardPull(bowDragOffsetPx / pullDistance) else Offset(0f, 1f)
                                 val power = (pullDistance / maxPullDistPx).coerceIn(0f, 1f)
 
                                 if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
@@ -576,7 +582,7 @@ fun ScarecrowArcheryScreen(
             val pullDist = bowDragOffsetPx.getDistance()
             val power = (pullDist / MAX_PULL_DP.dp.toPx()).coerceIn(0f, 1f)
             if (isDraggingBow && pullDist >= 20.dp.toPx()) {
-                val pullDirection = bowDragOffsetPx / pullDist
+                val pullDirection = upwardPull(bowDragOffsetPx / pullDist)
                 drawDottedTrajectory(
                     startPos = bCenter - pullDirection * 20f * density / 2.75f,
                     initialVelocity = -pullDirection * launchSpeed(power, GRAVITY_DP * density, bCenter.y),
@@ -1271,7 +1277,7 @@ private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: F
     )
 
     // Солнце с вращающимися лучами
-    val sun = Offset(width * 0.86f, height * 0.14f)
+    val sun = Offset(width * 0.22f, height * 0.2f)
     rotate(degrees = shift * 720f, pivot = sun) {
         for (k in 0 until 10) {
             rotate(degrees = k * 36f, pivot = sun) {

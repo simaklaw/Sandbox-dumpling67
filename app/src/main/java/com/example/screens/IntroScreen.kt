@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -146,7 +147,12 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
     var endAt by remember { mutableFloatStateOf(-1f) } // t, когда начали гаснуть
     var finished by remember { mutableStateOf(false) }
     var logoLanded by remember { mutableStateOf(false) }
-    var fanfare by remember { mutableStateOf(false) }
+
+    // Музыка заставки: колыбельная петлёй без пауз, пока заставка на экране
+    DisposableEffect(Unit) {
+        val music = soundManager.startLoop("intro_music")
+        onDispose { music?.let { soundManager.stopLoop(it, 400) } }
+    }
 
     LaunchedEffect(Unit) {
         var last = 0L
@@ -167,12 +173,8 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                 if (logoWobble >= 0f) { logoWobble += dt; if (logoWobble > 1.2f) logoWobble = -1f }
                 if (!logoLanded && t >= INTRO_ENTER_LOGO + 0.36f) {
                     logoLanded = true
-                    soundManager.play("pop", 0.7f)
+                    soundManager.playFxRaw("intro_land", 0.8f)
                     sparks.burst(viewSize.width / 2f, viewSize.height * 0.25f, 18, u, true)
-                }
-                if (!fanfare && t >= INTRO_BUTTON_AT) {
-                    fanfare = true
-                    soundManager.play("fanfare_short", 0.6f)
                 }
                 if (t >= INTRO_BUTTON_AT && endAt < 0f) {
                     idle += dt
@@ -225,7 +227,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                         return@detectTapGestures
                     }
                     // небо
-                    soundManager.play("confetti_rain", 0.5f)
+                    soundManager.playFxRaw("intro_spark", 0.7f)
                     sparks.burst(p.x, p.y, 28, u, false)
                 }
             }

@@ -398,8 +398,6 @@ def jobs():
         "whoosh_soft": s_whoosh_soft,
         "whoosh": s_whoosh,
         "fx_zone_transition": s_zone_transition,
-        "kc_munch1": lambda: s_munch(1.0, 0.0),
-        "kc_munch2": lambda: s_munch(1.13, 1.7),
         "pet_munch_1": lambda: s_munch(0.92, 0.6),
         "pet_munch_2": lambda: s_munch(1.06, 2.3),
         "fx_sh_yum": s_yum_happy,

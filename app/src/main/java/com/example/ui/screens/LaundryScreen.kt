@@ -109,6 +109,8 @@ private class LwImgs(private val r: Resources) {
     val cup = load(R.drawable.wl_cup)
     val foam = load(R.drawable.wl_foam)
     val dumpling = load(R.drawable.wl_dumpling)
+    val zelik = load(R.drawable.wl_zelik)          // мини-Зелик: 3×2 позы по 256 px
+    val funny = load(R.drawable.sc_alien_funny)    // весёлый зелёный «кузнечик» из заставки
 
     fun cleanOf(kind: Int): ImageBitmap = when (kind) {
         0 -> sockClean
@@ -1030,8 +1032,37 @@ fun LaundryScreen(
                 val puck = lwPucker(m.stageT)
                 // только позы с неподвижным корпусом (0–3): одежда нарисована по корпусу и не «съезжает»
                 val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 0, 2, 1, 0, 3)[beat % 6]
-                val kinds = m.items.map { it.kind }.distinct()
-                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], kinds, m.stageT - 0.7f, foam = false)
+                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], emptyList(), -1f, foam = false)
+                // мини-Зелик и «кузнечик» радуются вместе с пельмешком: прыгают в такт слева и справа
+                val dance = lwEase((m.stageT - 0.5f) / 0.5f) * (1f - lwEase((m.stageT - 5.4f) / 0.9f))
+                if (dance > 0.01f) {
+                    val bt = m.stageT * 7.2f
+                    for (side in intArrayOf(-1, 1)) {
+                        val hop = abs(sin(bt + if (side < 0) 0f else 1.6f)) * h * 0.06f * dance
+                        val bx = pose[0] + side * w * 0.3f
+                        val by = h * 0.5f - hop
+                        val sw = sin(bt * 0.5f + side) * 10f * dance
+                        if (side < 0) {
+                            val cellPx = imgs.zelik.width / 3
+                            val sz = (w * 0.26f * dance).toInt()
+                            withTransform({ translate(bx, by); rotate(sw, Offset(0f, sz * 0.45f)) }) {
+                                drawImage(
+                                    imgs.zelik, srcOffset = IntOffset(0, 0), srcSize = IntSize(cellPx, cellPx),
+                                    dstOffset = IntOffset(-sz / 2, -sz / 2), dstSize = IntSize(sz, sz), filterQuality = FilterQuality.Medium
+                                )
+                            }
+                        } else {
+                            val sh = (w * 0.3f * dance).toInt()
+                            val swd = (sh * imgs.funny.width / imgs.funny.height.toFloat()).toInt()
+                            withTransform({ translate(bx, by); rotate(sw, Offset(0f, sh * 0.45f)) }) {
+                                drawImage(
+                                    imgs.funny, dstOffset = IntOffset(-swd / 2, -sh / 2), dstSize = IntSize(swd, sh),
+                                    filterQuality = FilterQuality.Medium
+                                )
+                            }
+                        }
+                    }
+                }
                 // «губки бантиком» вместо открытой улыбки, пока пельмешек целует
                 if (puck > 0.01f) {
                     withTransform({ translate(pose[0], pose[1]); rotate(pose[3], Offset.Zero) }) {
@@ -1041,7 +1072,7 @@ fun LaundryScreen(
             } else {
                 val cell = w * 0.2f * LW_ZK
                 val a = lwIdle(m.stage, t)
-                lwZelik(imgs, a.pose, dp.x, dp.y - a.hop * h, cell, a.rot, 1f, a.sy, emptyList(), -1f, foam = true)
+                lwZelik(imgs, a.pose, dp.x, dp.y - a.hop * h, cell, a.rot, 1f, a.sy, emptyList(), -1f, foam = false)
             }
 
             // пузыри

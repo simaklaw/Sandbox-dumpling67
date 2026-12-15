@@ -1324,7 +1324,7 @@ fun PelmenRunnerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(text = "⬇️", fontSize = 28.sp)
+                        androidx.compose.material3.Icon(com.example.shared.TablerIcons.ArrowDown, contentDescription = null, tint = ColorInk, modifier = Modifier.size(40.dp))
                     }
                 }
 

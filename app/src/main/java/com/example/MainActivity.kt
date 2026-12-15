@@ -275,6 +275,7 @@ fun MainAppScreen(
     var gameReturnsToMine by remember { mutableStateOf(false) }
     val openGame: (Int, String) -> Unit = { index, title ->
         gameReturnsToMine = activeScreenState is AppScreenState.Mine
+        soundManager.playFxRaw("room_enter", 0.85f) // вход в комнату: тёплый подъём маримбы
         activeScreenState = AppScreenState.Game(index, title)
     }
     val exitGame: (Int) -> Unit = { pageIndex ->

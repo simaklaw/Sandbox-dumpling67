@@ -745,10 +745,10 @@ fun CradleRoomScreen(
             drawOval(Color(0xFF8D82C8).copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.76f), Size(w * 0.84f, h * 0.1f))
             // плюшевый мишка (запечённая 3D-модель) сидит на коврике и дышит; когда малыш спит — клонит голову
             run {
-                val th = h * 0.2f
+                val th = h * 0.17f
                 val tw = th * teddyImg.width / teddyImg.height
                 val breath = sin(t * 1.6f) * 0.02f
-                val tx = w * 0.12f
+                val tx = w * 0.87f
                 val ty = h * 0.835f
                 withTransform({
                     translate(tx, ty)

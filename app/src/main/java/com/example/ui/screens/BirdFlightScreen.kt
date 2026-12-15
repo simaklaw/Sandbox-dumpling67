@@ -344,7 +344,7 @@ fun BirdFlightScreen(
     fun showNext() {
         if (m.pending.isEmpty()) return
         val id = m.pending.removeAt(0)
-        rewardSticker = BF_STICKERS[id]
+        // Наклейки убраны из интерфейса: награда (птичка, след, корона) открывается молча, с лёгкой вспышкой.
         snd(if (id == 5) "fx_bd_reward" else "fx_bd_unlock", 0.95f)
         haptics.vibratePop()
         spark(W() * 0.5f, H() * 0.4f, 24, 0xFFFFE066.toInt(), W() * 0.5f, 1.2f)
@@ -875,15 +875,6 @@ fun BirdFlightScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Brush.verticalGradient(listOf(Color(0xFFD8A0FF), Color(0xFF9B59E0))))
-                    .border(3.dp, Color.White, CircleShape)
-                    .clickable { stopDemo(); m.lastTouch = m.clock; showAlbum = true; snd("fx_bd_star", 0.7f) },
-                contentAlignment = Alignment.Center
-            ) { Canvas(Modifier.size(36.dp)) { bfStickerArt(5, Offset(size.width / 2, size.height / 2), size.width * 0.46f, birds, coinImg) } }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (k in 0..2) {
                     val open = (k == 0) || (k == 1 && (maskUi and 1) != 0) || (k == 2 && (maskUi and 4) != 0)

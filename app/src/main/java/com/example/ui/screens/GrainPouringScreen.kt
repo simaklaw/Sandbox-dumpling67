@@ -146,6 +146,9 @@ import kotlin.random.Random
  * у гороха откос пологий, зато зёрна крупные и прыгучие.
  * [scene] — цвет холмов на фоне (настроение «времени года» крупы).
  */
+/** Суффикс файла `grain_pour_<ключ>` для каждой крупы (порядок как в GRAIN_TYPES: песок, рис, гречка, горох, чечевица). */
+private val GRAIN_SOUND_KEYS = listOf("sand", "rice", "buck", "peas", "lent")
+
 private class GrainType(
     val name: String,
     val emoji: String,
@@ -1755,10 +1758,10 @@ fun GrainPouringScreen(
         // Время на экране уже накоплено в world.time (секунды сессии).
         // ──────────────────────────────────────────────────────────────────
         when (ev) {
-            "lift" -> { world.everLifted++; soundPlayer.playPop(1.1f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "lower" -> { stopPour(); soundPlayer.playPop(0.8f) }
+            "lift" -> { world.everLifted++; soundManager.playFxRaw("kc_clink", 0.55f, 1.0f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "lower" -> { stopPour(); soundManager.playFxRaw("kc_pop", 0.55f, 0.9f) }
             "empty" -> soundManager.play("boing", volume = 0.5f)
-            "pourStart" -> { stopPour(); loopHandle = soundManager.startLoop("grain_pour") }
+            "pourStart" -> { stopPour(); loopHandle = soundManager.startLoop("grain_pour_" + GRAIN_SOUND_KEYS[world.typeIdx.coerceIn(0, GRAIN_SOUND_KEYS.lastIndex)]) }
             "done" -> { stopPour(); stars++; soundPlayer.playChime(1.2f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
             "milestone" -> { soundPlayer.playPop(1.5f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
             "nightOn" -> { night = true; soundPlayer.playPop(0.9f) }
@@ -1774,6 +1777,10 @@ fun GrainPouringScreen(
             "cloud" -> soundManager.play("boing", volume = 0.35f)
             "heapPoke" -> soundManager.play("boing", volume = 0.4f)
         }
+    }
+
+    LaunchedEffect(Unit) {
+        soundManager.preloadRaw(GRAIN_SOUND_KEYS.map { "grain_pour_$it" } + listOf("kc_clink", "kc_pop"))
     }
 
     DisposableEffect(Unit) {

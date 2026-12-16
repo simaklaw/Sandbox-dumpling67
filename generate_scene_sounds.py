@@ -9,8 +9,11 @@
                        играется петлёй, пока заставка не закончится.
   * intro_land, intro_spark — удар логотипа об землю и искорка по касанию неба.
   * sm3_boop, sm3_pet1..3, sm3_skin — «Смешинка»: «буп» по носу, тихие «мур-мур» поглаживания, смена цвета.
+  * kc_* — вся «Кастрюля чудес» заново: ингредиенты, пузырьки, помешивание, оценка блюда, «ням-ням».
+  * sm3_pel_hello/joy/wow/laugh/sleep — смешинка «Пельмень»: мягкие «голоски» без слов под настроения.
   * kc_munch1, kc_munch2 — жевание мишки: было шумовое «чавканье»; теперь тёплые «ням» из двух мягких маримбовых
                        капелек (без шума).
+  * grain_pour_sand/rice/buck/peas/lent — у каждой крупы свой звук пересыпания: песок — шёпот, рис — частые лёгкие зёрна, гречка — глуше, горох — редкие крупные «тук», чечевица — средние.
   * grain_pour_loop, grain_scoop_loop — сыплющаяся крупа: мягкое «шшш» (шум в узкой полосе, живая дрожь громкости, бесшовная петля). Ни колокольчика, ни тональных щелчков.
 
 Правила как у generate_polish_sounds.py: мягкая атака, пик ≤0,66, без клиппинга.
@@ -137,6 +140,192 @@ def s_skin():
     return finish(reverb(buf, 0.14), 0.58, 50.0, 3.0)
 
 
+# ───────────────────────── Смешинка «Пельмень»: голос из мягких «ля» ─────────────────────────
+
+def pvoice(f0, f1, sec, vib=0.0, vib_hz=6.0, gain=1.0, bright=0.35):
+    """Мягкий «голосок» без слов: плавный глиссандо тона с лёгким вибрато, тёплые гармоники, круглая огибающая."""
+    t = tt_(sec)
+    f = f0 + (f1 - f0) * (t / sec) ** 0.8
+    ph = 2 * np.pi * np.cumsum(f * (1 + vib * np.sin(2 * np.pi * vib_hz * t))) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph) * bright / 0.35 * 0.5 + 0.12 * np.sin(3 * ph) * bright
+    env = np.sin(np.pi * np.clip(t / sec, 0, 1)) ** 0.7
+    return x * env * gain
+
+
+def tt_(sec):
+    return np.arange(int(sec * SR)) / SR
+
+
+def s_pel_hello():
+    buf = np.zeros(int(0.7 * SR))
+    place(buf, pvoice(420, 560, 0.18, 0.01), 0.0, 0.8)
+    place(buf, pvoice(560, 760, 0.24, 0.015), 0.16, 0.8)
+    place(buf, glass(mtof(88), 0.4, 7.0), 0.3, 0.15)
+    return finish(reverb(g.lowpass(buf, 3600), 0.10), 0.56, 50.0, 6.0)
+
+
+def s_pel_joy():
+    buf = np.zeros(int(0.6 * SR))
+    for k, (a, b) in enumerate(((520, 660), (600, 760), (680, 860))):
+        place(buf, pvoice(a, b, 0.13, 0.02, 9.0), 0.0 + k * 0.15, 0.75)
+    return finish(reverb(g.lowpass(buf, 3600), 0.08), 0.52, 40.0, 5.0)
+
+
+def s_pel_wow():
+    buf = np.zeros(int(0.55 * SR))
+    place(buf, pvoice(330, 720, 0.20, 0.0), 0.0, 0.85)
+    place(buf, pvoice(720, 520, 0.22, 0.03, 8.0), 0.18, 0.6)
+    place(buf, pluck(84, 0.3, 9.0, 0.6, 0.0), 0.02, 0.3)
+    return finish(reverb(g.lowpass(buf, 3600), 0.10), 0.56, 45.0, 4.0)
+
+
+def s_pel_laugh():
+    buf = np.zeros(int(1.3 * SR))
+    for k in range(7):
+        f = 640 - k * 22
+        place(buf, pvoice(f, f * 1.12, 0.10, 0.03, 10.0), 0.0 + k * 0.145, 0.8 * (1 - k * 0.06))
+    place(buf, glass(mtof(91), 0.8, 5.0), 0.05, 0.10)
+    return finish(reverb(g.lowpass(buf, 3600), 0.10), 0.56, 60.0, 5.0)
+
+
+def s_pel_sleep():
+    buf = np.zeros(int(1.4 * SR))
+    place(buf, pvoice(540, 250, 1.0, 0.03, 4.0), 0.0, 0.7)
+    place(buf, pluck(67, 0.9, 4.0, 0.7, 0.1), 0.55, 0.4)
+    return finish(reverb(g.lowpass(buf, 3000), 0.16), 0.5, 120.0, 8.0)
+
+
+# ───────────────────────── «Кастрюля чудес»: вся кухня заново ─────────────────────────
+# Тёплая маримба, мягкое стекло и «капельки». Без белого шума и острых щелчков, все короче 1,2 с, пик ≤0,62.
+
+def _soft(x, peak=0.58, fade=40.0, fin=4.0, lp=3600, wet=0.08):
+    return finish(reverb(g.lowpass(x, lp), wet), peak, fade, fin)
+
+
+def k_flour():      # лёгкое «пых»: мягкая нота с тёплым выдохом из двух капелек
+    buf = np.zeros(int(0.45 * SR))
+    place(buf, drop(300, 150, 0.30, 0.10, 9, 0.4), 0.0, 0.7)
+    place(buf, pluck(64, 0.35, 8.0, 0.7, 0.0), 0.0, 0.8)
+    place(buf, glass(mtof(91), 0.3, 9.0), 0.05, 0.10)
+    return _soft(buf, 0.52)
+
+
+def k_meat():       # тёплый деревянный «ток-ток»
+    buf = np.zeros(int(0.4 * SR))
+    place(buf, pluck(52, 0.3, 9.0, 1.0, 0.0), 0.0, 1.0)
+    place(buf, pluck(59, 0.25, 11.0, 0.7, 0.0), 0.10, 0.7)
+    return _soft(buf, 0.58, lp=3000)
+
+
+def k_egg():        # «тик-плюх»: звонкое постукивание и мягкая капелька
+    buf = np.zeros(int(0.45 * SR))
+    place(buf, pluck(88, 0.15, 18.0, 0.9, 0.0), 0.0, 0.8)
+    place(buf, drop(520, 260, 0.22, 0.08, 12, 0.3), 0.07, 0.8)
+    place(buf, glass(mtof(95), 0.3, 10.0), 0.09, 0.12)
+    return _soft(buf, 0.54)
+
+
+def k_greens():     # зелень: две лёгкие ноты вверх, как шуршание листочков
+    buf = np.zeros(int(0.5 * SR))
+    place(buf, pluck(79, 0.3, 11.0, 0.8, 0.1), 0.0, 0.8)
+    place(buf, pluck(84, 0.3, 11.0, 0.8, 0.1), 0.08, 0.8)
+    place(buf, pluck(88, 0.3, 11.0, 0.7, 0.1), 0.16, 0.7)
+    return _soft(buf, 0.52)
+
+
+def k_cheese():     # сыр: круглая «плюх» и весёлое «динь»
+    buf = np.zeros(int(0.5 * SR))
+    place(buf, drop(480, 300, 0.25, 0.07, 10, 0.4), 0.0, 0.8)
+    place(buf, pluck(72, 0.35, 8.0, 0.8, 0.1), 0.02, 0.8)
+    place(buf, glass(mtof(96), 0.4, 8.0), 0.09, 0.18)
+    return _soft(buf, 0.54)
+
+
+def k_splash():     # «плюх» воды: капелька вниз и всплеск тонов
+    buf = np.zeros(int(0.5 * SR))
+    place(buf, drop(720, 260, 0.28, 0.12, 10, 0.3), 0.0, 0.8)
+    place(buf, drop(980, 420, 0.2, 0.09, 14, 0.2), 0.05, 0.5)
+    place(buf, drop(640, 300, 0.2, 0.09, 16, 0.2), 0.11, 0.4)
+    return _soft(buf, 0.52)
+
+
+def k_whoosh():     # мягкий «вжух» тоном: плавный подъём, как взмах поварёшки
+    buf = np.zeros(int(0.45 * SR))
+    place(buf, pvoice(220, 520, 0.4, 0.0, bright=0.2), 0.0, 0.7)
+    return _soft(buf, 0.42, 120.0, 40.0, 2600)
+
+
+def k_bub(midi):    # пузырёк: «блюп» вверх
+    buf = np.zeros(int(0.28 * SR))
+    place(buf, drop(midi * 0.7, midi * 1.5, 0.22, 0.07, 13, 0.3), 0.0, 0.9)
+    return _soft(buf, 0.46, 40.0, 4.0, 3200, 0.05)
+
+
+def k_boil():       # кипение: два тёплых «бл-бульк»
+    buf = np.zeros(int(0.55 * SR))
+    place(buf, drop(180, 330, 0.18, 0.06, 12, 0.5), 0.0, 0.8)
+    place(buf, drop(230, 420, 0.18, 0.06, 12, 0.5), 0.2, 0.7)
+    place(buf, drop(200, 360, 0.16, 0.06, 14, 0.5), 0.36, 0.5)
+    return _soft(buf, 0.46, 40.0, 4.0, 2800, 0.05)
+
+
+def k_stir():       # помешивание: деревянный круглый «ту-ду»
+    buf = np.zeros(int(0.32 * SR))
+    place(buf, pluck(55, 0.22, 12.0, 0.9, 0.0), 0.0, 1.0)
+    place(buf, drop(260, 190, 0.2, 0.1, 12, 0.3), 0.02, 0.5)
+    return _soft(buf, 0.46, 30.0, 4.0, 2600, 0.04)
+
+
+def k_bell():       # блюдо идеально: тёплый мажорный аккорд-колокольчик
+    buf = np.zeros(int(1.2 * SR))
+    for at, m in ((0.0, 79), (0.08, 83), (0.16, 86), (0.26, 91)):
+        place(buf, glass(mtof(m), 0.9, 4.2), at, 0.55)
+        place(buf, pluck(m - 12, 0.5, 6.0, 0.6, 0.0), at, 0.45)
+    return _soft(buf, 0.6, 120.0, 4.0, 5200, 0.16)
+
+
+def k_sparkle():    # искорки вверх
+    buf = np.zeros(int(0.9 * SR))
+    for k, m in enumerate((84, 88, 91, 95, 98)):
+        place(buf, glass(mtof(m), 0.5, 7.0), k * 0.075, 0.38)
+    return _soft(buf, 0.5, 80.0, 4.0, 6500, 0.14)
+
+
+def k_sad():        # недоварено: тихое «ой» вниз, без драмы
+    buf = np.zeros(int(0.8 * SR))
+    place(buf, pvoice(430, 300, 0.55, 0.02, 5.0), 0.0, 0.7)
+    place(buf, pluck(55, 0.5, 6.0, 0.5, 0.0), 0.25, 0.5)
+    return _soft(buf, 0.46, 100.0, 8.0, 2800, 0.1)
+
+
+def k_sigh():       # переварено: мягкий выдох-«уфф»
+    buf = np.zeros(int(0.8 * SR))
+    place(buf, pvoice(520, 280, 0.65, 0.03, 4.0, bright=0.2), 0.0, 0.7)
+    return _soft(buf, 0.44, 120.0, 10.0, 2600, 0.1)
+
+
+def k_yum():        # «м-м-м, вкусно!»: довольный подъём и тёплая нота
+    buf = np.zeros(int(0.8 * SR))
+    place(buf, pvoice(330, 460, 0.28, 0.025, 6.0), 0.0, 0.7)
+    place(buf, pvoice(460, 410, 0.3, 0.03, 6.0), 0.26, 0.6)
+    place(buf, pluck(72, 0.5, 6.0, 0.6, 0.1), 0.34, 0.6)
+    place(buf, glass(mtof(88), 0.5, 7.0), 0.4, 0.14)
+    return _soft(buf, 0.54, 80.0, 6.0, 3600, 0.12)
+
+
+def k_clink():      # фарфоровый «динь»
+    buf = np.zeros(int(0.45 * SR))
+    place(buf, glass(mtof(96), 0.4, 10.0), 0.0, 0.7)
+    place(buf, pluck(84, 0.2, 18.0, 0.5, 0.0), 0.0, 0.4)
+    return _soft(buf, 0.48, 50.0, 3.0, 6500, 0.08)
+
+
+def k_pop():        # лопнул пузырь: круглый «поп»
+    buf = np.zeros(int(0.25 * SR))
+    place(buf, drop(520, 180, 0.2, 0.05, 18, 0.2), 0.0, 0.9)
+    return _soft(buf, 0.46, 30.0, 3.0, 3000, 0.04)
+
+
 # ───────────────────────── кормление мишки ─────────────────────────
 
 def s_munch(root, up):
@@ -169,6 +358,28 @@ def grain_loop(sec, lo, hi, gain, seed, flutter=(3, 5, 8)):
     return x / np.max(np.abs(x)) * gain
 
 
+def grain_pour(sec, lo, hi, hiss, rate, fc, tau_ms, gain, seed, flutter=(3, 5, 9)):
+    """Сыплется крупа: тихое «шшш» + отдельные зёрнышки. Зёрна — крошечные округлые «тик» (fc Гц, затухание tau_ms),
+    их частота (rate/с) и высота у каждой крупы свои: песок — почти шёпот, горох — редкие крупные «тук»."""
+    rng = np.random.default_rng(seed)
+    n = int(sec * SR)
+    base = grain_loop(sec, lo, hi, 1.0, seed, flutter) * hiss
+    ticks = np.zeros(n)
+    k = int(tau_ms / 1000 * SR * 6)
+    tk = np.arange(k) / SR
+    for _ in range(int(rate * sec)):
+        pos = int(rng.integers(0, n))
+        f = fc * rng.uniform(0.75, 1.3)
+        amp = rng.uniform(0.35, 1.0)
+        grain = np.sin(2 * np.pi * f * tk) * np.exp(-tk / (tau_ms / 1000)) * np.minimum(1.0, tk / 0.0012) * amp
+        idx = (pos + np.arange(k)) % n                   # по кругу: петля бесшовная
+        ticks[idx] += grain
+    x = base + ticks * 0.9
+    x = g.lowpass(x, hi * 1.2)
+    x -= np.mean(x)
+    return x / np.max(np.abs(x)) * gain
+
+
 def jobs():
     j = {
         "room_enter": s_room_enter,
@@ -177,8 +388,23 @@ def jobs():
         "intro_spark": s_intro_spark,
         "sm3_boop": s_boop,
         "sm3_skin": s_skin,
+        "sm3_pel_hello": s_pel_hello,
+        "sm3_pel_joy": s_pel_joy,
+        "sm3_pel_wow": s_pel_wow,
+        "sm3_pel_laugh": s_pel_laugh,
+        "sm3_pel_sleep": s_pel_sleep,
+        "kc_flour": k_flour, "kc_meat": k_meat, "kc_egg": k_egg, "kc_greens": k_greens, "kc_cheese": k_cheese,
+        "kc_splash": k_splash, "kc_whoosh": k_whoosh, "kc_boil": k_boil, "kc_stir": k_stir, "kc_bell": k_bell,
+        "kc_sparkle": k_sparkle, "kc_sad": k_sad, "kc_sigh": k_sigh, "kc_yum": k_yum, "kc_clink": k_clink, "kc_pop": k_pop,
+        "kc_bub1": lambda: k_bub(300), "kc_bub2": lambda: k_bub(360), "kc_bub3": lambda: k_bub(430), "kc_bub4": lambda: k_bub(510),
         "kc_munch1": lambda: s_munch(260, 67),
         "kc_munch2": lambda: s_munch(300, 72),
+        # у каждой крупы свой звук: (сек, lo, hi, шшш, зёрен/с, высота зерна, затухание мс, громкость, seed)
+        "grain_pour_sand": lambda: grain_pour(2.0, 900, 3000, 1.0, 40, 3200, 1.2, 0.34, 11),
+        "grain_pour_rice": lambda: grain_pour(2.0, 1500, 4200, 0.55, 150, 3800, 1.4, 0.34, 12),
+        "grain_pour_buck": lambda: grain_pour(2.0, 700, 2800, 0.6, 110, 2200, 2.0, 0.36, 13),
+        "grain_pour_peas": lambda: grain_pour(2.0, 500, 2200, 0.25, 26, 1300, 4.5, 0.38, 14, (2, 4, 7)),
+        "grain_pour_lent": lambda: grain_pour(2.0, 800, 3200, 0.4, 70, 2000, 2.6, 0.36, 15),
         "grain_pour_loop": lambda: grain_loop(2.0, 700, 2600, 0.34, 21),
         "grain_scoop_loop": lambda: grain_loop(1.6, 350, 1500, 0.34, 33, (2, 4, 7)),
     }

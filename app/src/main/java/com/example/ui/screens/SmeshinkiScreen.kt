@@ -46,7 +46,7 @@ import java.io.ByteArrayInputStream
  * «Смешинки» (комната 21): пушистая смешинка Mochi-Puff из репозитория simaklaw/Smeschinki
  * (three.js, шерсть на шейдерах), запечённая в assets/smesh. Всё работает офлайн: запросы не к нашему
  * виртуальному хосту глушатся, камеры и сети нет. Тап по смешинке — «буп», поглаживание — тихое «мур»,
- * внизу четыре цвета шерсти. Звук делает Kotlin через мост AndroidSmesh (файлы sm3_*), вибрация — лёгкая.
+ * внизу четыре цвета шерсти и пятая кнопка — «Пельмень» (3D-пельмень с настроениями: удивление, смех, радость, сон). Звук делает Kotlin через мост AndroidSmesh (файлы sm3_*), вибрация — лёгкая.
  * Исходники страницы — tools/smeshinki_web (сборка esbuild → assets/smesh/smesh.js).
  */
 private const val SM_HOST = "appassets.androidplatform.net"
@@ -62,7 +62,8 @@ private val SM_SKINS = listOf(
     Color(0xFFFF9EC7) to Color(0xFF5E2BFF),
     Color(0xFFFDE68A) to Color(0xFF7C3F14),
     Color(0xFF67E8F9) to Color(0xFF131638),
-    Color(0xFFBBF7D0) to Color(0xFF1E4631)
+    Color(0xFFBBF7D0) to Color(0xFF1E4631),
+    Color(0xFFFFE8B4) to Color(0xFFE0A860)   // 4: «Пельмень» — отдельная смешинка из теста
 )
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -74,6 +75,9 @@ fun SmeshinkiScreen(
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        soundManager.preloadRaw(listOf("sm3_boop", "sm3_pet1", "sm3_pet2", "sm3_pet3", "sm3_skin", "sm3_pel_hello", "sm3_pel_joy", "sm3_pel_wow", "sm3_pel_laugh", "sm3_pel_sleep"))
+    }
     var skin by remember { mutableIntStateOf(0) }
     val main = remember { Handler(Looper.getMainLooper()) }
     var lastPetMs = 0L
@@ -100,6 +104,25 @@ fun SmeshinkiScreen(
                         lastPetMs = now
                         petIdx = (petIdx + 1) % 3
                         soundManager.playFxRaw("sm3_pet${petIdx + 1}", 0.5f + 0.4f * strength.coerceIn(0f, 1f))
+                    }
+                }
+                @JavascriptInterface fun pelEmotion(name: String) {
+                    main.post {
+                        val file = when (name) {
+                            "hello" -> "sm3_pel_hello"
+                            "joy" -> {
+                                val now = System.currentTimeMillis()
+                                if (now - lastPetMs < 500L) return@post
+                                lastPetMs = now
+                                "sm3_pel_joy"
+                            }
+                            "wow" -> "sm3_pel_wow"
+                            "laugh" -> "sm3_pel_laugh"
+                            "sleep" -> "sm3_pel_sleep"
+                            else -> return@post
+                        }
+                        soundManager.playFxRaw(file, 0.85f)
+                        if (name == "wow" || name == "laugh") haptics.vibrateShort()
                     }
                 }
                 @JavascriptInterface fun ready() {}
@@ -137,21 +160,21 @@ fun SmeshinkiScreen(
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFFD9C2))) {
         AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
         Row(
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 22.dp)
         ) {
             SM_SKINS.forEachIndexed { i, (tip, base) ->
                 val picked = skin == i
                 Box(
                     modifier = Modifier
-                        .size(if (picked) 64.dp else 56.dp)
+                        .size(if (picked) 58.dp else 50.dp)
                         .clip(CircleShape)
                         .background(Brush.linearGradient(listOf(tip, base)))
                         .border(BorderStroke(if (picked) 4.dp else 2.dp, if (picked) Color.White else Color(0xB3FFFFFF)), CircleShape)
                         .clickable {
                             skin = i
                             webView.evaluateJavascript("setSkin($i)", null)
-                            soundManager.playFxRaw("sm3_skin", 0.8f)
+                            if (i != 4) soundManager.playFxRaw("sm3_skin", 0.8f)
                             haptics.vibrateShort()
                         }
                 )

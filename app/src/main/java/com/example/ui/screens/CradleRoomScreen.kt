@@ -743,25 +743,27 @@ fun CradleRoomScreen(
             // пол и коврик
             drawRect(Brush.verticalGradient(listOf(Color(0xFF5A4C6E), Color(0xFF3E3454)), startY = h * 0.8f, endY = h), Offset(0f, h * 0.8f), Size(w, h * 0.2f))
             drawOval(Color(0xFF8D82C8).copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.76f), Size(w * 0.84f, h * 0.1f))
-            // плюшевый мишка (запечённая 3D-модель) сидит на коврике и дышит; когда малыш спит — клонит голову
+            // плюшевый мишка: мягкая игрушка, брошенная на коврик — лежит на боку, чуть завалившись, и едва заметно «дышит»
             run {
-                val th = h * 0.10f
+                val th = h * 0.115f
                 val tw = th * teddyImg.width / teddyImg.height
-                val breath = sin(t * 1.6f) * 0.02f
-                val tx = w * 0.87f
-                val ty = h * 0.825f
+                val breath = sin(t * 1.4f) * 0.012f
+                val cx = w * 0.80f
+                val cy = h * 0.835f
+                // мягкая тень под игрушкой
+                drawOval(Color(0xFF241C38).copy(alpha = 0.32f), Offset(cx - th * 0.62f, cy + th * 0.16f), Size(th * 1.24f, th * 0.30f))
                 withTransform({
-                    translate(tx, ty)
-                    rotate(if (asleep) -6f else 0f, pivot = Offset.Zero)
-                    scale(1f - breath * 0.6f, 1f + breath, pivot = Offset.Zero)
+                    translate(cx, cy)
+                    rotate(if (asleep) -78f else -84f, pivot = Offset.Zero)
+                    scale(1f + breath, 1f - breath * 0.6f, pivot = Offset.Zero)
                 }) {
                     drawImage(
                         image = teddyImg,
                         srcOffset = IntOffset.Zero,
                         srcSize = IntSize(teddyImg.width, teddyImg.height),
-                        dstOffset = IntOffset((-tw / 2f).toInt(), (-th).toInt()),
+                        dstOffset = IntOffset((-tw / 2f).toInt(), (-th / 2f).toInt()),
                         dstSize = IntSize(tw.toInt(), th.toInt()),
-                        alpha = if (asleep) 0.85f else 1f,
+                        alpha = if (asleep) 0.9f else 1f,
                         filterQuality = FilterQuality.High
                     )
                 }

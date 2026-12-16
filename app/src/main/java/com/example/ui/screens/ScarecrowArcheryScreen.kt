@@ -54,6 +54,11 @@ private fun upwardPull(dir: Offset): Offset {
     val x = if (dir.x >= 0f) sqrt(1f - minY * minY) else -sqrt(1f - minY * minY)
     return Offset(x, minY)
 }
+/**
+ * Натяжение «как ребёнок потянул»: тянуть тетиву можно вниз (рогатка) или просто махнуть пальцем вверх к чучелу.
+ * Взмах вверх зеркалится в натяжение вниз, поэтому стрела всегда летит туда, куда указывает палец.
+ */
+private fun aimPull(off: Offset): Offset = if (off.y < 0f) Offset(-off.x, -off.y) else off
 private const val MAX_PULL_DP = 150f
 private const val MIN_PULL_DP = 28f
 private const val ARROW_LEN_DP = 64f
@@ -499,7 +504,8 @@ fun ScarecrowArcheryScreen(
                         onDragEnd = {
                             if (isDraggingBow) {
                                 val pullDistance = bowDragOffsetPx.getDistance()
-                                val pullDirection = if (pullDistance > 0f) upwardPull(bowDragOffsetPx / pullDistance) else Offset(0f, 1f)
+                                val aimed = aimPull(bowDragOffsetPx)
+                                val pullDirection = if (pullDistance > 0f) upwardPull(aimed / pullDistance) else Offset(0f, 1f)
                                 val power = (pullDistance / maxPullDistPx).coerceIn(0f, 1f)
 
                                 if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
@@ -582,7 +588,7 @@ fun ScarecrowArcheryScreen(
             val pullDist = bowDragOffsetPx.getDistance()
             val power = (pullDist / MAX_PULL_DP.dp.toPx()).coerceIn(0f, 1f)
             if (isDraggingBow && pullDist >= 20.dp.toPx()) {
-                val pullDirection = upwardPull(bowDragOffsetPx / pullDist)
+                val pullDirection = upwardPull(aimPull(bowDragOffsetPx) / pullDist)
                 drawDottedTrajectory(
                     startPos = bCenter - pullDirection * 20f * density / 2.75f,
                     initialVelocity = -pullDirection * launchSpeed(power, GRAVITY_DP * density, bCenter.y),
@@ -594,7 +600,7 @@ fun ScarecrowArcheryScreen(
             drawPlasticineBow(
                 center = bCenter,
                 width = bWidth,
-                dragOffset = bowDragOffsetPx,
+                dragOffset = aimPull(bowDragOffsetPx),
                 stringVib = vibDir * stringVibPx,
                 power = power,
                 isDragging = isDraggingBow,
@@ -1278,6 +1284,13 @@ private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: F
 
     // Солнце с вращающимися лучами
     val sun = Offset(width * 0.22f, height * 0.2f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0x66FFE9A0), Color(0x33FFE9A0), Color(0x00FFE9A0)),
+            center = sun, radius = 120f * u
+        ),
+        radius = 120f * u, center = sun
+    )
     rotate(degrees = shift * 720f, pivot = sun) {
         for (k in 0 until 10) {
             rotate(degrees = k * 36f, pivot = sun) {
@@ -1292,6 +1305,12 @@ private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: F
     }
     drawCircle(Color(0xFFFFD54F), 34f * u, sun)
     drawCircle(ColorInk, 34f * u, sun, style = Stroke(width = 3.dp.toPx()))
+    // добрая мордочка солнышка
+    drawCircle(ColorInk, 3.2f * u, Offset(sun.x - 11f * u, sun.y - 5f * u))
+    drawCircle(ColorInk, 3.2f * u, Offset(sun.x + 11f * u, sun.y - 5f * u))
+    drawArc(ColorInk, 20f, 140f, false, Offset(sun.x - 13f * u, sun.y - 3f * u), Size(26f * u, 18f * u), style = Stroke(2.4f * u, cap = StrokeCap.Round))
+    drawCircle(Color(0x66FF8A65), 5f * u, Offset(sun.x - 20f * u, sun.y + 6f * u))
+    drawCircle(Color(0x66FF8A65), 5f * u, Offset(sun.x + 20f * u, sun.y + 6f * u))
 
     // Облака, плывущие слева направо и по кругу
     val cloudY = floatArrayOf(0.10f, 0.19f, 0.07f)
@@ -1318,7 +1337,7 @@ private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: F
         lineTo(0f, height)
         close()
     }
-    drawPath(far, color = Color(0xFFB9E3B0))
+    drawPath(far, brush = Brush.verticalGradient(listOf(Color(0xFFC9EBC2), Color(0xFFA7D9A0)), startY = height * 0.40f, endY = height * 0.75f))
 
     // Ближний холм
     val hill = Path().apply {
@@ -1329,7 +1348,7 @@ private fun DrawScope.drawGardenBackground(width: Float, height: Float, shift: F
         lineTo(0f, height)
         close()
     }
-    drawPath(hill, color = Color(0xFFA5D6A7))
+    drawPath(hill, brush = Brush.verticalGradient(listOf(Color(0xFFAEDDB0), Color(0xFF8CCB8F)), startY = height * 0.48f, endY = height))
     drawPath(hill, color = ColorInk, style = Stroke(width = 3.dp.toPx()))
 
     // Забор

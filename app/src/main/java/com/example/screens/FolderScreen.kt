@@ -73,6 +73,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Жадная акула", "🦈", 35, ColorBlue, R.drawable.room_35),
             FolderItem("Птичка-летунья", "🐦", 44, ColorGreen, R.drawable.room_44),
             FolderItem("Ракетный робот", "🤖", 50, ColorBlue, R.drawable.room_50),
+            FolderItem("Лодка Пузика", "🚤", 57, ColorBlue),
             FolderItem("Гипертрасса", "🚀", 52, ColorPurple, R.drawable.room_52)
         ))
     ),
@@ -84,7 +85,8 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Пинбол", "🔮", 12, ColorYellow, R.drawable.room_12),
             FolderItem("Пиньята с Конфетами", "🪅", 17, ColorPink, R.drawable.room_17),
             FolderItem("Блок-пазл", "🧱", 48, ColorBlue, R.drawable.room_48),
-            FolderItem("Хваталка", "🕹️", 49, ColorPurple, R.drawable.room_49)
+            FolderItem("Хваталка", "🕹️", 49, ColorPurple, R.drawable.room_49),
+            FolderItem("Зелик-пожарный", "🚒", 56, ColorOrange)
         ))
     ),
     FolderType.CREATIVE to listOf(
@@ -130,7 +132,8 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Пузырчатая пленка", "📦", 20, ColorBlue, R.drawable.room_20),
             FolderItem("Бизиборд", "🎛️", 10, ColorGreen, R.drawable.room_10),
             FolderItem("Музыкальная колыбелька", "🌙", 39, ColorPurple, R.drawable.room_39),
-            FolderItem("Ксилофон и арфа", "🎶", 54, ColorOrange)
+            FolderItem("Ксилофон и арфа", "🎶", 54, ColorOrange),
+            FolderItem("Созвездия", "✨", 58, ColorPurple)
         ))
     )
 )

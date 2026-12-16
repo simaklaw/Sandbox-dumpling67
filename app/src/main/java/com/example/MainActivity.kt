@@ -451,6 +451,9 @@ fun MainAppScreen(
                                     53 -> FrogMosquitoScreen(repository = repository, soundPlayer = soundPlayer)
                                     54 -> XylophoneHarpScreen(repository = repository, soundPlayer = soundPlayer)
                                     55 -> MirrorBeadsScreen(repository = repository, soundPlayer = soundPlayer)
+                                    56 -> FireZelikScreen(repository = repository, soundPlayer = soundPlayer)
+                                    57 -> PuzikSubmarineScreen(repository = repository, soundPlayer = soundPlayer)
+                                    58 -> ConstellationScreen(repository = repository, soundPlayer = soundPlayer)
                                     23 -> BabyPhoneScreen(repository = repository, soundPlayer = soundPlayer)
                                 }
                                 }

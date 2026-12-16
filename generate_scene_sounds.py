@@ -380,6 +380,52 @@ def grain_pour(sec, lo, hi, hiss, rate, fc, tau_ms, gain, seed, flutter=(3, 5, 9
     return x / np.max(np.abs(x)) * gain
 
 
+# ───────────────────── ксилофон, арфа, бусинки, лягушка ─────────────────────
+
+XYL_MIDI = (72, 74, 76, 77, 79, 81, 83, 84)           # до-ре-ми-фа-соль-ля-си-до
+HARP_MIDI = (60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86)   # пентатоника, 12 струн
+BEAD_MIDI = (79, 81, 84, 86, 88)
+
+
+def s_xyl(midi):
+    buf = np.zeros(int(0.9 * SR))
+    place(buf, mallet(mtof(midi), 0.8, 5.5), 0.0, 1.0)
+    place(buf, drop(mtof(midi) * 0.5, mtof(midi) * 0.45, 0.05, 0.1, 40, 0.3), 0.0, 0.25)
+    return finish(g.lowpass(reverb(buf, 0.08), 5200), 0.6, 60.0, 2.0)
+
+
+def s_harp(midi):
+    buf = np.zeros(int(1.2 * SR))
+    place(buf, pluck(midi, 1.1, 3.2, 0.9, 0.1), 0.0, 1.0)
+    place(buf, glass(mtof(midi + 12), 0.5, 7.0), 0.0, 0.12)
+    return finish(g.lowpass(reverb(buf, 0.10), 4800), 0.58, 90.0, 2.0)
+
+
+def s_bead(midi):
+    buf = np.zeros(int(0.32 * SR))
+    place(buf, glass(mtof(midi), 0.3, 11.0), 0.0, 0.8)
+    return finish(g.lowpass(buf, 4200), 0.4, 40.0, 2.0)
+
+
+def s_frog_tongue():   # мягкий «плюп»: быстрый подъём тона
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, drop(260, 640, 0.18, 0.1, 16, 0.2), 0.0, 0.9)
+    return finish(g.lowpass(buf, 3400), 0.5, 40.0, 3.0)
+
+
+def s_frog_gulp():     # «ам!»: круглый тёплый глоток вниз + довольная ноточка
+    buf = np.zeros(int(0.5 * SR))
+    place(buf, drop(520, 190, 0.22, 0.12, 10, 0.3), 0.0, 0.9)
+    place(buf, pluck(79, 0.3, 8.0, 0.7, 0.05), 0.12, 0.5)
+    return finish(g.lowpass(reverb(buf, 0.06), 3600), 0.55, 50.0, 3.0)
+
+
+def s_frog_miss():     # тап мимо: тихое мягкое «пуф» вниз, без огорчения
+    buf = np.zeros(int(0.25 * SR))
+    place(buf, drop(420, 300, 0.15, 0.06, 18, 0.2), 0.0, 0.6)
+    return finish(g.lowpass(buf, 2600), 0.34, 40.0, 3.0)
+
+
 def jobs():
     j = {
         "room_enter": s_room_enter,
@@ -408,6 +454,15 @@ def jobs():
         "grain_pour_loop": lambda: grain_loop(2.0, 700, 2600, 0.34, 21),
         "grain_scoop_loop": lambda: grain_loop(1.6, 350, 1500, 0.34, 33, (2, 4, 7)),
     }
+    for i, m in enumerate(XYL_MIDI):
+        j[f"xyl_{i + 1}"] = (lambda m=m: s_xyl(m))
+    for i, m in enumerate(HARP_MIDI):
+        j[f"harp_{i + 1:02d}"] = (lambda m=m: s_harp(m))
+    for i, m in enumerate(BEAD_MIDI):
+        j[f"bead_{i + 1}"] = (lambda m=m: s_bead(m))
+    j["frog_tongue"] = s_frog_tongue
+    j["frog_gulp"] = s_frog_gulp
+    j["frog_miss"] = s_frog_miss
     for i, m in enumerate((79, 83, 86)):
         j[f"sm3_pet{i + 1}"] = (lambda m=m: s_pet(m))
     return j

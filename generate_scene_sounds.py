@@ -426,6 +426,31 @@ def s_frog_miss():     # тап мимо: тихое мягкое «пуф» в�
     return finish(g.lowpass(buf, 2600), 0.34, 40.0, 3.0)
 
 
+NUM_MIDI = (72, 74, 76, 79, 81, 84, 86, 88, 91, 93)
+
+
+def s_num(midi):      # лопнул пузырь с цифрой: тёплая нота + капелька
+    buf = np.zeros(int(0.7 * SR))
+    place(buf, drop(mtof(midi) * 0.8, mtof(midi) * 1.6, 0.12, 0.1, 18, 0.2), 0.0, 0.5)
+    place(buf, glass(mtof(midi), 0.6, 5.5), 0.02, 0.9)
+    return finish(g.lowpass(reverb(buf, 0.08), 4600), 0.56, 60.0, 2.0)
+
+
+def s_fire_spawn():   # вспыхнул огонёк: мягкий «пуф» вверх, без шума
+    buf = np.zeros(int(0.4 * SR))
+    place(buf, drop(180, 330, 0.3, 0.1, 9, 0.3), 0.0, 0.8)
+    place(buf, pluck(60, 0.3, 8.0, 0.6, 0.0), 0.0, 0.5)
+    return finish(g.lowpass(buf, 2400), 0.45, 50.0, 4.0)
+
+
+def s_fire_out():     # потушили: быстрый «пшик» вниз и весёлая звёздочка
+    buf = np.zeros(int(0.55 * SR))
+    place(buf, drop(700, 240, 0.22, 0.1, 12, 0.3), 0.0, 0.7)
+    place(buf, glass(mtof(88), 0.4, 8.0), 0.1, 0.4)
+    place(buf, glass(mtof(95), 0.4, 8.0), 0.2, 0.3)
+    return finish(g.lowpass(reverb(buf, 0.07), 4600), 0.52, 50.0, 3.0)
+
+
 def jobs():
     j = {
         "room_enter": s_room_enter,
@@ -460,6 +485,10 @@ def jobs():
         j[f"harp_{i + 1:02d}"] = (lambda m=m: s_harp(m))
     for i, m in enumerate(BEAD_MIDI):
         j[f"bead_{i + 1}"] = (lambda m=m: s_bead(m))
+    for i, m in enumerate(NUM_MIDI):
+        j[f"num_{i + 1:02d}"] = (lambda m=m: s_num(m))
+    j["fire_spawn"] = s_fire_spawn
+    j["fire_out"] = s_fire_out
     j["frog_tongue"] = s_frog_tongue
     j["frog_gulp"] = s_frog_gulp
     j["frog_miss"] = s_frog_miss

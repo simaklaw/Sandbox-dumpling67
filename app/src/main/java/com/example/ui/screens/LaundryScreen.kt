@@ -382,6 +382,11 @@ fun LaundryScreen(
         haptics.vibratePop()
         val c = drumC()
         burst(2, c.x, c.y, 18, Color(0xFFFFFFFF), W() * 0.5f, W() * 0.02f, up = 40f)
+        // все непролопанные пузыри лопаются вместе с окончанием стирки, в барабане не остаётся ни одного
+        for (b in m.bubbles) if (b.alive) {
+            b.alive = false
+            burst(1, b.x, b.y, 4, b.tint.copy(alpha = 0.8f), W() * 0.12f, W() * 0.008f, life = 0.5f)
+        }
     }
 
     fun nearestFreeSlot(x: Float): Int {
@@ -778,6 +783,7 @@ fun LaundryScreen(
                 }
             }
             ST_OPEN -> {
+                m.foam = max(0f, m.foam - dt * 1.6f)
                 m.drumRot += 1.2f * dt
                 if (!m.released && m.stageT > 0.55f) {
                     m.released = true
@@ -1033,34 +1039,37 @@ fun LaundryScreen(
                 // только позы с неподвижным корпусом (0–3): одежда нарисована по корпусу и не «съезжает»
                 val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 0, 2, 1, 0, 3)[beat % 6]
                 lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], emptyList(), -1f, foam = false)
-                // мини-Зелик и «кузнечик» радуются вместе с пельмешком: прыгают в такт слева и справа
-                val dance = lwEase((m.stageT - 0.5f) / 0.5f) * (1f - lwEase((m.stageT - 5.4f) / 0.9f))
-                if (dance > 0.01f) {
+                // мини-Зелик и «кузнечик» радуются вместе с пельмешком: втроём в один ряд, на одной линии «пола»
+                val enter = lwEase((m.stageT - 0.3f) / 0.6f) * (1f - lwEase((m.stageT - 5.4f) / 0.9f))
+                if (enter > 0.01f) {
                     val bt = m.stageT * 7.2f
+                    val baseline = pose[1] + cell * 0.40f
                     for (side in intArrayOf(-1, 1)) {
-                        val hop = abs(sin(bt + if (side < 0) 0f else 1.6f)) * h * 0.06f * dance
-                        val bx = pose[0] + side * w * 0.3f
-                        val by = h * 0.5f - hop
-                        val sw = sin(bt * 0.5f + side) * 10f * dance
+                        val hop = abs(sin(bt + if (side < 0) 0.9f else 2.3f)) * h * 0.055f * enter
+                        val sway = sin(bt * 0.5f + side) * 9f * enter
+                        val bx = pose[0] + side * w * 0.30f * enter
+                        val squash = 1f + 0.06f * sin(bt * 2f + side)
                         if (side < 0) {
                             val cellPx = imgs.zelik.width / 3
-                            val sz = (w * 0.26f * dance).toInt()
-                            withTransform({ translate(bx, by); rotate(sw, Offset(0f, sz * 0.45f)) }) {
+                            val sz = (w * 0.27f).toInt()
+                            withTransform({ translate(bx, baseline - hop - sz * 0.5f); rotate(sway, Offset(0f, sz * 0.45f)); scale(1f / squash, squash, Offset(0f, sz * 0.45f)) }) {
                                 drawImage(
                                     imgs.zelik, srcOffset = IntOffset(0, 0), srcSize = IntSize(cellPx, cellPx),
                                     dstOffset = IntOffset(-sz / 2, -sz / 2), dstSize = IntSize(sz, sz), filterQuality = FilterQuality.Medium
                                 )
                             }
                         } else {
-                            val sh = (w * 0.3f * dance).toInt()
+                            val sh = (w * 0.33f).toInt()
                             val swd = (sh * imgs.funny.width / imgs.funny.height.toFloat()).toInt()
-                            withTransform({ translate(bx, by); rotate(sw, Offset(0f, sh * 0.45f)) }) {
+                            withTransform({ translate(bx, baseline - hop - sh * 0.5f); rotate(-sway, Offset(0f, sh * 0.45f)); scale(1f / squash, squash, Offset(0f, sh * 0.45f)) }) {
                                 drawImage(
                                     imgs.funny, dstOffset = IntOffset(-swd / 2, -sh / 2), dstSize = IntSize(swd, sh),
                                     filterQuality = FilterQuality.Medium
                                 )
                             }
                         }
+                        // тень под прыгуном
+                        drawOval(Color(0x22000000), Offset(bx - w * 0.07f * (1f - hop / (h * 0.1f)), baseline - 2f), Size(w * 0.14f * (1f - hop / (h * 0.1f)), w * 0.02f))
                     }
                 }
                 // «губки бантиком» вместо открытой улыбки, пока пельмешек целует

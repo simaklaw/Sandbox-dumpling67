@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createBlobCreature } from './blobCreature.js';
 import { createGPUFurSystem } from './furSystem.js';
+import { createPelmen } from './pelmen.js';
 
 export const PRESETS = [
   { baseColor: '#5e2bff', tipColor: '#ff9ec7', furLength: 0.31, furDensity: 0.62, roughness: 0.77, specular: 0.24, clumping: 0.35, curliness: 0.23 },
@@ -42,6 +43,11 @@ const furSystem = createGPUFurSystem(creature.bodyGeometry, sim);
 creature.root.add(furSystem.shellMesh);
 creature.root.add(furSystem.strandMesh);
 
+const pelmen = createPelmen();
+pelmen.root.visible = false;
+scene.add(pelmen.root);
+let pelMode = false, tapCount = 0, tapT = 0;
+
 const fallbackTex = new THREE.DataTexture(new Float32Array(4 * 4 * 4), 4, 4, THREE.RGBAFormat, THREE.FloatType);
 fallbackTex.needsUpdate = true;
 
@@ -71,6 +77,8 @@ frame();
 applyLighting();
 
 window.setSkin = (i) => {
+  if (i === 4) { pelMode = true; creature.root.visible = false; pelmen.root.visible = true; pelmen.boop(); pelmen.resetIdle(); call('pelEmotion', 'hello'); return; }
+  pelMode = false; creature.root.visible = true; pelmen.root.visible = false;
   const p = PRESETS[((i % PRESETS.length) + PRESETS.length) % PRESETS.length];
   Object.assign(sim, p);
   const u = furSystem.sharedUniforms;
@@ -95,19 +103,20 @@ function hit(e) {
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   ray.setFromCamera(ndc, camera);
-  return ray.intersectObject(creature.bodyMesh, false);
+  return ray.intersectObject(pelMode ? pelmen.body : creature.bodyMesh, false);
 }
 window.addEventListener('pointermove', (e) => {
   const h = hit(e);
   if (h.length) {
     prevLocal.copy(local);
     local.copy(h[0].point);
-    creature.root.worldToLocal(local);
+    (pelMode ? pelmen.root : creature.root).worldToLocal(local);
+    if (pelMode) pelmen.resetIdle();
     if (over) {
       vel.subVectors(local, prevLocal).multiplyScalar(32);
       petAcc += vel.length();
       const now = performance.now();
-      if (petAcc > 14 && now - lastPet > 160) { call('pet', Math.min(1, petAcc / 60)); petAcc = 0; lastPet = now; }
+      if (petAcc > 14 && now - lastPet > 160) { if (pelMode) { pelmen.pet(Math.min(1, petAcc / 60)); call('pelEmotion', 'joy'); } else call('pet', Math.min(1, petAcc / 60)); petAcc = 0; lastPet = now; }
     }
     over = true;
   } else { over = false; vel.multiplyScalar(0.5); }
@@ -116,7 +125,13 @@ window.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clie
 function pointerMoveGuard(e) { const h = hit(e); over = h.length > 0; if (over) { local.copy(h[0].point); creature.root.worldToLocal(local); } }
 window.addEventListener('pointerup', (e) => {
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && hit(e).length) {
-    creature.triggerBoop(); boop = 1; call('boop');
+    if (pelMode) {
+      const now = performance.now();
+      tapCount = now - tapT < 900 ? tapCount + 1 : 1; tapT = now;
+      pelmen.resetIdle();
+      if (tapCount >= 4) { pelmen.tickle(); call('pelEmotion', 'laugh'); tapCount = 0; }
+      else { pelmen.boop(); call('pelEmotion', 'wow'); }
+    } else { creature.triggerBoop(); boop = 1; call('boop'); }
   }
   over = false;
 });
@@ -134,6 +149,10 @@ function animate() {
   if (dt > 0.03) { if (++slow > 40 && dpr > 1) { dpr = 1; renderer.setPixelRatio(1); slow = 0; } } else slow = Math.max(0, slow - 1);
   boop *= Math.exp(-dt * 2.8);
   vel.multiplyScalar(Math.exp(-dt * 12));
+  if (pelMode) {
+    const ev = pelmen.update(dt, t);
+    if (ev && ev.event === 'sleep') call('pelEmotion', 'sleep');
+  }
   creature.update(dt, ndc, camera.position, false);
   force.set(0, -0.32, 0).addScaledVector(creature.animState.velocity, -1.65);
   if (over) force.addScaledVector(vel, 0.85);

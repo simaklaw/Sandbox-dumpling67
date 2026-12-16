@@ -257,15 +257,6 @@ fun HomeScreen(
             }
         }
 
-        // Пузик-гид (вместо руки-подсказки): стоит у угла первого мира, машет и показывает на него
-        val gt = guideTarget
-        if (guideOn && gt != null) {
-            PuzikGuide(
-                target = gt.translate(-rootOrigin.x, -rootOrigin.y),
-                onTap = { soundManager.play("chime") }
-            )
-        }
-
         if (showTouchAuditDialog) {
             com.example.ui.components.TouchTargetAuditDialog(
                 ageProfile = ageProfile,
@@ -275,60 +266,6 @@ fun HomeScreen(
     }
 }
 
-/** Пузик у правого нижнего угла [target]: машет, потом показывает на плитку; нажатие — радуется. Рамка вокруг плитки мягко пульсирует. */
-@Composable
-private fun PuzikGuide(target: Rect, onTap: () -> Unit) {
-    val density = LocalDensity.current
-    val size = 124.dp
-    val sizePx = with(density) { size.toPx() }
-    var joy by remember { mutableStateOf(false) }
-    var pointing by remember { mutableStateOf(false) }
-    LaunchedEffect(joy) {
-        if (joy) { delay(1400L); joy = false }
-    }
-    LaunchedEffect(Unit) {
-        while (true) {
-            pointing = false
-            delay(3200L)
-            pointing = true
-            delay(2200L)
-        }
-    }
-    val pulse by rememberInfiniteTransition(label = "guidePulse").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse), label = "pulse"
-    )
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) {
-            val grow = 4f + 6f * pulse
-            drawRoundRect(
-                Color(0xFFFFE066).copy(alpha = 0.35f + 0.4f * pulse),
-                topLeft = Offset(target.left - grow, target.top - grow),
-                size = androidx.compose.ui.geometry.Size(target.width + 2 * grow, target.height + 2 * grow),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(34f),
-                style = Stroke(5f * density.density)
-            )
-        }
-        Box(
-            Modifier
-                .offset { androidx.compose.ui.unit.IntOffset((target.right - sizePx * 0.95f).toInt(), (target.bottom - sizePx * 0.9f).toInt()) }
-                .size(size)
-                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
-                    joy = true
-                    onTap()
-                }
-                .testTag("puzik_guide")
-        ) {
-            PuzikSprite(
-                pose = when {
-                    joy -> PuzikPose.JOY
-                    pointing -> PuzikPose.POINT_LEFT
-                    else -> PuzikPose.WAVE
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}
 
 /**
  * Кнопка «Для родителей»: открывает родительский замок (задача в `ParentLockDialog`, её показывает `MainActivity`).

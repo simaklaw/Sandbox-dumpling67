@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Иконка приложения: голова пришельца из логотипа (logo_source.png, прозрачный фон) на небе.
+"""Иконка приложения: пришелец из логотипа (logo_source.png — чистый вырез, 1536×1145) выглядывает из-за «вывески» на небе.
 
 Запуск: python3 tools/app_icon/build.py   (нужны Pillow, numpy)
 Пишет ic_launcher_bg/fg/mono в drawable-nodpi и ic_launcher*.png в mipmap-*.
@@ -15,22 +15,28 @@ NODPI = os.path.join(RES, "drawable-nodpi")
 C = 432
 
 src = Image.open(os.path.join(HERE, "logo_source.png")).convert("RGBA")
-head = src.crop((640, 60, 1300, 700))
+# голова + ручки, выглядывающие из-за вывески (кроп по чистому вырезу 1536×1145)
+head = src.crop((460, 20, 1080, 640))
 a = np.asarray(head).copy()
-a[200 - 60:340 - 60, 1262 - 640:, 3] = 0  # звёздочка справа от головы не нужна
-# нижний край головы растворяем, чтобы не торчала шея
-fade = np.clip((700 - 60 - np.arange(head.height)) / 40.0, 0, 1)[:, None]
-a[..., 3] = (a[..., 3] * fade).astype(np.uint8)
+a[140:260, 535:, 3] = 0  # звёздочка справа от головы не нужна
+# ниже линии подбородка оставляем только зелёное (ручки и тело): вывеску заменит нарисованная полоса
+yy = np.arange(a.shape[0])[:, None]
+r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+green = (g > r + 8) & (g > b + 35)
+keep = np.where((yy > 520) & ~green, 0, a[..., 3]).astype(np.uint8)
+keep = np.asarray(Image.fromarray(keep).filter(ImageFilter.MedianFilter(5)))   # убрать крошки от вывески
+a[..., 3] = keep
 head = Image.fromarray(a, "RGBA")
 bb = head.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
 head = head.crop(bb)
 
-tw = int(C * 0.64)
+tw = int(C * 0.68)
 th = int(head.height * tw / head.width)
-if th > int(C * 0.66):
-    th = int(C * 0.66); tw = int(head.width * th / head.height)
+if th > int(C * 0.70):
+    th = int(C * 0.70); tw = int(head.width * th / head.height)
 head_s = head.resize((tw, th), Image.LANCZOS)
-pos = ((C - tw) // 2, (C - th) // 2 + 4)
+BAND_TOP = int(C * 0.74)                      # верх «вывески»
+pos = ((C - tw) // 2, BAND_TOP - th + int(th * 0.09))   # ручки лежат на вывеске
 
 bg = Image.new("RGB", (C, C))
 px = bg.load()
@@ -46,6 +52,11 @@ for cx, cy, rr in ((80, 330, 40), (320, 90, 34)):
         dl.ellipse((cx + dx - rr * k, cy + dy - rr * k, cx + dx + rr * k, cy + dy + rr * k), fill=255)
 cl = cl.filter(ImageFilter.GaussianBlur(2)).point(lambda v: int(v * 0.6))
 bg.paste(Image.new("RGB", (C, C), (255, 255, 255)), (0, 0), cl)
+db = ImageDraw.Draw(bg)
+db.rectangle((0, BAND_TOP, C, C), fill=(0x1C, 0x5B, 0x6B))
+db.rectangle((0, BAND_TOP, C, BAND_TOP + 7), fill=(0xC9, 0x9A, 0x4B))
+db.rectangle((0, BAND_TOP + 7, C, BAND_TOP + 20), fill=(0xFA, 0xEE, 0xD2))
+db.rectangle((0, BAND_TOP + 20, C, BAND_TOP + 27), fill=(0xE2, 0xC2, 0x86))
 bg.save(os.path.join(NODPI, "ic_launcher_bg.png"))
 
 fg = Image.new("RGBA", (C, C), (0, 0, 0, 0))
@@ -54,8 +65,10 @@ fg.save(os.path.join(NODPI, "ic_launcher_fg.png"))
 
 # монохром (Android 13): зелёная часть без глаз и щёк
 m = np.asarray(head_s).astype(np.int16)
+alpha = m[..., 3].astype(np.uint8)
 green = (m[..., 1] > m[..., 0] + 15) & (m[..., 1] > m[..., 2] + 40)
-alpha = np.where(green, m[..., 3], 0).astype(np.uint8)
+alpha = np.where(green, alpha, 0).astype(np.uint8)
+alpha = np.asarray(Image.fromarray(alpha).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: 255 if v > 110 else 0))
 ms = Image.fromarray(np.dstack([np.full(alpha.shape, 255, np.uint8)] * 3 + [alpha]), "RGBA")
 mono = Image.new("RGBA", (C, C), (0, 0, 0, 0))
 mono.alpha_composite(ms, pos)

@@ -31,10 +31,10 @@ class GameNavigationTest {
 
     @Test
     fun allWorldsAreFilledAndEveryGameIsInAWorld() {
-        // Шесть миров, в каждом хотя бы одна игра; в каталоге ровно 40 игр.
+        // Шесть миров, в каждом хотя бы одна игра; в каталоге ровно 43 игры.
         assertEquals(6, FolderType.values().size)
         FolderType.values().forEach { assertTrue("Мир $it пуст", FOLDER_ITEMS.getValue(it).isNotEmpty()) }
-        assertEquals(40, FOLDER_ITEMS.values.flatten().size)
+        assertEquals(43, FOLDER_ITEMS.values.flatten().size)
         // игры, которые раньше висели на главном экране, теперь лежат в мирах
         assertEquals(FolderType.HOME, folderTypeForPage(1))      // Кормление
         assertEquals(FolderType.SHOOTING, folderTypeForPage(7))  // Шарики

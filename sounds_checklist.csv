@@ -320,3 +320,9 @@ num_09.ogg,P1,Лодка Пузика,1.0,"пузырь с цифрой 9: но�
 num_10.ogg,P1,Лодка Пузика,1.0,"пузырь с цифрой 10: нота",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 fire_spawn.ogg,P1,Зелик-пожарный,1.0,"вспыхнул огонёк в окне",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 fire_out.ogg,P1,Зелик-пожарный,1.0,"огонёк потушен",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_thump.ogg,P1,Кубики-физика,0.5,"падение кубика",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_pluck.ogg,P1,Кубики-физика,0.5,"появление фигуры",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_whoosh.ogg,P1,Кубики-физика,0.5,"бросок",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_boom.ogg,P1,Кубики-физика,0.5,"взрыв",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_tick.ogg,P1,Кубики-физика,0.5,"клик",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
+pl_zap.ogg,P1,Кубики-физика,0.5,"магнит",(оригинальный синтез),generate_scene_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да

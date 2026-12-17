@@ -34,7 +34,11 @@ object Palettes {
             c(0x3A2352), c(0x140A22), c(0x7A45B8), c(0xFFD9F2)),
         Palette(c(0x02090F), c(0x062231), c(0x0B3F4E), c(0x0A4A52),
             c(0x2F7DFF), c(0x22D3EE), c(0xA3E635), c(0x05161F),
-            c(0x1E3D4E), c(0x08161E), c(0x2F7F9E), c(0xDFF4FF))
+            c(0x1E3D4E), c(0x08161E), c(0x2F7F9E), c(0xDFF4FF)),
+        // 3 — «Дневная» (для детей): светлое небо и зелёная лужайка
+        Palette(c(0xE4F4FF), c(0xA9DAF7), c(0x6BB6EE), c(0xFFF3C9),
+            c(0xFF8A4F), c(0x3DB8FF), c(0xFF6FA8), c(0xC9E8F8),
+            c(0xA9DB8E), c(0x86C474), c(0xD6F2C4), c(0xFFF8E6))
     )
 }
 

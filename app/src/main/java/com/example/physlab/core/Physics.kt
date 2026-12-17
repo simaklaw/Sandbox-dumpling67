@@ -873,6 +873,11 @@ class World {
         for (i in 0 until n) polyA[i].set(inc.wv[iIdx[i]])
 
         val rv0 = ref.wv[rFace.idx[0]]
+        // центр опорной грани: боковые плоскости отсечения должны смотреть наружу от него
+        var fcx = 0f; var fcy = 0f; var fcz = 0f
+        for (k in rFace.idx) { val q = ref.wv[k]; fcx += q.x; fcy += q.y; fcz += q.z }
+        val fcn = rFace.idx.size.toFloat()
+        fcx /= fcn; fcy /= fcn; fcz /= fcn
         for (e in rFace.idx.indices) {
             if (n < 2) break
             val p0 = ref.wv[rFace.idx[e]]
@@ -881,7 +886,7 @@ class World {
             rn.cross(tB, tC)
             if (tC.len2() < 1e-9f) continue
             tC.norm()
-            tD.set(p0).add(p1).scl(0.5f).sub(rv0)
+            tD.set(p0).add(p1).scl(0.5f); tD.x -= fcx; tD.y -= fcy; tD.z -= fcz
             if (tC.dot(tD) < 0f) tC.neg()
             n = clip(polyA, n, polyB, tC, tC.dot(p0))
             for (i in 0 until n) polyA[i].set(polyB[i])
@@ -960,15 +965,18 @@ class World {
         c.mt = if (kt1 > 1e-8f) 1f / kt1 else 0f
         c.mb = if (kt2 > 1e-8f) 1f / kt2 else 0f
         c.pp = 0f
-        if (c.spec) {
-            c.target = -c.sep / dt; c.bias = 0f
-            c.pn = 0f; c.pt = 0f; c.pb = 0f
-            return
-        }
         a.velAt(c.r1, tA)
         if (b != null) { b.velAt(c.r2, tB); tA.sub(tB) }
         val vn = tA.dot(c.n)
         val e = if (b == null) sqrt(max(0f, a.rest * globalRest)) else sqrt(max(0f, a.rest * b.rest))
+        if (c.spec) {
+            // спекулятивный контакт: если тело долетит до поверхности за этот шаг, отскок считаем сразу,
+            // иначе скорость гасится «до касания» и резина не прыгает
+            c.target = if (vn < -1.0f && -vn * dt >= c.sep) e * -vn else -c.sep / dt
+            c.bias = 0f
+            c.pn = 0f; c.pt = 0f; c.pb = 0f
+            return
+        }
         c.target = if (vn < -1.0f) -e * vn else 0f
         c.bias = min(3f, 0.2f / dt * max(0f, c.depth - 0.005f))
     }

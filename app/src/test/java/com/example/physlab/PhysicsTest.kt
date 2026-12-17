@@ -108,4 +108,31 @@ class PhysicsTest {
         assertEquals(1, w.bodies.size)
         assertTrue(w.bodies[0].pos.y.isFinite())
     }
+
+    @Test fun bowlingBallKnocksPins() {
+        val w = World(); Scenes.build(w, "bowling")
+        val start = w.bodies.map { floatArrayOf(it.pos.x, it.pos.z) }
+        run(w, 6f)
+        var knocked = 0
+        for (i in 0 until 10) {
+            val b = w.bodies[i]
+            if (Math.hypot((b.pos.x - start[i][0]).toDouble(), (b.pos.z - start[i][1]).toDouble()) > 0.3) knocked++
+        }
+        assertTrue("шар должен сбить кегли: $knocked", knocked >= 6)
+    }
+
+    @Test fun towerStaysStanding() {
+        val w = World(); Scenes.build(w, "tower")
+        run(w, 6f)
+        for (b in w.bodies) assertTrue("NaN в позиции", b.pos.y.isFinite())
+        assertTrue("башня должна остаться стоять: top=${w.bodies.maxOf { it.pos.y }}", w.bodies.maxOf { it.pos.y } > 2f)
+    }
+
+    @Test fun everySceneRunsWithoutNaN() {
+        for (k in Scenes.KEYS) {
+            val w = World(); Scenes.build(w, k)
+            run(w, 4f)
+            assertTrue("NaN в сцене $k", w.bodies.all { it.pos.y.isFinite() && it.pos.x.isFinite() && it.pos.z.isFinite() })
+        }
+    }
 }

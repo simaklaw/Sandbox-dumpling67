@@ -120,9 +120,6 @@ void main(){
   float a = sin(vUv.x*3.4+uTime*0.12)*0.5+0.5;
   float b = sin(vUv.x*1.7-uTime*0.08)*0.5+0.5;
   c += uAccent*0.075*smoothstep(0.35,0.95,h)*a*b;
-  vec2 g = floor(vec2(vUv.x*uAspect, vUv.y)*190.0);
-  float n = fract(sin(dot(g, vec2(12.9898,78.233)))*43758.5453);
-  c += vec3(step(0.9972,n))*0.55*smoothstep(0.32,0.9,h);
   o = vec4(c,1.0);
 }"""
 
@@ -161,7 +158,7 @@ void main(){
   float d = distance(vUv, vec2(0.5,0.46));
   c *= smoothstep(1.10,0.32,d)*0.34+0.66;
   float n = fract(sin(dot(vUv*uRes, vec2(12.9898,78.233))+uTime)*43758.5453);
-  c += (n-0.5)*0.022;
+  c += (n-0.5)*0.008;
   o = vec4(clamp(c,0.0,1.0),1.0);
 }"""
 

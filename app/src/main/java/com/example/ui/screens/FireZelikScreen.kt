@@ -49,7 +49,18 @@ internal class Drop(
     val splash: Boolean = false
 )
 
-internal class Flame(val cell: Int, var hp: Float = 1f, var age: Float = 0f)
+internal class Flame(val cell: Int, var hp: Float = 1f, var age: Float = 0f, var smokeTimer: Float = 0f)
+
+internal class Smoke(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var life: Float,
+    val maxLife: Float = life
+)
+
+internal class Rescue(val cell: Int, var age: Float = 0f)
 
 /**
  * Детская мини-игра: Зелик направляет струю воды в окна и тушит добрые огоньки.
@@ -62,6 +73,8 @@ internal class FireWorld {
     var t = 0f
     val drops = ArrayList<Drop>()
     val flames = ArrayList<Flame>()
+    val smoke = ArrayList<Smoke>()
+    val rescues = ArrayList<Rescue>()
     var aiming = false
     var aimX = 0f
     var aimY = 0f
@@ -114,6 +127,22 @@ internal class FireWorld {
         // затем начинаем следующий круг прогресса.
         if (joy == 0f && out >= GOAL) out = 0
 
+        val smokeIterator = smoke.iterator()
+        while (smokeIterator.hasNext()) {
+            val puff = smokeIterator.next()
+            puff.life -= dt
+            puff.x += puff.vx * dt
+            puff.y += puff.vy * dt
+            puff.vy -= 16f * u * dt
+            if (puff.life <= 0f) smokeIterator.remove()
+        }
+        val rescueIterator = rescues.iterator()
+        while (rescueIterator.hasNext()) {
+            rescueIterator.next().age += dt
+            if (rescues.lastOrNull()?.age ?: 0f > 1.2f) { /* expiry is checked below */ }
+        }
+        rescues.removeAll { it.age >= 1.2f }
+
         if (flames.size < 3) {
             nextFire -= dt
             if (nextFire <= 0f) {
@@ -128,7 +157,25 @@ internal class FireWorld {
             }
         }
 
-        for (flame in flames) flame.age += dt
+        for (flame in flames) {
+            flame.age += dt
+            flame.smokeTimer += dt
+            while (flame.smokeTimer >= 0.19f) {
+                flame.smokeTimer -= 0.19f
+                if (smoke.size < 64) {
+                    val window = winRect(flame.cell)
+                    smoke.add(
+                        Smoke(
+                            x = window[0] + window[2] * (0.36f + rnd.nextFloat() * 0.28f),
+                            y = window[1] + window[3] * 0.30f,
+                            vx = (rnd.nextFloat() - 0.5f) * 28f * u,
+                            vy = -(24f + rnd.nextFloat() * 36f) * u,
+                            life = 0.9f + rnd.nextFloat() * 0.45f
+                        )
+                    )
+                }
+            }
+        }
 
         if (aiming) {
             spray += dt
@@ -220,6 +267,7 @@ internal class FireWorld {
                     )
                 }
                 sound("fire_out", 0.9f)
+                rescues.add(Rescue(flame.cell))
                 val alreadyCompleted = out >= GOAL
                 out = (out + 1).coerceAtMost(GOAL)
                 if (!alreadyCompleted && out == GOAL) joy = 1.8f
@@ -426,6 +474,21 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         }
     }
 
+    // Дым медленно поднимается из активных окон и быстро растворяется.
+    for (puff in wd.smoke) {
+        val fade = (puff.life / puff.maxLife).coerceIn(0f, 1f)
+        val radius = (5f + (1f - fade) * 17f) * u
+        val center = Offset(puff.x, puff.y)
+        drawCircle(Color(0xFF687C85).copy(alpha = 0.10f * fade), radius * 1.55f, center)
+        drawCircle(Color(0xFF71828A).copy(alpha = 0.22f * fade), radius, center)
+        drawCircle(Color(0xFFB8C6C8).copy(alpha = 0.20f * fade), radius * 0.48f, Offset(puff.x - radius * 0.22f, puff.y - radius * 0.18f))
+    }
+
+    // Спасённые жители мягко вылетают из окна к безопасной площадке у дома.
+    for (rescue in wd.rescues) {
+        drawRescuedResident(wd, rescue)
+    }
+
     // Шланг проходит к руке Зелика, а не пересекает сцену отдельной диагональной палкой.
     val hoseStart = Offset(wd.zelikX() + wd.zelikSize() * 0.12f, h * 0.93f)
     val nozzle = Offset(wd.muzzleX(), wd.muzzleY())
@@ -455,13 +518,12 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
     drawCircle(Color(0xFF78C9F0), 2.5f * u, nozzle)
 
     if (wd.aiming) {
-        drawLine(
-            Color(0xFFB7E9FF).copy(alpha = 0.38f),
-            nozzle,
-            Offset(wd.aimX, wd.aimY),
-            2f * u,
-            cap = StrokeCap.Round
-        )
+        val target = Offset(wd.aimX, wd.aimY)
+        val pulse = 0.78f + 0.22f * sin(wd.t * 18f)
+        drawLine(Color(0xFF8BD8FF).copy(alpha = 0.22f * pulse), nozzle, target, 12f * u, cap = StrokeCap.Round)
+        drawLine(Color(0xFFD8F5FF).copy(alpha = 0.70f * pulse), nozzle, target, 5f * u, cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = 0.72f * pulse), nozzle, target, 1.5f * u, cap = StrokeCap.Round)
+        drawCircle(Color(0xFFBCEEFF).copy(alpha = 0.8f), 5f * u, target)
     }
 
     // Капли и брызги.
@@ -488,3 +550,39 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         }
     }
 }
+
+private fun DrawScope.drawRescuedResident(world: FireWorld, rescue: Rescue) {
+    val rect = world.winRect(rescue.cell)
+    val progress = (rescue.age / 1.2f).coerceIn(0f, 1f)
+    val eased = progress * progress * (3f - 2f * progress)
+    val startX = rect[0] + rect[2] * 0.5f
+    val startY = rect[1] + rect[3] * 0.58f
+    val endX = world.houseX() + world.houseW() * 0.12f
+    val endY = world.houseTop() + world.houseH() * 0.91f
+    val arc = sin(progress * Math.PI).toFloat()
+    val x = startX + (endX - startX) * eased - arc * 24f * world.u
+    val y = startY + (endY - startY) * eased - arc * 82f * world.u
+    val scale = (1f - progress * 0.28f).coerceAtLeast(0.65f)
+    val unit = (min(rect[2], rect[3]) * 0.25f * scale).coerceAtLeast(9f * world.u)
+    val suit = when (rescue.cell % 4) {
+        0 -> Color(0xFF4FAD91)
+        1 -> Color(0xFF6D9FE0)
+        2 -> Color(0xFFE7A45C)
+        else -> Color(0xFFB18BD9)
+    }
+    val head = Offset(x, y - unit * 0.28f)
+    drawCircle(Color(0xFFFFDFAE).copy(alpha = 0.18f * (1f - progress)), unit * 1.8f, Offset(x, y))
+    drawRoundRect(suit, Offset(x - unit * 0.48f, y + unit * 0.18f), Size(unit * 0.96f, unit * 0.95f), CornerRadius(unit * 0.36f))
+    drawLine(suit, Offset(x - unit * 0.35f, y + unit * 0.42f), Offset(x - unit * 0.78f, y + unit * 0.05f), unit * 0.20f, cap = StrokeCap.Round)
+    drawLine(suit, Offset(x + unit * 0.35f, y + unit * 0.42f), Offset(x + unit * 0.78f, y + unit * 0.05f), unit * 0.20f, cap = StrokeCap.Round)
+    drawCircle(Color(0xFFFFD7A5), unit * 0.48f, head)
+    drawCircle(Color(0xFF543E35), unit * 0.055f, Offset(x - unit * 0.16f, head.y - unit * 0.02f))
+    drawCircle(Color(0xFF543E35), unit * 0.055f, Offset(x + unit * 0.16f, head.y - unit * 0.02f))
+    drawArc(Color(0xFF9A5A4A), 12f, 156f, false, Offset(x - unit * 0.16f, head.y + unit * 0.05f), Size(unit * 0.32f, unit * 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = unit * 0.045f))
+    if (progress < 0.82f) {
+        val sparkle = 1f - progress
+        drawCircle(Color(0xFFFFD66E).copy(alpha = sparkle), 2.8f * world.u, Offset(x - unit * 0.9f, y - unit * 0.8f))
+        drawCircle(Color.White.copy(alpha = sparkle), 2f * world.u, Offset(x + unit * 0.95f, y - unit * 0.55f))
+    }
+}
+

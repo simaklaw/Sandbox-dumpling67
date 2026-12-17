@@ -114,6 +114,63 @@ def s_intro_spark():
     return finish(reverb(buf, 0.12), 0.5, 50.0, 2.0)
 
 
+def s_intro_logo_in():
+    """Логотип начинает падать: мягкий взлётный «вж-ж» и бегущая вверх россыпь колокольчиков."""
+    buf = np.zeros(int(1.0 * SR))
+    place(buf, drop(260, 640, 0.5, 0.16, 5, 0.3), 0.0, 0.45)
+    for k, m in enumerate((72, 76, 79, 84, 88)):
+        place(buf, glass(mtof(m + 12), 0.5, 6.0), 0.05 + k * 0.07, 0.30)
+    return finish(reverb(buf, 0.16), 0.5, 80.0, 6.0)
+
+
+def s_intro_chime():
+    """Логотип встал на место: светлый аккорд до-мажор шкатулкой, хвост 1,3 с."""
+    buf = np.zeros(int(1.4 * SR))
+    for k, m in enumerate((72, 76, 79, 84)):
+        place(buf, pluck(m, 1.0, 3.2, 0.9, 0.06), 0.0 + k * 0.035, 1.0)
+    place(buf, glass(mtof(96), 1.1, 2.6), 0.10, 0.34)
+    place(buf, glass(mtof(103), 0.9, 3.2), 0.18, 0.2)
+    return finish(reverb(buf, 0.22), 0.58, 120.0, 3.0)
+
+
+def _hero_land(thump_f, note, bright):
+    buf = np.zeros(int(0.6 * SR))
+    place(buf, drop(thump_f * 1.5, thump_f, 0.2, 0.08, 14, 0.3), 0.0, 0.8)
+    place(buf, pluck(note, 0.5, 6.0, 0.85, 0.1), 0.02, 1.0)
+    if bright:
+        place(buf, glass(mtof(note + 24), 0.4, 6.0), 0.05, 0.25)
+    return finish(reverb(buf, 0.12), 0.58, 60.0, 2.0)
+
+
+def s_intro_hero1():  # мишка: низкий тёплый «бух»
+    return _hero_land(95, 55, False)
+
+
+def s_intro_hero2():  # пельмень: круглый «плюх»
+    return _hero_land(150, 67, False)
+
+
+def s_intro_hero3():  # золотой пельмень: «плюх» с блеском
+    return _hero_land(160, 72, True)
+
+
+def s_intro_hero4():  # пришелец: игривый «вью» вверх и блеск
+    buf = np.zeros(int(0.6 * SR))
+    place(buf, drop(300, 720, 0.3, 0.14, 7, 0.3), 0.0, 0.5)
+    place(buf, pluck(79, 0.5, 6.0, 0.8, 0.1), 0.12, 1.0)
+    place(buf, glass(mtof(103), 0.35, 8.0), 0.17, 0.25)
+    return finish(reverb(buf, 0.12), 0.56, 60.0, 4.0)
+
+
+def s_intro_play():
+    """Кнопка «играть»: светлая восходящая арпеджио-фраза."""
+    buf = np.zeros(int(1.0 * SR))
+    for k, m in enumerate((72, 76, 79, 84, 88)):
+        place(buf, pluck(m, 0.6, 5.0, 0.85, 0.08), k * 0.07, 1.0)
+    place(buf, glass(mtof(100), 0.7, 3.2), 0.3, 0.3)
+    return finish(reverb(buf, 0.16), 0.6, 120.0, 2.0)
+
+
 # ───────────────────────── Смешинка ─────────────────────────
 
 def s_boop():
@@ -500,6 +557,13 @@ def jobs():
         "intro_music": s_intro_music,
         "intro_land": s_intro_land,
         "intro_spark": s_intro_spark,
+        "intro_logo_in": s_intro_logo_in,
+        "intro_chime": s_intro_chime,
+        "intro_hero1": s_intro_hero1,
+        "intro_hero2": s_intro_hero2,
+        "intro_hero3": s_intro_hero3,
+        "intro_hero4": s_intro_hero4,
+        "intro_play": s_intro_play,
         "sm3_boop": s_boop,
         "sm3_skin": s_skin,
         "sm3_pel_hello": s_pel_hello,

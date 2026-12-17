@@ -147,9 +147,13 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
     var endAt by remember { mutableFloatStateOf(-1f) } // t, когда начали гаснуть
     var finished by remember { mutableStateOf(false) }
     var logoLanded by remember { mutableStateOf(false) }
+    var logoStarted by remember { mutableStateOf(false) }
 
     // Музыка заставки: колыбельная петлёй без пауз, пока заставка на экране
     DisposableEffect(Unit) {
+        soundManager.preloadRaw(
+            listOf("intro_logo_in", "intro_chime", "intro_land", "intro_hero1", "intro_hero2", "intro_hero3", "intro_hero4", "intro_play", "intro_spark")
+        )
         val music = soundManager.startLoop("intro_music")
         onDispose { music?.let { soundManager.stopLoop(it, 400) } }
     }
@@ -167,13 +171,18 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                     if (jump[i] >= 0f) { jump[i] += dt; if (jump[i] > 0.7f) jump[i] = -1f }
                     if (!entered[i] && t >= ENTER_AT[i]) {
                         entered[i] = true
-                        soundManager.play(ACTOR_NOTE[i], 0.5f)
+                        soundManager.playFxRaw("intro_hero${i + 1}", 0.75f)
                     }
+                }
+                if (!logoStarted && t >= INTRO_ENTER_LOGO) {
+                    logoStarted = true
+                    soundManager.playFxRaw("intro_logo_in", 0.7f)
                 }
                 if (logoWobble >= 0f) { logoWobble += dt; if (logoWobble > 1.2f) logoWobble = -1f }
                 if (!logoLanded && t >= INTRO_ENTER_LOGO + 0.36f) {
                     logoLanded = true
                     soundManager.playFxRaw("intro_land", 0.8f)
+                    soundManager.playFxRaw("intro_chime", 0.7f)
                     sparks.burst(viewSize.width / 2f, viewSize.height * 0.25f, 18, u, true)
                 }
                 if (t >= INTRO_BUTTON_AT && endAt < 0f) {
@@ -203,7 +212,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                     idle = 0f
                     // кнопка «играть»
                     if (t >= INTRO_BUTTON_AT && hypot(p.x - g.btnC.x, p.y - g.btnC.y) <= g.btnR * 1.35f) {
-                        soundManager.play("fanfare_short", 0.7f)
+                        soundManager.playFxRaw("intro_play", 0.75f)
                         sparks.burst(g.btnC.x, g.btnC.y, 40, u, true)
                         endAt = t
                         return@detectTapGestures

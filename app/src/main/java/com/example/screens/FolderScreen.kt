@@ -86,7 +86,8 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Пиньята с Конфетами", "🪅", 17, ColorPink, R.drawable.room_17),
             FolderItem("Блок-пазл", "🧱", 48, ColorBlue, R.drawable.room_48),
             FolderItem("Хваталка", "🕹️", 49, ColorPurple, R.drawable.room_49),
-            FolderItem("Зелик-пожарный", "🚒", 56, ColorOrange)
+            FolderItem("Зелик-пожарный", "🚒", 56, ColorOrange),
+            FolderItem("Кубики-физика", "🧱", 59, ColorYellow)
         ))
     ),
     FolderType.CREATIVE to listOf(

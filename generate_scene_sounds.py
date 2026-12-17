@@ -451,6 +451,49 @@ def s_fire_out():     # потушили: быстрый «пшик» вниз �
     return finish(g.lowpass(reverb(buf, 0.07), 4600), 0.52, 50.0, 3.0)
 
 
+# ───────────────────── 3D-песочница «Кубики-физика» ─────────────────────
+
+def s_pl_thump():     # мягкий деревянный «туп»: падение кубика
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, drop(190, 95, 0.22, 0.14, 12, 0.2), 0.0, 1.0)
+    place(buf, mallet(mtof(48), 0.2, 14.0), 0.0, 0.35)
+    return finish(g.lowpass(buf, 1800), 0.5, 40.0, 2.0)
+
+
+def s_pl_pluck():     # появление фигуры: круглая нотка вверх
+    buf = np.zeros(int(0.4 * SR))
+    place(buf, pluck(76, 0.35, 8.0, 0.8, 0.1), 0.0, 1.0)
+    place(buf, drop(300, 520, 0.12, 0.08, 20, 0.2), 0.0, 0.3)
+    return finish(g.lowpass(reverb(buf, 0.07), 4200), 0.5, 40.0, 2.0)
+
+
+def s_pl_whoosh():    # бросок: мягкий тональный взмах
+    buf = np.zeros(int(0.32 * SR))
+    place(buf, drop(260, 700, 0.28, 0.1, 9, 0.3), 0.0, 0.8)
+    return finish(g.lowpass(buf, 3000), 0.42, 60.0, 20.0)
+
+
+def s_pl_boom():      # «бум»: тёплый низкий бархатный удар, без шума
+    buf = np.zeros(int(0.58 * SR))
+    place(buf, drop(150, 55, 0.5, 0.16, 5, 0.3), 0.0, 1.0)
+    place(buf, mallet(mtof(43), 0.5, 6.0), 0.0, 0.5)
+    place(buf, glass(mtof(79), 0.4, 9.0), 0.03, 0.15)
+    return finish(g.lowpass(reverb(buf, 0.08), 2200), 0.6, 80.0, 3.0)
+
+
+def s_pl_tick():      # щёлк-клик: крошечный стеклянный «тик»
+    buf = np.zeros(int(0.14 * SR))
+    place(buf, glass(mtof(91), 0.12, 30.0), 0.0, 1.0)
+    return finish(g.lowpass(buf, 4000), 0.36, 20.0, 2.0)
+
+
+def s_pl_zap():       # магнит/связь: искорка вверх
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, glass(mtof(84), 0.25, 12.0), 0.0, 0.7)
+    place(buf, glass(mtof(91), 0.25, 12.0), 0.06, 0.5)
+    return finish(g.lowpass(buf, 4400), 0.4, 40.0, 2.0)
+
+
 def jobs():
     j = {
         "room_enter": s_room_enter,
@@ -489,6 +532,9 @@ def jobs():
         j[f"num_{i + 1:02d}"] = (lambda m=m: s_num(m))
     j["fire_spawn"] = s_fire_spawn
     j["fire_out"] = s_fire_out
+    for n_, f_ in (("thump", s_pl_thump), ("pluck", s_pl_pluck), ("whoosh", s_pl_whoosh),
+                   ("boom", s_pl_boom), ("tick", s_pl_tick), ("zap", s_pl_zap)):
+        j["pl_" + n_] = f_
     j["frog_tongue"] = s_frog_tongue
     j["frog_gulp"] = s_frog_gulp
     j["frog_miss"] = s_frog_miss

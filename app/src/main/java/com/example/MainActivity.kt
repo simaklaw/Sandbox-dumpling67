@@ -454,6 +454,7 @@ fun MainAppScreen(
                                     56 -> FireZelikScreen(repository = repository, soundPlayer = soundPlayer)
                                     57 -> PuzikSubmarineScreen(repository = repository, soundPlayer = soundPlayer)
                                     58 -> ConstellationScreen(repository = repository, soundPlayer = soundPlayer)
+                                    59 -> PhysLabScreen(repository = repository, soundPlayer = soundPlayer)
                                     23 -> BabyPhoneScreen(repository = repository, soundPlayer = soundPlayer)
                                 }
                                 }

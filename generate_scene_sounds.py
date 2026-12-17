@@ -252,6 +252,38 @@ def s_pel_sleep():
     return finish(reverb(g.lowpass(buf, 3000), 0.16), 0.5, 120.0, 8.0)
 
 
+def s_pel_wink():
+    buf = np.zeros(int(0.5 * SR))
+    place(buf, pluck(84, 0.25, 9.0, 0.8, 0.05), 0.0, 1.0)
+    place(buf, pluck(91, 0.3, 8.0, 0.8, 0.05), 0.09, 1.0)
+    place(buf, glass(mtof(103), 0.3, 9.0), 0.14, 0.2)
+    return _soft(buf, 0.52, 40.0, 3.0, 4200, 0.08)
+
+
+def s_pel_love():
+    buf = np.zeros(int(0.9 * SR))
+    place(buf, pvoice(500, 600, 0.22, 0.02, 6.0), 0.0, 0.8)
+    place(buf, pvoice(630, 760, 0.30, 0.02, 6.0), 0.2, 0.8)
+    for k, m in enumerate((84, 88, 91)):
+        place(buf, glass(mtof(m + 12), 0.6, 5.0), 0.25 + k * 0.1, 0.16)
+    return _soft(buf, 0.52, 80.0, 5.0, 3800, 0.12)
+
+
+def s_pel_yawn():
+    buf = np.zeros(int(1.3 * SR))
+    place(buf, pvoice(380, 520, 0.4, 0.04, 3.0), 0.0, 0.7)
+    place(buf, pvoice(520, 230, 0.7, 0.05, 3.5), 0.4, 0.7)
+    return _soft(buf, 0.5, 120.0, 10.0, 3000, 0.12)
+
+
+def s_pel_sad():
+    buf = np.zeros(int(0.8 * SR))
+    place(buf, pvoice(560, 480, 0.28, 0.03, 5.0), 0.0, 0.8)
+    place(buf, pvoice(480, 360, 0.4, 0.04, 5.0), 0.3, 0.8)
+    place(buf, pluck(55, 0.5, 5.0, 0.4, 0.1), 0.3, 0.5)
+    return _soft(buf, 0.5, 80.0, 6.0, 3000, 0.12)
+
+
 # ───────────────────────── «Кастрюля чудес»: вся кухня заново ─────────────────────────
 # Тёплая маримба, мягкое стекло и «капельки». Без белого шума и острых щелчков, все короче 1,2 с, пик ≤0,62.
 
@@ -571,6 +603,10 @@ def jobs():
         "sm3_pel_wow": s_pel_wow,
         "sm3_pel_laugh": s_pel_laugh,
         "sm3_pel_sleep": s_pel_sleep,
+        "sm3_pel_wink": s_pel_wink,
+        "sm3_pel_love": s_pel_love,
+        "sm3_pel_yawn": s_pel_yawn,
+        "sm3_pel_sad": s_pel_sad,
         "kc_flour": k_flour, "kc_meat": k_meat, "kc_egg": k_egg, "kc_greens": k_greens, "kc_cheese": k_cheese,
         "kc_splash": k_splash, "kc_whoosh": k_whoosh, "kc_boil": k_boil, "kc_stir": k_stir, "kc_bell": k_bell,
         "kc_sparkle": k_sparkle, "kc_sad": k_sad, "kc_sigh": k_sigh, "kc_yum": k_yum, "kc_clink": k_clink, "kc_pop": k_pop,

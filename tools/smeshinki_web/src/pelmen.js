@@ -85,12 +85,16 @@ export function createPelmen() {
   // состояния
   const st = {
     mood: 'calm', moodT: 0, vy: 0, y: 0, squash: 0, spin: 0, spinV: 0, lean: 0,
-    blink: 0, nextBlink: 2, idle: 0, tilt: 0,
+    blink: 0, nextBlink: 2, idle: 0, tilt: 0, nextMood: 5,
   };
   function setMood(m, dur) { st.mood = m; st.moodT = dur; }
   function boop() { st.vy = 3.2; st.squash = -0.35; setMood('wow', 0.9); }
   function pet(s) { if (st.mood !== 'wow') setMood('joy', 1.2); st.lean = Math.min(1, st.lean + 0.2 * s); }
   function tickle() { setMood('laugh', 1.6); st.spinV = 9; st.vy = 2.4; }
+  function wink() { setMood('wink', 1.0); st.vy = 1.4; }
+  function love() { setMood('love', 1.6); st.vy = 1.8; st.lean = 1; }
+  function yawn() { setMood('yawn', 1.8); }
+  function sad() { setMood('sad', 1.5); st.squash = 0.2; }
   function sleep() { setMood('sleep', 999); }
   function wake() { if (st.mood === 'sleep') { setMood('calm', 0); st.squash = 0.25; } st.idle = 0; }
 
@@ -99,11 +103,28 @@ export function createPelmen() {
     if (st.mood !== 'sleep' && st.idle > 9) { sleep(); st.idle = 0; return { event: 'sleep' }; }
     st.moodT -= dt;
     if (st.moodT <= 0 && st.mood !== 'sleep') st.mood = 'calm';
+    // сам иногда меняет настроение: подмигнёт, зевнёт, посмотрит с любовью
+    let ev = null;
+    if (st.mood === 'calm') {
+      st.nextMood -= dt;
+      if (st.nextMood < 0) {
+        st.nextMood = 5 + Math.random() * 4;
+        const pick = ['wink', 'love', 'yawn'][Math.floor(Math.random() * 3)];
+        if (pick === 'wink') wink(); else if (pick === 'love') love(); else yawn();
+        ev = { event: pick };
+      }
+    }
     // прыжок и пружина
     st.vy -= 14 * dt; st.y += st.vy * dt;
     if (st.y < 0) { st.y = 0; if (st.vy < -1) { st.squash = Math.min(0.4, -st.vy * 0.08); } st.vy = 0; }
     st.squash += (0 - st.squash) * Math.min(1, dt * 9);
     st.spin += st.spinV * dt; st.spinV *= Math.exp(-dt * 2.2);
+    // после раскрутки возвращаемся лицом к зрителю (ближайший целый оборот), а не застываем спиной
+    if (Math.abs(st.spinV) < 1.2) {
+      const home = Math.round(st.spin / (Math.PI * 2)) * Math.PI * 2;
+      st.spin += (home - st.spin) * Math.min(1, dt * 5);
+      if (Math.abs(home - st.spin) < 0.002) { st.spin = 0; st.spinV = 0; }
+    }
     st.lean *= Math.exp(-dt * 2);
     const breath = Math.sin(t * (st.mood === 'sleep' ? 1.1 : 2.2)) * 0.025;
     const laugh = st.mood === 'laugh' ? Math.sin(t * 28) * 0.05 : 0;
@@ -118,24 +139,31 @@ export function createPelmen() {
     if (st.nextBlink < 0) { st.blink = 0.14; st.nextBlink = 1.6 + Math.random() * 3; }
     st.blink = Math.max(0, st.blink - dt);
     const closed = st.mood === 'sleep' || st.blink > 0;
-    const joyEyes = st.mood === 'joy' || st.mood === 'laugh';
+    const joyEyes = st.mood === 'joy' || st.mood === 'laugh' || st.mood === 'love';
+    const winkNow = st.mood === 'wink';
+    const sadNow = st.mood === 'sad';
+    const yawnNow = st.mood === 'yawn';
     const wow = st.mood === 'wow';
-    for (const e of eyes) {
-      e.arc.visible = joyEyes || st.mood === 'sleep';
+    for (let ei = 0; ei < eyes.length; ei++) {
+      const e = eyes[ei];
+      const winkEye = winkNow && ei === 0;
+      e.arc.visible = joyEyes || st.mood === 'sleep' || winkEye || yawnNow;
       e.arc.rotation.z = st.mood === 'sleep' ? Math.PI : 0;     // сон: дуга вниз
-      e.ball.visible = !(joyEyes || st.mood === 'sleep');
+      e.ball.visible = !(joyEyes || st.mood === 'sleep' || winkEye || yawnNow);
       e.hl.visible = e.ball.visible;
-      e.ball.scale.y = closed && e.ball.visible ? 0.03 : (wow ? 0.23 : 0.17);
+      e.ball.scale.y = closed && e.ball.visible ? 0.03 : (wow ? 0.23 : sadNow ? 0.2 : 0.17);
       e.ball.scale.x = wow ? 0.16 : 0.13;
     }
-    mouthO.visible = wow || st.mood === 'laugh';
-    mouthO.scale.set(wow ? 0.11 : 0.15, wow ? 0.14 : 0.09 + Math.abs(Math.sin(t * 22)) * 0.07, 0.05);
+    mouthO.visible = wow || st.mood === 'laugh' || yawnNow;
+    mouthO.scale.set(wow ? 0.11 : 0.15, yawnNow ? 0.2 : wow ? 0.14 : 0.09 + Math.abs(Math.sin(t * 22)) * 0.07, 0.05);
     smile.visible = !mouthO.visible;
+    smile.rotation.z = sadNow ? 0 : Math.PI;                    // грусть: уголки вниз
+    smile.position.y = sadNow ? -0.14 : -0.06;
     smile.scale.set(st.mood === 'joy' ? 1.3 : 1, st.mood === 'joy' ? 1.3 : 1, 1);
-    const blushA = st.mood === 'joy' || st.mood === 'laugh' ? 0.85 : (st.mood === 'sleep' ? 0.35 : 0.5);
+    const blushA = st.mood === 'joy' || st.mood === 'laugh' || st.mood === 'love' ? 0.9 : (st.mood === 'sleep' ? 0.35 : 0.5);
     for (const b of blushes) b.material.opacity += (blushA - b.material.opacity) * Math.min(1, dt * 6);
-    return null;
+    return ev;
   }
 
-  return { root, body: doughMesh, boop, pet, tickle, wake, update, state: st, resetIdle() { st.idle = 0; wake(); } };
+  return { root, body: doughMesh, boop, pet, tickle, wink, love, yawn, sad, wake, update, state: st, resetIdle() { st.idle = 0; wake(); } };
 }

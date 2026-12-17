@@ -130,7 +130,12 @@ window.addEventListener('pointerup', (e) => {
       tapCount = now - tapT < 900 ? tapCount + 1 : 1; tapT = now;
       pelmen.resetIdle();
       if (tapCount >= 4) { pelmen.tickle(); call('pelEmotion', 'laugh'); tapCount = 0; }
-      else { pelmen.boop(); call('pelEmotion', 'wow'); }
+      else {
+        const r = Math.random();
+        if (r < 0.2) { pelmen.wink(); call('pelEmotion', 'wink'); }
+        else if (r < 0.35) { pelmen.sad(); call('pelEmotion', 'sad'); }
+        else { pelmen.boop(); call('pelEmotion', 'wow'); }
+      }
     } else { creature.triggerBoop(); boop = 1; call('boop'); }
   }
   over = false;
@@ -151,7 +156,7 @@ function animate() {
   vel.multiplyScalar(Math.exp(-dt * 12));
   if (pelMode) {
     const ev = pelmen.update(dt, t);
-    if (ev && ev.event === 'sleep') call('pelEmotion', 'sleep');
+    if (ev) call('pelEmotion', ev.event);
   }
   creature.update(dt, ndc, camera.position, false);
   force.set(0, -0.32, 0).addScaledVector(creature.animState.velocity, -1.65);

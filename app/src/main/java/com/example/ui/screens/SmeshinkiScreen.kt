@@ -76,7 +76,7 @@ fun SmeshinkiScreen(
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        soundManager.preloadRaw(listOf("sm3_boop", "sm3_pet1", "sm3_pet2", "sm3_pet3", "sm3_skin", "sm3_pel_hello", "sm3_pel_joy", "sm3_pel_wow", "sm3_pel_laugh", "sm3_pel_sleep"))
+        soundManager.preloadRaw(listOf("sm3_boop", "sm3_pet1", "sm3_pet2", "sm3_pet3", "sm3_skin", "sm3_pel_hello", "sm3_pel_joy", "sm3_pel_wow", "sm3_pel_laugh", "sm3_pel_sleep", "sm3_pel_wink", "sm3_pel_love", "sm3_pel_yawn", "sm3_pel_sad"))
     }
     var skin by remember { mutableIntStateOf(0) }
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -119,6 +119,10 @@ fun SmeshinkiScreen(
                             "wow" -> "sm3_pel_wow"
                             "laugh" -> "sm3_pel_laugh"
                             "sleep" -> "sm3_pel_sleep"
+                            "wink" -> "sm3_pel_wink"
+                            "love" -> "sm3_pel_love"
+                            "yawn" -> "sm3_pel_yawn"
+                            "sad" -> "sm3_pel_sad"
                             else -> return@post
                         }
                         soundManager.playFxRaw(file, 0.85f)

@@ -136,11 +136,7 @@ internal class FireWorld {
             puff.vy -= 16f * u * dt
             if (puff.life <= 0f) smokeIterator.remove()
         }
-        val rescueIterator = rescues.iterator()
-        while (rescueIterator.hasNext()) {
-            rescueIterator.next().age += dt
-            if (rescues.lastOrNull()?.age ?: 0f > 1.2f) { /* expiry is checked below */ }
-        }
+        rescues.forEach { it.age += dt }
         rescues.removeAll { it.age >= 1.2f }
 
         if (flames.size < 3) {

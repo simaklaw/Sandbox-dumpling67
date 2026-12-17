@@ -40,7 +40,7 @@ private const val COLS = 3
 private const val ROWS = 4
 private const val GOAL = 8
 
-private class Drop(
+internal class Drop(
     var x: Float,
     var y: Float,
     var vx: Float,
@@ -49,13 +49,13 @@ private class Drop(
     val splash: Boolean = false
 )
 
-private class Flame(val cell: Int, var hp: Float = 1f, var age: Float = 0f)
+internal class Flame(val cell: Int, var hp: Float = 1f, var age: Float = 0f)
 
 /**
  * Детская мини-игра: Зелик направляет струю воды в окна и тушит добрые огоньки.
  * Нет таймера, проигрыша или наказания за промахи.
  */
-private class FireWorld {
+internal class FireWorld {
     var w = 0f
     var h = 0f
     var u = 1f
@@ -110,6 +110,9 @@ private class FireWorld {
     fun step(dt: Float) {
         t += dt
         joy = (joy - dt).coerceAtLeast(0f)
+        // Оставляем все восемь отметок на экране во время празднования,
+        // затем начинаем следующий круг прогресса.
+        if (joy == 0f && out >= GOAL) out = 0
 
         if (flames.size < 3) {
             nextFire -= dt
@@ -217,11 +220,9 @@ private class FireWorld {
                     )
                 }
                 sound("fire_out", 0.9f)
-                out++
-                if (out >= GOAL) {
-                    out = 0
-                    joy = 1.8f
-                }
+                val alreadyCompleted = out >= GOAL
+                out = (out + 1).coerceAtMost(GOAL)
+                if (!alreadyCompleted && out == GOAL) joy = 1.8f
             }
         }
     }

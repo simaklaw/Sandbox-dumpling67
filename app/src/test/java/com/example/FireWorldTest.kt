@@ -115,6 +115,7 @@ class FireWorldTest {
         repeat(30) { world.step(0.05f) }
         assertTrue(world.smoke.size <= 64)
         world.flames.clear()
+        world.nextFire = 100f
         world.step(2f)
         assertTrue(world.smoke.isEmpty())
     }

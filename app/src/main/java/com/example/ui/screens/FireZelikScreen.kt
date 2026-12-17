@@ -117,8 +117,8 @@ internal class FireWorld {
     fun zelikSize() = min(h * 0.32f, w * 0.35f)
     fun zelikX() = w * 0.012f
     fun zelikY() = h * 0.89f - zelikSize()
-    fun muzzleX() = zelikX() + zelikSize() * 0.77f
-    fun muzzleY() = zelikY() + zelikSize() * 0.52f
+    fun muzzleX() = zelikX() + zelikSize() * 0.72f
+    fun muzzleY() = zelikY() + zelikSize() * 0.68f
 
     fun step(dt: Float) {
         t += dt
@@ -606,60 +606,54 @@ private fun DrawScope.drawFirefighterGear(
     val reflective = Color(0xFFFFE99A)
     val boot = Color(0xFF394B5C)
 
-    // Каска расположена над глазами: антенны и выражение мордочки остаются открытыми.
+    // Координаты сверены с кадром 0 wl_zelik: голова .25–.55, глаза .34–.46, туловище .55–.76, ступни до .81.
+    // Каска сидит на макушке над глазами, антенны торчат по бокам.
     val helmetPath = Path().apply {
-        moveTo(left + s * 0.355f, top + s * 0.315f)
-        quadraticTo(left + s * 0.37f, top + s * 0.205f, left + s * 0.50f, top + s * 0.205f)
-        quadraticTo(left + s * 0.635f, top + s * 0.205f, left + s * 0.65f, top + s * 0.315f)
+        moveTo(left + s * 0.350f, top + s * 0.325f)
+        quadraticTo(left + s * 0.360f, top + s * 0.225f, left + s * 0.50f, top + s * 0.225f)
+        quadraticTo(left + s * 0.640f, top + s * 0.225f, left + s * 0.650f, top + s * 0.325f)
         close()
     }
     drawPath(helmetPath, helmet)
-    drawArc(
-        helmetShade, 180f, 180f, false,
-        Offset(left + s * 0.355f, top + s * 0.285f),
-        Size(s * 0.295f, s * 0.095f),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = s * 0.018f)
-    )
     drawRoundRect(
         helmetShade,
-        Offset(left + s * 0.325f, top + s * 0.302f),
-        Size(s * 0.35f, s * 0.035f),
-        CornerRadius(s * 0.018f)
+        Offset(left + s * 0.335f, top + s * 0.312f),
+        Size(s * 0.33f, s * 0.032f),
+        CornerRadius(s * 0.016f)
     )
     drawRoundRect(
         reflective,
-        Offset(left + s * 0.475f, top + s * 0.238f),
+        Offset(left + s * 0.475f, top + s * 0.245f),
         Size(s * 0.05f, s * 0.012f),
         CornerRadius(s * 0.006f)
     )
-    // Маленькая эмблема щита на каске.
-    drawCircle(Color(0xFFFFF3D0), s * 0.027f, Offset(left + s * 0.50f, top + s * 0.285f))
-    drawCircle(Color(0xFFE85B35), s * 0.014f, Offset(left + s * 0.50f, top + s * 0.285f))
+    // Эмблема щита на каске.
+    drawCircle(Color(0xFFFFF3D0), s * 0.025f, Offset(left + s * 0.50f, top + s * 0.282f))
+    drawCircle(Color(0xFFE85B35), s * 0.013f, Offset(left + s * 0.50f, top + s * 0.282f))
 
-    // Куртка повторяет форму туловища и не закрывает лицо.
+    // Куртка только на туловище (ниже подбородка), лицо не закрывает.
     val coat = Path().apply {
-        moveTo(left + s * 0.405f, top + s * 0.505f)
-        quadraticTo(left + s * 0.50f, top + s * 0.465f, left + s * 0.595f, top + s * 0.505f)
-        lineTo(left + s * 0.635f, top + s * 0.735f)
-        quadraticTo(left + s * 0.50f, top + s * 0.785f, left + s * 0.365f, top + s * 0.735f)
+        moveTo(left + s * 0.395f, top + s * 0.585f)
+        quadraticTo(left + s * 0.50f, top + s * 0.565f, left + s * 0.605f, top + s * 0.585f)
+        lineTo(left + s * 0.625f, top + s * 0.725f)
+        quadraticTo(left + s * 0.50f, top + s * 0.765f, left + s * 0.375f, top + s * 0.725f)
         close()
     }
     drawPath(coat, jacket)
-    // Рукава поверх зелёных рук — короткие, с округлыми манжетами.
-    drawLine(jacket, Offset(left + s * 0.405f, top + s * 0.545f), Offset(left + s * 0.335f, top + s * 0.655f), s * 0.075f, cap = StrokeCap.Round)
-    drawLine(jacket, Offset(left + s * 0.595f, top + s * 0.545f), Offset(left + s * 0.665f, top + s * 0.655f), s * 0.075f, cap = StrokeCap.Round)
-    drawLine(reflective, Offset(left + s * 0.37f, top + s * 0.635f), Offset(left + s * 0.34f, top + s * 0.674f), s * 0.022f, cap = StrokeCap.Round)
-    drawLine(reflective, Offset(left + s * 0.63f, top + s * 0.635f), Offset(left + s * 0.66f, top + s * 0.674f), s * 0.022f, cap = StrokeCap.Round)
+    // Короткие рукава на руках.
+    drawLine(jacket, Offset(left + s * 0.385f, top + s * 0.60f), Offset(left + s * 0.350f, top + s * 0.665f), s * 0.07f, cap = StrokeCap.Round)
+    drawLine(jacket, Offset(left + s * 0.615f, top + s * 0.60f), Offset(left + s * 0.650f, top + s * 0.665f), s * 0.07f, cap = StrokeCap.Round)
+    drawLine(reflective, Offset(left + s * 0.335f, top + s * 0.652f), Offset(left + s * 0.368f, top + s * 0.672f), s * 0.016f, cap = StrokeCap.Round)
+    drawLine(reflective, Offset(left + s * 0.665f, top + s * 0.652f), Offset(left + s * 0.632f, top + s * 0.672f), s * 0.016f, cap = StrokeCap.Round)
 
-    // Две широкие светоотражающие полосы и центральная застёжка.
-    drawLine(reflective, Offset(left + s * 0.385f, top + s * 0.625f), Offset(left + s * 0.615f, top + s * 0.625f), s * 0.026f, cap = StrokeCap.Round)
-    drawLine(reflective, Offset(left + s * 0.375f, top + s * 0.695f), Offset(left + s * 0.625f, top + s * 0.695f), s * 0.026f, cap = StrokeCap.Round)
-    drawLine(jacketShade, Offset(left + s * 0.50f, top + s * 0.525f), Offset(left + s * 0.50f, top + s * 0.735f), s * 0.012f)
-    drawCircle(Color(0xFFFFD6A0), s * 0.012f, Offset(left + s * 0.515f, top + s * 0.565f))
+    // Две светоотражающие полосы и центральная застёжка.
+    drawLine(reflective, Offset(left + s * 0.395f, top + s * 0.635f), Offset(left + s * 0.605f, top + s * 0.635f), s * 0.024f, cap = StrokeCap.Round)
+    drawLine(reflective, Offset(left + s * 0.395f, top + s * 0.690f), Offset(left + s * 0.605f, top + s * 0.690f), s * 0.024f, cap = StrokeCap.Round)
+    drawLine(jacketShade, Offset(left + s * 0.50f, top + s * 0.575f), Offset(left + s * 0.50f, top + s * 0.74f), s * 0.010f)
 
-    // Сапоги — отдельные тёмные накладки у ступней.
-    drawRoundRect(boot, Offset(left + s * 0.385f, top + s * 0.785f), Size(s * 0.105f, s * 0.065f), CornerRadius(s * 0.025f))
-    drawRoundRect(boot, Offset(left + s * 0.515f, top + s * 0.785f), Size(s * 0.105f, s * 0.065f), CornerRadius(s * 0.025f))
-    drawLine(reflective, Offset(left + s * 0.395f, top + s * 0.825f), Offset(left + s * 0.48f, top + s * 0.825f), s * 0.012f, cap = StrokeCap.Round)
-    drawLine(reflective, Offset(left + s * 0.525f, top + s * 0.825f), Offset(left + s * 0.61f, top + s * 0.825f), s * 0.012f, cap = StrokeCap.Round)
+    // Сапоги — накладки на нижней части ног, ступни до 0.81.
+    drawRoundRect(boot, Offset(left + s * 0.395f, top + s * 0.765f), Size(s * 0.095f, s * 0.062f), CornerRadius(s * 0.022f))
+    drawRoundRect(boot, Offset(left + s * 0.510f, top + s * 0.765f), Size(s * 0.095f, s * 0.062f), CornerRadius(s * 0.022f))
+    drawLine(reflective, Offset(left + s * 0.405f, top + s * 0.795f), Offset(left + s * 0.48f, top + s * 0.795f), s * 0.010f, cap = StrokeCap.Round)
+    drawLine(reflective, Offset(left + s * 0.52f, top + s * 0.795f), Offset(left + s * 0.595f, top + s * 0.795f), s * 0.010f, cap = StrokeCap.Round)
 }

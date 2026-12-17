@@ -82,4 +82,40 @@ class FireWorldTest {
         assertEquals(0, world.out)
         assertEquals(0f, world.joy, 0f)
     }
+
+    @Test
+    fun extinguishingFlameStartsARescueAndAnimationExpires() {
+        val world = FireWorld()
+        world.init(width = 400f, height = 800f, density = 1f)
+        world.flames += Flame(cell = 4, hp = 0.055f)
+
+        val window = world.winRect(4)
+        world.drops += Drop(
+            x = window[0] + window[2] * 0.5f,
+            y = window[1] + window[3] * 0.5f,
+            vx = 0f,
+            vy = 0f,
+            life = 1f
+        )
+
+        world.step(0.016f)
+        assertEquals(1, world.rescues.size)
+        assertEquals(4, world.rescues.single().cell)
+
+        world.step(1.21f)
+        assertTrue(world.rescues.isEmpty())
+    }
+
+    @Test
+    fun smokeParticlesAreBoundedAndExpire() {
+        val world = FireWorld()
+        world.init(width = 400f, height = 800f, density = 1f)
+        world.flames += Flame(cell = 2)
+
+        repeat(30) { world.step(0.05f) }
+        assertTrue(world.smoke.size <= 64)
+        world.step(2f)
+        assertTrue(world.smoke.isEmpty())
+    }
+
 }

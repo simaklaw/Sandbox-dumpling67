@@ -381,7 +381,11 @@ fun ScarecrowArcheryScreen(
                                 StuckArrow(
                                     id = arrow.id,
                                     localOffset = Offset(arrow.position.x, groundY),
-                                    angleDeg = (atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()).coerceIn(35f, 80f),
+                                    angleDeg = run {
+                                        // воткнулась в траву наклонно: сохраняем сторону, откуда прилетела (раньше всегда «вправо»)
+                                        val a = atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()
+                                        if (arrow.velocity.x >= 0f) a.coerceIn(45f, 85f) else a.coerceIn(95f, 135f)
+                                    },
                                     hitZone = null
                                 )
                             )
@@ -1105,15 +1109,17 @@ private fun DrawScope.drawDottedTrajectory(
     gravity: Float,
     power: Float
 ) {
-    val totalPoints = 12
-    val dtStep = 0.05f
+    val totalPoints = 22
+    val dtStep = 0.07f
+    val groundLimit = size.height * 0.84f
     val col = androidx.compose.ui.graphics.lerp(ColorYellow, Color(0xFFFF7043), power)
     for (i in 1..totalPoints) {
         val t = i * dtStep
         val px = startPos.x + initialVelocity.x * t
         val py = startPos.y + initialVelocity.y * t + 0.5f * gravity * t * t
+        if (py > groundLimit && initialVelocity.y + gravity * t > 0f) break   // пунктир кончается у травы
         val alpha = (1.0f - i.toFloat() / (totalPoints + 1)).coerceIn(0.12f, 0.95f)
-        val r = (5.5.dp.toPx() * (1f - i * 0.045f)).coerceAtLeast(2.2.dp.toPx())
+        val r = (5.5.dp.toPx() * (1f - i * 0.025f)).coerceAtLeast(2.2.dp.toPx())
         drawCircle(color = col.copy(alpha = alpha), radius = r, center = Offset(px, py))
         drawCircle(color = ColorInk.copy(alpha = alpha), radius = r, center = Offset(px, py), style = Stroke(width = 1.5.dp.toPx()))
     }

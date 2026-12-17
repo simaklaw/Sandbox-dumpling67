@@ -51,6 +51,7 @@ class Body(val id: Int) {
         updateWorld()
     }
 
+    @JvmName("applyMass")
     fun setMass(m: Float) {
         mass = m
         invMass = if (frozen || m <= 0f) 0f else 1f / m
@@ -340,6 +341,7 @@ class World {
         b.updateWorld()
     }
 
+    @JvmName("applyFlat")
     fun setFlat(on: Boolean) {
         if (flat == on) return
         flat = on

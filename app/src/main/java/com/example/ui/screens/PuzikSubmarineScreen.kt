@@ -300,17 +300,17 @@ private fun DrawScope.drawSubWorld(wd: SubWorld, puzik: ImageBitmap, tm: TextMea
         // носовой фонарь
         drawCircle(Color(0xFFFFF7C2), sr * 0.1f, Offset(cx + sr * 1.12f, cy + sr * 0.02f))
         // большой круглый иллюминатор: Пузик выглядывает наружу (видно голову и плечи)
-        val wx = cx + sr * 0.5f; val wy = cy - sr * 0.08f; val wr = sr * 0.46f
+        val wx = cx + sr * 0.52f; val wy = cy - sr * 0.04f; val wr = sr * 0.33f
         val dome = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(wx, wy), wr)) }
         drawCircle(Brush.verticalGradient(listOf(Color(0xFFBFE8F7), Color(0xFF6FB6D8)), startY = wy - wr, endY = wy + wr), wr, Offset(wx, wy))
         clipPath(dome) {
-            val ps = wr * 4.3f
+            val ps = wr * 3.0f   // в окне видны голова и плечи целиком, с запасом воды вокруг
             val cell = if (wd.joy > 0f) 7 else 0
             val bob = sin(wd.t * 1.7f) * wr * 0.05f
             val look = sin(wd.t * 0.8f) * wr * 0.06f
             // голова Пузика в клетке ~ (127, 88) из 256
             drawImage(puzik, IntOffset((cell % 4) * 256, (cell / 4) * 256), IntSize(256, 256),
-                IntOffset((wx - ps * 0.496f + look).toInt(), (wy - ps * 0.34f + wr * 0.18f + bob).toInt()), IntSize(ps.toInt(), ps.toInt()))
+                IntOffset((wx - ps * 0.496f + look).toInt(), (wy - ps * 0.34f - wr * 0.06f + bob).toInt()), IntSize(ps.toInt(), ps.toInt()))
             // тёмный низ иллюминатора, чтобы тело «уходило» вглубь кабины
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x553B6E8A)), startY = wy + wr * 0.35f, endY = wy + wr), Offset(wx - wr, wy + wr * 0.35f), Size(wr * 2f, wr * 0.65f))
         }

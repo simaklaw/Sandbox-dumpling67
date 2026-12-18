@@ -158,7 +158,8 @@ void main(){
   c *= smoothstep(1.10,0.32,d)*0.34+0.66;
   float n = fract(sin(dot(vUv*uRes, vec2(12.9898,78.233))+uTime)*43758.5453);
   c += (n-0.5)*0.008;
-  o = vec4(clamp(c,0.0,1.0),1.0);
+  c = pow(clamp(c,0.0,1.0), vec3(0.4545));
+  o = vec4(c,1.0);
 }"""
 
     const val POINT_VS = """#version 300 es

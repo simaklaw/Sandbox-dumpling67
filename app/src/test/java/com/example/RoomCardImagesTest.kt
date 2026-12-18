@@ -8,7 +8,7 @@ import org.junit.Test
 /** У каждой карточки комнаты есть картинка (если новой комнате её ещё нет, добавить номер в [withoutImage]). */
 class RoomCardImagesTest {
 
-    private val withoutImage = setOf(53)
+    private val withoutImage = emptySet<Int>()
 
     @Test
     fun everyRoomHasImageExceptKnownGaps() {

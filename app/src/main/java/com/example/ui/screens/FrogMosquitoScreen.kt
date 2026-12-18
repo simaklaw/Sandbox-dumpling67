@@ -44,6 +44,7 @@ private class Mosq(var cx: Float, var cy: Float, var ax: Float, var ay: Float,
 private class FrogWorld {
     var w = 0f; var h = 0f; var u = 1f
     var t = 0f
+    private var lastBuzz = -10f
     val mosq = ArrayList<Mosq>()
     // язычок: 0 — спрятан; фаза «наружу» 0..OUT, потом «назад» 0..BACK
     var tongueOn = false
@@ -100,14 +101,21 @@ private class FrogWorld {
             tx = mouthX + dx / d * reach; ty = mouthY + dy / d * reach
         }
         tongueOn = true; tongueT = 0f
-        onSound(if (best != null) "frog_tongue" else "frog_miss", if (best != null) 0.9f else 0.8f)
+        val onFrog = best == null && hypot(x - mouthX, y - mouthY) < 70f * u
+        onSound(if (best != null) "frog_tongue" else if (onFrog) "frog_ribbit" else "frog_miss", if (best != null) 0.9f else 0.8f)
     }
 
     fun step(dt: Float) {
         t += dt
         happy = (happy - dt).coerceAtLeast(0f)
         gulp = (gulp - dt * 4f).coerceAtLeast(0f)
-        for (m in mosq) if (m.respawn > 0f) { m.respawn -= dt; if (m.respawn <= 0f) place(m) }
+        for (m in mosq) if (m.respawn > 0f) {
+            m.respawn -= dt
+            if (m.respawn <= 0f) {
+                place(m)
+                if (t - lastBuzz > 2.5f) { lastBuzz = t; onSound("frog_buzz", 0.5f) }
+            }
+        }
         if (tongueOn) {
             val before = tongueT
             tongueT += dt
@@ -116,7 +124,7 @@ private class FrogWorld {
                 gulp = 1f
                 onSound("frog_gulp", 0.95f); onHaptic()
                 eatenRow++
-                if (eatenRow >= 5) { eatenRow = 0; happy = 1.2f }
+                if (eatenRow >= 5) { eatenRow = 0; happy = 1.2f; onSound("frog_happy", 0.9f) }
             }
             if (tongueT >= OUT + BACK) { tongueOn = false; caught = null }
         }
@@ -137,7 +145,7 @@ fun FrogMosquitoScreen(repository: GameRepository, soundPlayer: SoundEffectPlaye
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        soundManager.preloadRaw(listOf("frog_tongue", "frog_gulp", "frog_miss"))
+        soundManager.preloadRaw(listOf("frog_tongue", "frog_gulp", "frog_miss", "frog_ribbit", "frog_happy", "frog_buzz"))
         world.onSound = { n, v -> soundManager.playFxRaw(n, v) }
         world.onHaptic = { haptics.vibrateShort() }
     }

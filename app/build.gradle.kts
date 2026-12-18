@@ -13,10 +13,10 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aistudio.kidsplayground.play" // id из установленной версии (AI Studio); namespace кода остаётся com.example
+        applicationId = "ru.simaklaw.playground" // для RuStore; namespace кода остаётся com.example. Менять после публикации нельзя
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Монетизация (лицензионные ключи через ЮKassa): выключена, пока backend не развёрнут.

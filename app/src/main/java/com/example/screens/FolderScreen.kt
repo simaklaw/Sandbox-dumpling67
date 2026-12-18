@@ -134,7 +134,8 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Бизиборд", "🎛️", 10, ColorGreen, R.drawable.room_10),
             FolderItem("Музыкальная колыбелька", "🌙", 39, ColorPurple, R.drawable.room_39),
             FolderItem("Ксилофон и арфа", "🎶", 54, ColorOrange),
-            FolderItem("Созвездия", "✨", 58, ColorPurple)
+            FolderItem("Созвездия", "✨", 58, ColorPurple),
+            FolderItem("Верёвочки", "🪢", 60, ColorOrange)
         ))
     )
 )

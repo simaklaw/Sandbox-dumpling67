@@ -44,8 +44,10 @@ private const val GRAVITY_DP = 1120f   // dp/с²
  * вверх за экран и падала только на ногу чучела.
  */
 private fun launchSpeed(power: Float, g: Float, reachPx: Float): Float {
-    val vMax = sqrt(2f * g * reachPx * 0.95f)
-    return vMax * (0.3f + 0.7f * power.coerceIn(0f, 1f))
+    // Даже короткое натяжение должно долетать до чучела (оно в верхней трети экрана), иначе стрела
+    // падает обратно на лук и кажется, что лук «стреляет вниз». Сила лишь добавляет скорости.
+    val vMax = sqrt(2f * g * reachPx * 0.98f)
+    return vMax * (0.86f + 0.14f * power.coerceIn(0f, 1f))
 }
 /** Направление натяжения (единичный вектор): стрела летит против него и никогда ниже ~12° над горизонтом. */
 private fun upwardPull(dir: Offset): Offset {

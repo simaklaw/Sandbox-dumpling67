@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -117,8 +118,20 @@ internal class FireWorld {
     fun zelikSize() = min(h * 0.32f, w * 0.35f)
     fun zelikX() = w * 0.012f
     fun zelikY() = h * 0.89f - zelikSize()
-    fun muzzleX() = zelikX() + zelikSize() * 0.72f
-    fun muzzleY() = zelikY() + zelikSize() * 0.68f
+    // Рука Зелика держит сопло; сопло поворачивается к пальцу.
+    var dirX = 0.8f
+    var dirY = -0.6f
+    fun handX() = zelikX() + zelikSize() * 0.70f
+    fun handY() = zelikY() + zelikSize() * 0.64f
+    fun muzzleX() = handX() + dirX * zelikSize() * 0.17f
+    fun muzzleY() = handY() + dirY * zelikSize() * 0.17f
+    private fun updateDir() {
+        if (!aiming) return
+        val dx = aimX - handX()
+        val dy = aimY - handY()
+        val len = kotlin.math.sqrt(dx * dx + dy * dy)
+        if (len > 1f) { dirX = dx / len; dirY = dy / len }
+    }
 
     fun step(dt: Float) {
         t += dt
@@ -173,6 +186,7 @@ internal class FireWorld {
             }
         }
 
+        updateDir()
         if (aiming) {
             spray += dt
             while (spray >= 0.035f) {
@@ -181,7 +195,7 @@ internal class FireWorld {
                 val gravity = 1150f * u
                 val dx = aimX - muzzleX()
                 val dy = aimY - muzzleY()
-                val jitter = (rnd.nextFloat() - 0.5f) * 22f * u
+                val jitter = (rnd.nextFloat() - 0.5f) * 8f * u
                 drops.add(
                     Drop(
                         muzzleX(),
@@ -446,27 +460,24 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         )
 
         val flame = wd.flames.firstOrNull { it.cell == cell }
-        if (flame != null) {
-            val pulse = 0.94f + 0.06f * sin(flame.age * 8f)
-            val scale = flame.hp.coerceIn(0.32f, 1f) * pulse
-            val cx = x + ww / 2f
-            val base = y + wh * 0.88f
-            val fw = ww * 0.31f * scale
-            val fh = wh * 0.68f * scale
-            val flamePath = Path().apply {
-                moveTo(cx, base)
-                cubicTo(cx - fw * 1.45f, base - fh * 0.38f, cx - fw * 0.55f, base - fh * 0.92f, cx, base - fh)
-                cubicTo(cx + fw * 0.18f, base - fh * 0.78f, cx + fw * 1.35f, base - fh * 0.60f, cx, base)
-                close()
+        val rescue = wd.rescues.firstOrNull { it.cell == cell }
+        val glass = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(x, y, x + ww, y + wh, CornerRadius(9f * u))) }
+        clipPath(glass) {
+            if (flame != null) {
+                // тёплый отсвет огня на стекле и копоть по верху
+                drawRect(Brush.verticalGradient(listOf(Color(0x66FF8A2B), Color(0x00FF8A2B), Color(0x55FF6A2B)), startY = y, endY = y + wh), Offset(x, y), Size(ww, wh))
+                drawRect(Brush.verticalGradient(listOf(Color(0x66302A2A), Color.Transparent), startY = y, endY = y + wh * 0.45f), Offset(x, y), Size(ww, wh * 0.45f))
             }
-            drawPath(flamePath, Color(0xFFE95F45))
-            drawOval(
-                Brush.verticalGradient(listOf(Color(0xFFFFE28A), Color(0xFFFFB94F))),
-                Offset(cx - fw * 0.47f, base - fh * 0.62f),
-                Size(fw * 0.94f, fh * 0.58f)
-            )
-            drawCircle(Color(0xFF75412F), 2.2f * u, Offset(cx - fw * 0.17f, base - fh * 0.36f))
-            drawCircle(Color(0xFF75412F), 2.2f * u, Offset(cx + fw * 0.17f, base - fh * 0.36f))
+            if (flame != null || rescue != null) {
+                // житель в окне: сначала зовёт на помощь, после тушения радуется и машет
+                val happy = flame == null
+                val rise = if (rescue != null) (1f - ((rescue.age - 0.8f) / 0.4f).coerceIn(0f, 1f)) else 1f
+                drawResident(
+                    cx = x + ww * 0.30f, sill = y + wh * (1.02f + (1f - rise) * 0.5f), height = wh * 0.62f,
+                    cell = cell, happy = happy, t = wd.t + cell, u = u
+                )
+            }
+            if (flame != null) drawFlame(x + ww * 0.66f, y + wh * 0.97f, ww * 0.62f, wh * 0.78f * flame.hp.coerceIn(0.35f, 1f), flame.age, cell, u)
         }
     }
 
@@ -480,24 +491,20 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         drawCircle(Color(0xFFB8C6C8).copy(alpha = 0.20f * fade), radius * 0.48f, Offset(puff.x - radius * 0.22f, puff.y - radius * 0.18f))
     }
 
-    // Спасённые жители мягко вылетают из окна к безопасной площадке у дома.
-    for (rescue in wd.rescues) {
-        drawRescuedResident(wd, rescue)
-    }
-
-    // Шланг проходит к руке Зелика, а не пересекает сцену отдельной диагональной палкой.
+    // Шланг тянется по земле к руке Зелика.
+    val hand = Offset(wd.handX(), wd.handY())
     val hoseStart = Offset(wd.zelikX() + wd.zelikSize() * 0.12f, h * 0.93f)
-    val nozzle = Offset(wd.muzzleX(), wd.muzzleY())
     val hosePath = Path().apply {
         moveTo(hoseStart.x, hoseStart.y)
         cubicTo(
-            wd.zelikX() + wd.zelikSize() * 0.58f, h * 0.97f,
-            wd.zelikX() + wd.zelikSize() * 0.93f, h * 0.91f,
-            nozzle.x, nozzle.y
+            wd.zelikX() + wd.zelikSize() * 0.58f, h * 0.99f,
+            wd.zelikX() + wd.zelikSize() * 1.02f, h * 0.90f,
+            hand.x, hand.y
         )
     }
     drawPath(hosePath, Color(0xFF684B83), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 11f * u, cap = StrokeCap.Round))
     drawPath(hosePath, Color(0xFFB58BEA), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f * u, cap = StrokeCap.Round))
+    val nozzle = Offset(wd.muzzleX(), wd.muzzleY())
 
     val size = wd.zelikSize().toInt().coerceAtLeast(1)
     val hop = if (wd.joy > 0f) abs(sin(wd.joy * 8f)) * size * 0.13f else 0f
@@ -515,28 +522,52 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         characterSize = size.toFloat(),
         density = u
     )
-    // Наконечник шланга поверх спрайта — струя всегда начинается из видимой точки.
-    drawCircle(Color(0xFF4F5966), 8f * u, nozzle)
-    drawCircle(Color(0xFFE0E7EC), 5f * u, nozzle)
-    drawCircle(Color(0xFF78C9F0), 2.5f * u, nozzle)
+    // Рука Зелика обхватывает сопло: плечо -> кисть в перчатке, сопло смотрит на цель.
+    val zs = size.toFloat()
+    val shoulder = Offset(wd.zelikX() + zs * 0.605f, wd.zelikY() - hop + zs * 0.595f)
+    val handH = Offset(hand.x, hand.y - hop)
+    val nz = Offset(nozzle.x, nozzle.y - hop)
+    drawLine(Color(0xFF3F8F2E), shoulder, handH, zs * 0.082f, cap = StrokeCap.Round)
+    drawLine(Color(0xFF6FD04A), shoulder, handH, zs * 0.064f, cap = StrokeCap.Round)
+    drawLine(Color(0xFFE85B35), shoulder, Offset(shoulder.x + (handH.x - shoulder.x) * 0.45f, shoulder.y + (handH.y - shoulder.y) * 0.45f), zs * 0.088f, cap = StrokeCap.Round)
+    drawLine(Color(0xFF394B5C), Offset(handH.x - wd.dirX * zs * 0.03f, handH.y - wd.dirY * zs * 0.03f), nz, 9f * u, cap = StrokeCap.Round)
+    drawLine(Color(0xFFB9C4CE), Offset(handH.x - wd.dirX * zs * 0.03f, handH.y - wd.dirY * zs * 0.03f), nz, 5f * u, cap = StrokeCap.Round)
+    drawCircle(Color(0xFF78C9F0), 3.2f * u, nz)
+    drawCircle(Color(0xFFFFC94F), zs * 0.042f, handH)
+    drawCircle(Color(0xFFE59A22), zs * 0.042f, handH, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f * u))
 
+    // Одна струя воды: плавная дуга от сопла к пальцу + брызги только там, где вода попала.
     if (wd.aiming) {
-        val target = Offset(wd.aimX, wd.aimY)
-        val pulse = 0.78f + 0.22f * sin(wd.t * 18f)
-        drawLine(Color(0xFF8BD8FF).copy(alpha = 0.22f * pulse), nozzle, target, 12f * u, cap = StrokeCap.Round)
-        drawLine(Color(0xFFD8F5FF).copy(alpha = 0.70f * pulse), nozzle, target, 5f * u, cap = StrokeCap.Round)
-        drawLine(Color.White.copy(alpha = 0.72f * pulse), nozzle, target, 1.5f * u, cap = StrokeCap.Round)
-        drawCircle(Color(0xFFBCEEFF).copy(alpha = 0.8f), 5f * u, target)
+        val flight = 0.58f
+        val g = 1150f * u
+        val dx = wd.aimX - nozzle.x
+        val dy = wd.aimY - nozzle.y
+        val v0x = dx / flight
+        val v0y = dy / flight - 0.5f * g * flight
+        val jet = Path().apply {
+            moveTo(nozzle.x, nozzle.y)
+            for (k in 1..24) {
+                val tt = flight * k / 24f
+                lineTo(nozzle.x + v0x * tt, nozzle.y + v0y * tt + 0.5f * g * tt * tt)
+            }
+        }
+        val pulse = 0.85f + 0.15f * sin(wd.t * 20f)
+        drawPath(jet, Color(0xFF6CC3F2).copy(alpha = 0.55f * pulse), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 9f * u, cap = StrokeCap.Round))
+        drawPath(
+            jet, Color.White.copy(alpha = 0.75f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 3.2f * u, cap = StrokeCap.Round,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f * u, 9f * u), -wd.t * 260f * u)
+            )
+        )
     }
 
-    // Капли и брызги.
+    // Брызги от попаданий.
     for (drop in wd.drops) {
+        if (!drop.splash) continue
         val alpha = (drop.life * 2.2f).coerceIn(0.18f, 0.9f)
-        val radius = (if (drop.splash) 3.2f else 5.2f) * u
+        val radius = 3.2f * u
         drawCircle(Color(0xFF4DAFE8).copy(alpha = alpha), radius, Offset(drop.x, drop.y))
-        if (!drop.splash) {
-            drawCircle(Color.White.copy(alpha = alpha * 0.65f), radius * 0.35f, Offset(drop.x - radius * 0.25f, drop.y - radius * 0.25f))
-        }
     }
 
     // Восемь отметок прогресса.
@@ -554,41 +585,79 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
     }
 }
 
-private fun DrawScope.drawRescuedResident(world: FireWorld, rescue: Rescue) {
-    val rect = world.winRect(rescue.cell)
-    val progress = (rescue.age / 1.2f).coerceIn(0f, 1f)
-    val eased = progress * progress * (3f - 2f * progress)
-    val startX = rect[0] + rect[2] * 0.5f
-    val startY = rect[1] + rect[3] * 0.58f
-    val endX = world.houseX() + world.houseW() * 0.12f
-    val endY = world.houseTop() + world.houseH() * 0.91f
-    val arc = sin(progress * Math.PI).toFloat()
-    val x = startX + (endX - startX) * eased - arc * 24f * world.u
-    val y = startY + (endY - startY) * eased - arc * 82f * world.u
-    val scale = (1f - progress * 0.28f).coerceAtLeast(0.65f)
-    val unit = (min(rect[2], rect[3]) * 0.25f * scale).coerceAtLeast(9f * world.u)
-    val suit = when (rescue.cell % 4) {
-        0 -> Color(0xFF4FAD91)
-        1 -> Color(0xFF6D9FE0)
-        2 -> Color(0xFFE7A45C)
-        else -> Color(0xFFB18BD9)
+/** Огонь: несколько языков разной высоты, колышутся, внутри жёлтое ядро, вверх летят искры. */
+private fun DrawScope.drawFlame(cx: Float, base: Float, width: Float, height: Float, age: Float, seed: Int, u: Float) {
+    fun tongue(ox: Float, wf: Float, hf: Float, ph: Float, c: Color) {
+        val w = width * wf
+        val hh = height * hf * (0.92f + 0.08f * sin(age * 9f + ph))
+        val sway = sin(age * 5.5f + ph) * w * 0.28f
+        val tipX = cx + ox + sway
+        val tipY = base - hh
+        val bl = Offset(cx + ox - w * 0.5f, base)
+        val br = Offset(cx + ox + w * 0.5f, base)
+        val path = Path().apply {
+            moveTo(bl.x, bl.y)
+            cubicTo(bl.x - w * 0.22f, base - hh * 0.40f, tipX - w * 0.30f, tipY + hh * 0.34f, tipX, tipY)
+            cubicTo(tipX + w * 0.30f, tipY + hh * 0.34f, br.x + w * 0.22f, base - hh * 0.40f, br.x, br.y)
+            close()
+        }
+        drawPath(path, c)
     }
-    val head = Offset(x, y - unit * 0.28f)
-    drawCircle(Color(0xFFFFDFAE).copy(alpha = 0.18f * (1f - progress)), unit * 1.8f, Offset(x, y))
-    drawRoundRect(suit, Offset(x - unit * 0.48f, y + unit * 0.18f), Size(unit * 0.96f, unit * 0.95f), CornerRadius(unit * 0.36f))
-    drawLine(suit, Offset(x - unit * 0.35f, y + unit * 0.42f), Offset(x - unit * 0.78f, y + unit * 0.05f), unit * 0.20f, cap = StrokeCap.Round)
-    drawLine(suit, Offset(x + unit * 0.35f, y + unit * 0.42f), Offset(x + unit * 0.78f, y + unit * 0.05f), unit * 0.20f, cap = StrokeCap.Round)
-    drawCircle(Color(0xFFFFD7A5), unit * 0.48f, head)
-    drawCircle(Color(0xFF543E35), unit * 0.055f, Offset(x - unit * 0.16f, head.y - unit * 0.02f))
-    drawCircle(Color(0xFF543E35), unit * 0.055f, Offset(x + unit * 0.16f, head.y - unit * 0.02f))
-    drawArc(Color(0xFF9A5A4A), 12f, 156f, false, Offset(x - unit * 0.16f, head.y + unit * 0.05f), Size(unit * 0.32f, unit * 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = unit * 0.045f))
-    if (progress < 0.82f) {
-        val sparkle = 1f - progress
-        drawCircle(Color(0xFFFFD66E).copy(alpha = sparkle), 2.8f * world.u, Offset(x - unit * 0.9f, y - unit * 0.8f))
-        drawCircle(Color.White.copy(alpha = sparkle), 2f * world.u, Offset(x + unit * 0.95f, y - unit * 0.55f))
+    val ph = seed * 1.7f
+    drawCircle(Color(0x44FFB24A), width * 0.75f, Offset(cx, base - height * 0.35f))
+    tongue(-width * 0.26f, 0.42f, 0.62f, ph, Color(0xFFD9381E))
+    tongue(width * 0.27f, 0.40f, 0.55f, ph + 2f, Color(0xFFD9381E))
+    tongue(0f, 0.62f, 1.0f, ph + 4f, Color(0xFFEE5A24))
+    tongue(0f, 0.44f, 0.74f, ph + 1f, Color(0xFFFF9A2E))
+    tongue(0f, 0.26f, 0.46f, ph + 3f, Color(0xFFFFD955))
+    tongue(0f, 0.12f, 0.24f, ph + 5f, Color(0xFFFFF4C0))
+    // искры
+    for (k in 0 until 3) {
+        val f = ((age * 0.9f + k * 0.33f + seed * 0.07f) % 1f)
+        val sx = cx + sin(age * 3f + k * 2.1f + seed) * width * 0.35f
+        val sy = base - height * (0.5f + f * 0.9f)
+        drawCircle(Color(0xFFFFC14A).copy(alpha = (1f - f) * 0.9f), (1.6f - f) * u * 1.4f, Offset(sx, sy))
     }
 }
 
+/** Житель по пояс в окне: волосы, лицо, шея, плечи, руки; зовёт на помощь или радуется. */
+private fun DrawScope.drawResident(cx: Float, sill: Float, height: Float, cell: Int, happy: Boolean, t: Float, u: Float) {
+    val skins = intArrayOf(0xFFF2C6A0.toInt(), 0xFFD9A074.toInt(), 0xFFB57A52.toInt(), 0xFFF6D3B3.toInt())
+    val hairs = intArrayOf(0xFF4A3426.toInt(), 0xFF1F1A1A.toInt(), 0xFFB8742E.toInt(), 0xFF8C8C92.toInt())
+    val shirts = intArrayOf(0xFF4F8FD6.toInt(), 0xFF5DB08A.toInt(), 0xFFD6728A.toInt(), 0xFF8E78C9.toInt())
+    val skin = Color(skins[cell % 4]); val hair = Color(hairs[(cell / 2) % 4]); val shirt = Color(shirts[(cell + 1) % 4])
+    val hh = height
+    val headR = hh * 0.2f
+    val shoulderY = sill - hh * 0.38f
+    val headC = Offset(cx, shoulderY - headR * 1.25f)
+    // руки
+    val wave = sin(t * (if (happy) 7f else 11f))
+    for (side in intArrayOf(-1, 1)) {
+        val sh = Offset(cx + side * hh * 0.2f, shoulderY + hh * 0.05f)
+        val hand = Offset(
+            cx + side * hh * (0.38f + 0.04f * wave),
+            shoulderY - hh * (if (happy && side < 0) 0.02f else 0.30f) - hh * 0.06f * wave * (if (side > 0) 1f else 0.4f)
+        )
+        drawLine(shirt, sh, hand, hh * 0.1f, cap = StrokeCap.Round)
+        drawCircle(skin, hh * 0.06f, hand)
+    }
+    // торс и шея
+    drawRoundRect(shirt, Offset(cx - hh * 0.24f, shoulderY), Size(hh * 0.48f, hh * 0.6f), CornerRadius(hh * 0.14f))
+    drawRect(skin, Offset(cx - headR * 0.32f, shoulderY - headR * 0.5f), Size(headR * 0.64f, headR * 0.7f))
+    // голова и причёска
+    drawOval(skin, Offset(headC.x - headR * 0.92f, headC.y - headR), Size(headR * 1.84f, headR * 2.1f))
+    drawArc(hair, 180f, 180f, true, Offset(headC.x - headR, headC.y - headR * 1.08f), Size(headR * 2f, headR * 1.7f))
+    drawCircle(Color(0xFF3B2F2A), headR * 0.09f, Offset(headC.x - headR * 0.38f, headC.y + headR * 0.05f))
+    drawCircle(Color(0xFF3B2F2A), headR * 0.09f, Offset(headC.x + headR * 0.38f, headC.y + headR * 0.05f))
+    val mouthTop = headC.y + headR * 0.45f
+    if (happy) {
+        drawArc(Color(0xFF8C3F3A), 10f, 160f, false, Offset(headC.x - headR * 0.35f, mouthTop - headR * 0.2f), Size(headR * 0.7f, headR * 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = headR * 0.12f, cap = StrokeCap.Round))
+    } else {
+        drawOval(Color(0xFF8C3F3A), Offset(headC.x - headR * 0.16f, mouthTop), Size(headR * 0.32f, headR * 0.3f))
+        drawLine(Color(0xFF3B2F2A), Offset(headC.x - headR * 0.6f, headC.y - headR * 0.28f), Offset(headC.x - headR * 0.2f, headC.y - headR * 0.4f), headR * 0.08f, cap = StrokeCap.Round)
+        drawLine(Color(0xFF3B2F2A), Offset(headC.x + headR * 0.6f, headC.y - headR * 0.28f), Offset(headC.x + headR * 0.2f, headC.y - headR * 0.4f), headR * 0.08f, cap = StrokeCap.Round)
+    }
+}
 
 /** Детская пожарная форма: каска, куртка со светоотражателями и сапоги. */
 private fun DrawScope.drawFirefighterGear(

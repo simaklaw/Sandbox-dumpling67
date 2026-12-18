@@ -55,12 +55,11 @@ void main(){
   float extra = 0.0;
   if(uMode > 1.5){
     float r = length(vW.xz);
-    float ring = pow(abs(sin(r*1.5708)), 26.0);
-    float ang = atan(vW.z, vW.x);
-    float spoke = pow(abs(sin(ang*8.0)), 50.0) * smoothstep(15.5,2.0,r);
-    base = mix(uFloorA, uFloorB, smoothstep(0.0,17.0,r));
-    extra = (ring*0.5 + spoke*0.35) * uGridOn;
-    rough = 0.55; metal = 0.35;
+    // лужайка в шашечку: матовая, без блеска и светящихся колец
+    float chk = mod(floor(vW.x*0.5) + floor(vW.z*0.5), 2.0);
+    base = mix(uFloorA, uFloorB, chk * 0.9);
+    base *= 1.0 - 0.18 * smoothstep(11.0, 17.0, r);
+    rough = 0.95; metal = 0.0;
   }
   float shin = mix(200.0, 8.0, rough);
   float sh = shadowTerm(N);

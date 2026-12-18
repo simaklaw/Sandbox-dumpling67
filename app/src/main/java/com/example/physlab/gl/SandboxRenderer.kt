@@ -19,6 +19,8 @@ class Palette(
     val floorA: FloatArray, val floorB: FloatArray, val grid: FloatArray, val key: FloatArray
 )
 
+private const val AIM_LINE = false
+
 object Palettes {
     private fun c(hex: Int) = floatArrayOf(
         (((hex shr 16) and 255) / 255f).pow(2.2f),
@@ -186,7 +188,6 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
 
         world.onImpact = { b, sp, x, y, z -> onImpact(b, sp, x, y, z) }
         world.onEvict = { b ->
-            burst(b.pos, b.color, 12, 3f)
             sfx.play(5, 0.16f, panOf(b.pos.x, b.pos.z), 0.7f)
         }
         Scenes.build(world, "mix")
@@ -299,7 +300,7 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
         }
         when (Sim.tool) {
             Sim.T_BLAST -> { previewMode = 1; previewPos.set(surfacePoint(x, y)) }
-            Sim.T_SPAWN -> { previewMode = 3; previewPos.set(floorHit(x, y)) }
+            Sim.T_SPAWN, Sim.T_THROW -> { previewMode = 3; previewPos.set(floorHit(x, y)) }
             else -> previewMode = 0
         }
         previewPulse = 0f
@@ -490,7 +491,6 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
             b.applyImpulse(dx * k, dy * k + P * f * b.mass * 0.35f, dz * k, zeroR)
             hit++
         }
-        burst(p, 0xFFB020, 26, 8f)
         ringPulse = 1f; shake = 0.28f
         sfx.play(3, 0.7f, panOf(p.x, p.z)); vibrate(28)
         Sim.toast("Взрыв: задето $hit тел"); dirty = true
@@ -539,7 +539,6 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
         b.wake()
         tmpV.set(p).sub(b.pos)
         b.applyImpulse(rayDx * m * 7f, rayDy * m * 7f + m * 1.6f, rayDz * m * 7f, tmpV)
-        burst(p, b.color, 8, 3.2f)
         sfx.play(0, 0.5f, panOf(p.x, p.z), 1.2f); vibrate(12); dirty = true
     }
 
@@ -647,10 +646,6 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
 
     private fun onImpact(b: Body, speed: Float, x: Float, y: Float, z: Float) {
         val now = SystemClock.elapsedRealtime()
-        if (speed > 2.4f) {
-            tmpV.set(x, y, z)
-            burst(tmpV, b.color, min(9, 3 + speed.toInt()), 1.5f + speed * 0.22f)
-        }
         if (now - lastSound > 45 && now - b.lastSound > 110) {
             lastSound = now; b.lastSound = now
             sfx.play(0, clampF((speed - 1.6f) / 12f, 0.06f, 1f), panOf(x, z), 1.25f - b.size * 0.25f)
@@ -908,7 +903,8 @@ class SandboxRenderer(private val sfx: PhysAudio, private val vibrate: (Int) -> 
 
     private fun buildAim() {
         aimCount = 0
-        if (Sim.tool != Sim.T_THROW || holding) return
+        // пунктир прицела выключен: детям он казался «искрами»
+        if (!AIM_LINE || Sim.tool != Sim.T_THROW || holding) return
         throwOrigin(tmpV)
         var px = tmpV.x; var py = tmpV.y; var pz = tmpV.z
         var vx = aimD.x * Sim.speed; var vy = aimD.y * Sim.speed; var vz = aimD.z * Sim.speed

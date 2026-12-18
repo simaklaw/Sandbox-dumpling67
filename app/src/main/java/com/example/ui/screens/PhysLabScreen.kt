@@ -68,7 +68,6 @@ private class SceneBtn(val key: String, val icon: PhysIcon)
 // Магнит убран: детям непонятен, а «притягивание» выглядело как баг.
 private val TOOLS = listOf(
     Tool(Sim.T_SPAWN, PhysIcon.SPAWN, IslandOrange),
-    Tool(Sim.T_GRAB, PhysIcon.GRAB, IslandTeal),
     Tool(Sim.T_THROW, PhysIcon.THROW, IslandPink),
     Tool(Sim.T_BLAST, PhysIcon.BLAST, IslandPurple)
 )
@@ -76,9 +75,9 @@ private val SHAPES = listOf(
     ShapeKit.SPHERE to PhysIcon.SPHERE, ShapeKit.BOX to PhysIcon.BOX, ShapeKit.CYLINDER to PhysIcon.CYLINDER,
     ShapeKit.CONE to PhysIcon.CONE, ShapeKit.PYRAMID to PhysIcon.PYRAMID
 )
+// Только понятные сцены; «невесомость» и «домино» убраны: фигуры там «плавали» как притянутые магнитом.
 private val SCENES = listOf(
-    SceneBtn("tower", PhysIcon.TOWER), SceneBtn("bowling", PhysIcon.BOWLING), SceneBtn("pyramid", PhysIcon.STAIRS),
-    SceneBtn("domino", PhysIcon.DOMINO), SceneBtn("zero", PhysIcon.BUBBLES)
+    SceneBtn("tower", PhysIcon.TOWER), SceneBtn("bowling", PhysIcon.BOWLING), SceneBtn("pyramid", PhysIcon.STAIRS)
 )
 
 /**
@@ -99,7 +98,7 @@ fun PhysLabScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
         Sim.tool = Sim.T_SPAWN; Sim.shape = ShapeKit.BOX; Sim.size = 1.15f; Sim.density = 1f
         Sim.material = 2; Sim.colorIndex = -1; Sim.gravity = 9.8f; Sim.restitution = 0.4f; Sim.friction = 0.5f
         Sim.speed = 20f; Sim.timeScale = 1f; Sim.paused = false; Sim.muted = false; Sim.flat = false
-        Sim.theme = 3; Sim.quality = 1; Sim.autoQ = true; Sim.trails = false; Sim.spin = true
+        Sim.grid = false; Sim.theme = 3; Sim.quality = 1; Sim.autoQ = true; Sim.trails = false; Sim.spin = true
         Sim.cmds.clear(); Sim.events.clear()
         SandboxRenderer(PhysAudioAdapter(soundManager)) { ms ->
             try { haptics.vibrate(ms.toLong()) } catch (_: Exception) { /* вибро — best-effort */ }
@@ -165,7 +164,7 @@ private fun RoundBtn(icon: PhysIcon, color: Color, selected: Boolean, onClick: (
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier
-            .size(if (selected) 62.dp else 56.dp)
+            .size(if (selected) 66.dp else 60.dp)
             .shadow(if (selected) 6.dp else 3.dp, shape, ambientColor = Color(0xFF794F27), spotColor = Color(0xFF794F27))
             .clip(shape)
             .background(if (selected) color else Color.White.copy(alpha = 0.92f))

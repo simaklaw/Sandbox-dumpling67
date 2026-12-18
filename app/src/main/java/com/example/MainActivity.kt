@@ -489,6 +489,8 @@ fun MainAppScreen(
                 onToggleMusic = toggleMusic,
                 onResetProgress = {
                     viewModel.resetProgress()
+                    // Рекорды и альбом WebView-игр лежат в localStorage — сбрасываем и их.
+                    try { android.webkit.WebStorage.getInstance().deleteAllData() } catch (e: Exception) { android.util.Log.w("Reset", "WebStorage", e) }
                     soundManager.play("chime")
                 },
                 onNavigateToGame = { targetIndex ->

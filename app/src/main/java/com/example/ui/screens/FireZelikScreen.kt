@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -461,7 +462,7 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         val flame = wd.flames.firstOrNull { it.cell == cell }
         val rescue = wd.rescues.firstOrNull { it.cell == cell }
         val glass = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(x, y, x + ww, y + wh, CornerRadius(9f * u))) }
-        androidx.compose.ui.graphics.drawscope.clipPath(glass) {
+        clipPath(glass) {
             if (flame != null) {
                 // тёплый отсвет огня на стекле и копоть по верху
                 drawRect(Brush.verticalGradient(listOf(Color(0x66FF8A2B), Color(0x00FF8A2B), Color(0x55FF6A2B)), startY = y, endY = y + wh), Offset(x, y), Size(ww, wh))

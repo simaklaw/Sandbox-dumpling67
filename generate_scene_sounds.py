@@ -496,23 +496,62 @@ def s_bead(midi):
     return finish(g.lowpass(buf, 4200), 0.4, 40.0, 2.0)
 
 
-def s_frog_tongue():   # мягкий «плюп»: быстрый подъём тона
+def _croak(f0, sec, bend=0.3, rate=30.0):
+    """Один мягкий «кве»: низкий тон с лёгкой пульсацией, как у настоящей лягушки, без шума."""
+    t = tt(sec)
+    f = f0 * (1.0 + bend * np.minimum(1.0, t / (sec * 0.6)))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) + 0.55 * np.sin(2 * ph) + 0.30 * np.sin(3 * ph)
+    pulse = 0.65 + 0.35 * np.sin(2 * np.pi * rate * t)
+    env = np.minimum(1.0, t / 0.012) * np.minimum(1.0, (sec - t) / 0.05)
+    return body * pulse * env
+
+
+def s_frog_tongue():   # мягкий «плюп»: быстрый подъём тона + крохотный влажный «чмок»
     buf = np.zeros(int(0.3 * SR))
-    place(buf, drop(260, 640, 0.18, 0.1, 16, 0.2), 0.0, 0.9)
+    place(buf, drop(260, 700, 0.18, 0.09, 16, 0.2), 0.0, 0.85)
+    place(buf, drop(900, 1300, 0.05, 0.03, 60, 0.1), 0.0, 0.25)
     return finish(g.lowpass(buf, 3400), 0.5, 40.0, 3.0)
 
 
-def s_frog_gulp():     # «ам!»: круглый тёплый глоток вниз + довольная ноточка
-    buf = np.zeros(int(0.5 * SR))
-    place(buf, drop(520, 190, 0.22, 0.12, 10, 0.3), 0.0, 0.9)
-    place(buf, pluck(79, 0.3, 8.0, 0.7, 0.05), 0.12, 0.5)
-    return finish(g.lowpass(reverb(buf, 0.06), 3600), 0.55, 50.0, 3.0)
+def s_frog_gulp():     # «ам!» + добродушное «ква»: глоток вниз и два мягких кве
+    buf = np.zeros(int(0.7 * SR))
+    place(buf, drop(520, 190, 0.22, 0.12, 10, 0.3), 0.0, 0.8)
+    place(buf, _croak(170, 0.12, 0.35), 0.14, 0.75)
+    place(buf, _croak(205, 0.16, 0.30), 0.29, 0.8)
+    return finish(g.lowpass(reverb(buf, 0.06), 2600), 0.56, 50.0, 3.0)
 
 
-def s_frog_miss():     # тап мимо: тихое мягкое «пуф» вниз, без огорчения
-    buf = np.zeros(int(0.25 * SR))
-    place(buf, drop(420, 300, 0.15, 0.06, 18, 0.2), 0.0, 0.6)
-    return finish(g.lowpass(buf, 2600), 0.34, 40.0, 3.0)
+def s_frog_miss():     # тап мимо: тихий «бульк» по воде, без огорчения
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, drop(640, 330, 0.14, 0.07, 22, 0.15), 0.0, 0.65)
+    place(buf, drop(430, 250, 0.12, 0.06, 26, 0.12), 0.07, 0.35)
+    return finish(g.lowpass(buf, 2400), 0.34, 40.0, 3.0)
+
+
+def s_frog_ribbit():   # «ква-ква» просто так: можно нажать на лягушку
+    buf = np.zeros(int(0.55 * SR))
+    place(buf, _croak(165, 0.13, 0.35), 0.0, 0.8)
+    place(buf, _croak(200, 0.17, 0.32), 0.17, 0.85)
+    return finish(g.lowpass(reverb(buf, 0.05), 2600), 0.5, 50.0, 3.0)
+
+
+def s_frog_happy():    # пять комариков подряд: весёлое «ква-ква-ква» и звёздочки
+    buf = np.zeros(int(1.0 * SR))
+    for at, f in ((0.0, 170), (0.18, 200), (0.36, 235)):
+        place(buf, _croak(f, 0.13, 0.30), at, 0.75)
+    for at, m in ((0.52, 79), (0.60, 83), (0.68, 86), (0.76, 91)):
+        place(buf, pluck(m, 0.3, 7.0, 0.8, 0.1), at, 0.6)
+    return finish(g.lowpass(reverb(buf, 0.1), 4200), 0.58, 70.0, 3.0)
+
+
+def s_frog_buzz():     # комарик пролетел: тихое жужжание (тон с дрожью, без шума)
+    t = tt(0.45)
+    f = 330 * (1.0 + 0.05 * np.sin(2 * np.pi * 7 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = (np.sin(ph) + 0.4 * np.sin(2 * ph)) * (0.55 + 0.45 * np.sin(2 * np.pi * 42 * t))
+    env = np.minimum(1.0, t / 0.08) * np.minimum(1.0, (0.45 - t) / 0.12)
+    return finish(g.lowpass(s * env, 1800), 0.22, 60.0, 30.0)
 
 
 NUM_MIDI = (72, 74, 76, 79, 81, 84, 86, 88, 91, 93)
@@ -638,6 +677,9 @@ def jobs():
     j["frog_tongue"] = s_frog_tongue
     j["frog_gulp"] = s_frog_gulp
     j["frog_miss"] = s_frog_miss
+    j["frog_ribbit"] = s_frog_ribbit
+    j["frog_happy"] = s_frog_happy
+    j["frog_buzz"] = s_frog_buzz
     for i, m in enumerate((79, 83, 86)):
         j[f"sm3_pet{i + 1}"] = (lambda m=m: s_pet(m))
     return j

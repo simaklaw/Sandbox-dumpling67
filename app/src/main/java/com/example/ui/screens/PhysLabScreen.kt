@@ -97,7 +97,7 @@ fun PhysLabScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
         // состояние исходного ФизЛаба глобальное: перед входом ставим детские значения
         Sim.tool = Sim.T_SPAWN; Sim.shape = ShapeKit.BOX; Sim.size = 1.15f; Sim.density = 1f
         Sim.material = 2; Sim.colorIndex = -1; Sim.gravity = 9.8f; Sim.restitution = 0.4f; Sim.friction = 0.5f
-        Sim.speed = 20f; Sim.timeScale = 1f; Sim.paused = false; Sim.muted = false; Sim.flat = false
+        Sim.speed = 13f; Sim.timeScale = 1f; Sim.paused = false; Sim.muted = false; Sim.flat = false
         Sim.grid = false; Sim.theme = 3; Sim.quality = 1; Sim.autoQ = true; Sim.trails = false; Sim.spin = true
         Sim.cmds.clear(); Sim.events.clear()
         SandboxRenderer(PhysAudioAdapter(soundManager)) { ms ->

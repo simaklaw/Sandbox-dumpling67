@@ -121,8 +121,8 @@ internal class FireWorld {
     // Рука Зелика держит сопло; сопло поворачивается к пальцу.
     var dirX = 0.8f
     var dirY = -0.6f
-    fun handX() = zelikX() + zelikSize() * 0.70f
-    fun handY() = zelikY() + zelikSize() * 0.64f
+    fun handX() = zelikX() + zelikSize() * 0.775f
+    fun handY() = zelikY() + zelikSize() * 0.525f
     fun muzzleX() = handX() + dirX * zelikSize() * 0.17f
     fun muzzleY() = handY() + dirY * zelikSize() * 0.17f
     private fun updateDir() {
@@ -291,7 +291,7 @@ fun FireZelikScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) 
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val world = remember { FireWorld() }
-    val zelik: ImageBitmap = ImageBitmap.imageResource(R.drawable.wl_zelik)
+    val zelik: ImageBitmap = ImageBitmap.imageResource(R.drawable.puzik_poses)
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -510,7 +510,8 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
     val hop = if (wd.joy > 0f) abs(sin(wd.joy * 8f)) * size * 0.13f else 0f
     drawImage(
         image = zelik,
-        srcOffset = IntOffset(0, 0),
+        // поза «показывает вправо» (кадр 5 листа): рука вытянута к дому, держит сопло
+        srcOffset = IntOffset(256, 256),
         srcSize = IntSize(256, 256),
         dstOffset = IntOffset(wd.zelikX().toInt(), (wd.zelikY() - hop).toInt()),
         dstSize = IntSize(size, size)
@@ -524,17 +525,13 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
     )
     // Рука Зелика обхватывает сопло: плечо -> кисть в перчатке, сопло смотрит на цель.
     val zs = size.toFloat()
-    val shoulder = Offset(wd.zelikX() + zs * 0.605f, wd.zelikY() - hop + zs * 0.595f)
     val handH = Offset(hand.x, hand.y - hop)
     val nz = Offset(nozzle.x, nozzle.y - hop)
-    drawLine(Color(0xFF3F8F2E), shoulder, handH, zs * 0.082f, cap = StrokeCap.Round)
-    drawLine(Color(0xFF6FD04A), shoulder, handH, zs * 0.064f, cap = StrokeCap.Round)
-    drawLine(Color(0xFFE85B35), shoulder, Offset(shoulder.x + (handH.x - shoulder.x) * 0.45f, shoulder.y + (handH.y - shoulder.y) * 0.45f), zs * 0.088f, cap = StrokeCap.Round)
     drawLine(Color(0xFF394B5C), Offset(handH.x - wd.dirX * zs * 0.03f, handH.y - wd.dirY * zs * 0.03f), nz, 9f * u, cap = StrokeCap.Round)
     drawLine(Color(0xFFB9C4CE), Offset(handH.x - wd.dirX * zs * 0.03f, handH.y - wd.dirY * zs * 0.03f), nz, 5f * u, cap = StrokeCap.Round)
     drawCircle(Color(0xFF78C9F0), 3.2f * u, nz)
-    drawCircle(Color(0xFFFFC94F), zs * 0.042f, handH)
-    drawCircle(Color(0xFFE59A22), zs * 0.042f, handH, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f * u))
+    drawCircle(Color(0xFFFFC94F), zs * 0.05f, handH)
+    drawCircle(Color(0xFFE59A22), zs * 0.05f, handH, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f * u))
 
     // Одна струя воды: плавная дуга от сопла к пальцу + брызги только там, где вода попала.
     if (wd.aiming) {
@@ -711,9 +708,10 @@ private fun DrawScope.drawFirefighterGear(
     drawPath(coat, jacket)
     // Короткие рукава на руках.
     drawLine(jacket, Offset(left + s * 0.385f, top + s * 0.60f), Offset(left + s * 0.350f, top + s * 0.665f), s * 0.07f, cap = StrokeCap.Round)
-    drawLine(jacket, Offset(left + s * 0.615f, top + s * 0.60f), Offset(left + s * 0.650f, top + s * 0.665f), s * 0.07f, cap = StrokeCap.Round)
+    // правая рука вытянута к дому: рукав идёт вдоль неё, светоотражатель у запястья
+    drawLine(jacket, Offset(left + s * 0.60f, top + s * 0.575f), Offset(left + s * 0.705f, top + s * 0.535f), s * 0.075f, cap = StrokeCap.Round)
     drawLine(reflective, Offset(left + s * 0.335f, top + s * 0.652f), Offset(left + s * 0.368f, top + s * 0.672f), s * 0.016f, cap = StrokeCap.Round)
-    drawLine(reflective, Offset(left + s * 0.665f, top + s * 0.652f), Offset(left + s * 0.632f, top + s * 0.672f), s * 0.016f, cap = StrokeCap.Round)
+    drawLine(reflective, Offset(left + s * 0.690f, top + s * 0.505f), Offset(left + s * 0.700f, top + s * 0.565f), s * 0.016f, cap = StrokeCap.Round)
 
     // Две светоотражающие полосы и центральная застёжка.
     drawLine(reflective, Offset(left + s * 0.395f, top + s * 0.635f), Offset(left + s * 0.605f, top + s * 0.635f), s * 0.024f, cap = StrokeCap.Round)

@@ -191,7 +191,7 @@ class Link(val a: Body, val b: Body, val kind: Int, val rest: Float) {
     val n = V3(); var k = 0f; var bias = 0f
 }
 
-class Plane(val n: V3, val off: Float)
+class Plane(val n: V3, val off: Float, val wall: Boolean = false)
 
 private class Cache {
     val pts = ArrayList<Contact>(8)
@@ -266,14 +266,16 @@ private class LongMap(initial: Int = 512) {
 class World {
     val bodies = ArrayList<Body>(160)
     val links = ArrayList<Link>(64)
-    val planes = arrayOf(
-        Plane(V3(0f, 1f, 0f), 0f),
-        Plane(V3(-1f, 0f, 0f), -14.6f),
-        Plane(V3(1f, 0f, 0f), -14.6f),
-        Plane(V3(0f, 0f, -1f), -14.6f),
-        Plane(V3(0f, 0f, 1f), -14.6f),
-        Plane(V3(0f, -1f, 0f), -25.5f)
-    )
+    // Пол, круглая стенка (24 плоскости по окружности — раньше была квадратная, и фигуры «висели»
+    // в углах за краем круглого пола) и потолок.
+    val planes: Array<Plane> = buildList {
+        add(Plane(V3(0f, 1f, 0f), 0f))
+        for (k in 0 until 24) {
+            val a = (k * 2.0 * Math.PI / 24.0).toFloat()
+            add(Plane(V3(-kotlin.math.cos(a), 0f, -kotlin.math.sin(a)), -WALL_R, wall = true))
+        }
+        add(Plane(V3(0f, -1f, 0f), -25.5f))
+    }.toTypedArray()
 
     var gravity = 9.8f
     var globalFriction = 0.4f
@@ -483,7 +485,7 @@ class World {
             if (b.ax == 0f) { b.ang.x = 0f; b.pa.x = 0f }
             if (b.ay == 0f) { b.ang.y = 0f; b.pa.y = 0f }
             if (b.az == 0f) { b.ang.z = 0f; b.pa.z = 0f }
-            val sp = b.vel.len(); if (sp > 60f) b.vel.scl(60f / sp)
+            val sp = b.vel.len(); if (sp > 32f) b.vel.scl(32f / sp)
             val ap = b.ang.len(); if (ap > 40f) b.ang.scl(40f / ap)
             val ps = b.pv.len(); if (ps > 4f) b.pv.scl(4f / ps)
             val pa = b.pa.len(); if (pa > 6f) b.pa.scl(6f / pa)
@@ -576,7 +578,8 @@ class World {
             }
             if (a.invMass == 0f || a.sleeping) continue
             scratch.clear(); poolUsed = 0
-            for (pl in planes) planesContact(a, pl, scratch, dt)
+            val far = a.pos.x * a.pos.x + a.pos.z * a.pos.z > 100f
+            for (pl in planes) if (!pl.wall || far) planesContact(a, pl, scratch, dt)
             if (scratch.isNotEmpty()) commit(a, null, scratch)
         }
     }
@@ -685,7 +688,7 @@ class World {
             if (d < 1e-6f) return
             tA.scl(1f / d)
             val rel = tB.set(a.vel).sub(b.vel).dot(tA)
-            val margin = if (rel < 0f) -rel * dt + 0.01f else 0.01f
+            val margin = if (rel > 0f) rel * dt + 0.01f else 0.01f   // rel > 0 — тела сближаются
             val gap = d - r
             if (gap > margin) return
             val px = a.pos.x + tA.x * a.radius
@@ -1115,5 +1118,5 @@ class World {
         return if (t >= 0f) t else null
     }
 
-    companion object { const val MAX_BODIES = 140; const val FIXED = 1f / 60f }
+    companion object { const val WALL_R = 14.2f; const val MAX_BODIES = 140; const val FIXED = 1f / 60f }
 }

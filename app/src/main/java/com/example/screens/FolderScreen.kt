@@ -73,7 +73,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Жадная акула", "🦈", 35, ColorBlue, R.drawable.room_35),
             FolderItem("Птичка-летунья", "🐦", 44, ColorGreen, R.drawable.room_44),
             FolderItem("Ракетный робот", "🤖", 50, ColorBlue, R.drawable.room_50),
-            FolderItem("Лодка Пузика", "🚤", 57, ColorBlue),
+            FolderItem("Лодка Пузика", "🚤", 57, ColorBlue, R.drawable.room_57),
             FolderItem("Гипертрасса", "🚀", 52, ColorPurple, R.drawable.room_52)
         ))
     ),
@@ -86,8 +86,8 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Пиньята с Конфетами", "🪅", 17, ColorPink, R.drawable.room_17),
             FolderItem("Блок-пазл", "🧱", 48, ColorBlue, R.drawable.room_48),
             FolderItem("Хваталка", "🕹️", 49, ColorPurple, R.drawable.room_49),
-            FolderItem("Зелик-пожарный", "🚒", 56, ColorOrange),
-            FolderItem("Кубики-физика", "🧱", 59, ColorYellow)
+            FolderItem("Зелик-пожарный", "🚒", 56, ColorOrange, R.drawable.room_56),
+            FolderItem("Кубики-физика", "🧱", 59, ColorYellow, R.drawable.room_59)
         ))
     ),
     FolderType.CREATIVE to listOf(
@@ -97,7 +97,7 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Песочница с формочками", "🏖️", 40, ColorYellow, R.drawable.room_40),
             FolderItem("Фигурки-окошки", "🔷", 26, ColorGreen, R.drawable.room_26),
             FolderItem("Сундучки-сюрпризы", "🎁", 46, ColorOrange, R.drawable.room_46),
-            FolderItem("Бусинки-зеркало", "📿", 55, ColorPink)
+            FolderItem("Бусинки-зеркало", "📿", 55, ColorPink, R.drawable.room_55)
         ))
     ),
     FolderType.HOME to listOf(
@@ -133,9 +133,9 @@ val FOLDER_SECTIONS: Map<FolderType, List<FolderSection>> = mapOf(
             FolderItem("Пузырчатая пленка", "📦", 20, ColorBlue, R.drawable.room_20),
             FolderItem("Бизиборд", "🎛️", 10, ColorGreen, R.drawable.room_10),
             FolderItem("Музыкальная колыбелька", "🌙", 39, ColorPurple, R.drawable.room_39),
-            FolderItem("Ксилофон и арфа", "🎶", 54, ColorOrange),
-            FolderItem("Созвездия", "✨", 58, ColorPurple),
-            FolderItem("Верёвочки", "🪢", 60, ColorOrange)
+            FolderItem("Ксилофон и арфа", "🎶", 54, ColorOrange, R.drawable.room_54),
+            FolderItem("Созвездия", "✨", 58, ColorPurple, R.drawable.room_58),
+            FolderItem("Распутай провода", "🪢", 60, ColorOrange, R.drawable.room_60)
         ))
     )
 )

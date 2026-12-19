@@ -9,6 +9,9 @@
     git switch polish/no-emoji-rooms
     python3 tools/patch_rain_emoji.py
 
+Также работает на ветке fix/cubes-physics, где патч применяется
+автоматически вместе с физикой Кубиков.
+
 Скрипт ничего не коммитит и не отправляет в GitHub: он только правит файл
 и показывает diff.
 """
@@ -16,7 +19,7 @@ from difflib import unified_diff
 from pathlib import Path
 import subprocess
 
-BRANCH = "polish/no-emoji-rooms"
+ALLOWED_BRANCHES = {"polish/no-emoji-rooms", "fix/cubes-physics"}
 FILE = "app/src/main/java/com/example/ui/screens/RainScreen.kt"
 BLOB = "7a8481a71438daf78b16a3983a26a24f5cf96018"
 
@@ -59,7 +62,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(git("rev-parse", "--show-prefix") == "", "Запустите скрипт из корня репозитория.")
-require(git("branch", "--show-current") == BRANCH, f"Нужна ветка {BRANCH}.")
+current = git("branch", "--show-current")
+require(
+    current in ALLOWED_BRANCHES,
+    f"Нужна одна из веток: {', '.join(sorted(ALLOWED_BRANCHES))}, текущая: {current}.",
+)
 require(not git("status", "--porcelain"), "В рабочей копии есть незакоммиченные изменения.")
 require(git("rev-parse", "HEAD:" + FILE) == BLOB, "Изменилась исходная версия RainScreen.kt.")
 
@@ -89,3 +96,4 @@ diff = "".join(unified_diff(
 print(diff)
 print("Готово. Проверьте: git diff --stat")
 print("Дальше: gradle :app:compileDebugKotlin && git commit -am \"Дождик: зверушки без эмодзи\"")
+

@@ -41,7 +41,13 @@ object ShapeKit {
         var cx = 0f; var cy = 0f; var cz = 0f
         for (i in idx) { cx += vs[i].x; cy += vs[i].y; cz += vs[i].z }
         val k = 1f / idx.size
-        if (out.x * cx * k + out.y * cy * k + out.z * cz * k < 0f) out.neg()
+        if (out.x * cx * k + out.y * cy * k + out.z * cz * k < 0f) {
+            // Нормаль разворачиваем вместе с порядком обхода:
+            // sphereHull() проверяет сторону грани через cross(n, edge),
+            // поэтому направление обхода и нормаль обязаны быть согласованы.
+            out.neg()
+            idx.reverse()
+        }
     }
 
     private fun build(vs: Array<V3>, faceIdx: Array<IntArray>): Hull {

@@ -1,0 +1,46 @@
+name: Apply repo patches
+
+on:
+  push:
+    branches:
+      - fix/cubes-physics
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: ${{ !contains(github.event.head_commit.message, 'skip-apply') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/cubes-physics
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Create tracking branch
+        run: git checkout -B fix/cubes-physics
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Apply cubes physics patch
+        run: python3 tools/patch_cubes_physics.py
+
+      - name: Apply rain emoji patch
+        run: python3 tools/patch_rain_emoji.py
+
+      - name: Commit applied patches
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then git commit -m "Apply repo patches [skip-apply]"; fi
+
+      - name: Push changes
+        run: git push origin HEAD:fix/cubes-physics

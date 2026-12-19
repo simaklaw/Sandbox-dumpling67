@@ -2,7 +2,6 @@
 """Safely unpack the repository's replica ZIP archives, including nested ZIPs."""
 from __future__ import annotations
 
-import os
 import re
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -30,7 +29,7 @@ errors: list[str] = []
 
 
 def safe_relative(name: str) -> Path | None:
-    name = name.replace("\\\\", "/")
+    name = name.replace("\\", "/")
     p = PurePosixPath(name)
     if p.is_absolute() or not p.parts or any(part in ("", ".", "..") for part in p.parts):
         return None
@@ -123,13 +122,11 @@ def main() -> None:
         *[f"- `{name}`" for name in SOURCES],
         "",
         "## Пропуски",
-        *(f"- {item}" for item in skipped) if skipped else ["- Нет."],
-        "",
-        "## Ошибки",
-        *(f"- {item}" for item in errors) if errors else ["- Нет."],
-        "",
-        "ZIP-файлы в корне репозитория не изменялись и не удалялись.",
     ]
+    report.extend([f"- {item}" for item in skipped] if skipped else ["- Нет."])
+    report.extend(["", "## Ошибки"])
+    report.extend([f"- {item}" for item in errors] if errors else ["- Нет."])
+    report.extend(["", "ZIP-файлы в корне репозитория не изменялись и не удалялись."])
     (DEST / "UNPACK_REPORT.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     print("\n".join(report))
     if errors:

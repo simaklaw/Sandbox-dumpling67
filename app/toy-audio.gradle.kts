@@ -3,13 +3,12 @@ import java.nio.ByteOrder
 import java.util.Random
 import kotlin.math.*
 
-// Original mono PCM cues, rendered once at build time. No network, Python or device synthesis.
-val toyRes = layout.buildDirectory.dir("generated/toyAudio/res")
-tasks.register("renderToyAudio") {
-    inputs.file(rootProject.file("app/toy-audio.gradle.kts"))
-    outputs.dir(toyRes)
-    doLast {
-        val raw = toyRes.get().dir("raw").asFile.apply { mkdirs() }
+// Do not capture the Gradle script in the task action: configuration cache is enabled.
+abstract class RenderToyAudio : DefaultTask() {
+    @get:OutputDirectory abstract val resourceDir: DirectoryProperty
+
+    @TaskAction fun renderSounds() {
+        val raw = resourceDir.get().dir("raw").asFile.apply { mkdirs() }
         val hz = 24000
         fun pcm(name: String, n: Int, signal: (Int) -> Double) {
             val wav = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
@@ -79,4 +78,9 @@ tasks.register("renderToyAudio") {
             }
         }
     }
+}
+
+val toyRes = layout.buildDirectory.dir("generated/toyAudio/res")
+tasks.register<RenderToyAudio>("renderToyAudio") {
+    resourceDir.set(toyRes)
 }

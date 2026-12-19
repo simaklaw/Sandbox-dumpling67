@@ -48,11 +48,15 @@ import kotlin.math.*
 import kotlin.random.Random
 
 /**
- * 🎁 Игра 2: «Кто в коробке?» (ШАГ 14)
+ * Игра 2: «Кто в коробке?» (ШАГ 14)
  * - 4 подарочные коробки на ковре (3 в режиме «2 года»).
  * - Касание: тряска (0.8 с, box_shake), крышка подпрыгивает (box_pop), выпрыгивает сюрприз с танцем и звуком.
- * - Кнопка «Альбом» (72 dp, правый верх): открытые сюрпризы цветные, неоткрытые — силуэты '?'.
+ * - Кнопка «Альбом» (72 dp, правый верх): открытые сюрпризы цветные, неоткрытые — силуэты.
  * - При открытии всех 10 сюрпризов — салют конфетти и подарок для шкафа «Мялки».
+ *
+ * В интерфейсе не используются системные эмодзи: зверята, книга и крестик
+ * рисуются кодом (ToySurpriseIcon, ToyMysteryIcon, ToyBookIcon, ToyCloseIcon),
+ * поэтому выглядят одинаково на любом устройстве.
  */
 @Composable
 fun BlindBoxScreen(
@@ -241,7 +245,7 @@ fun BlindBoxScreen(
                 }
                 .testTag("boxes_album_btn")
         ) {
-            Text(text = "📖", fontSize = 32.sp)
+            ToyBookIcon(modifier = Modifier.size(38.dp))
         }
 
         // 5. Album Dialog with Stickers & Sounds
@@ -264,21 +268,28 @@ fun BlindBoxScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "📖 ⭐", fontSize = 32.sp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ToyBookIcon(modifier = Modifier.size(34.dp))
+                                ToyIconStar(modifier = Modifier.size(28.dp))
+                            }
 
-                            // Close Button (64 dp)
+                            // Close Button (56 dp)
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(56.dp)
                                     .background(ColorBgSoft, CircleShape)
                                     .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
+                                    .clip(CircleShape)
                                     .plasticineClickable(haptics = haptics) {
                                         soundManager.play("tap")
                                         isAlbumOpen = false
                                     }
                             ) {
-                                Text(text = "✖", fontSize = 24.sp, color = ColorInk)
+                                ToyCloseIcon(modifier = Modifier.size(22.dp), color = ColorInk)
                             }
                         }
 
@@ -315,9 +326,12 @@ fun BlindBoxScreen(
                                         }
                                 ) {
                                     if (isUnlocked) {
-                                        Text(text = surprise.emoji, fontSize = 36.sp)
+                                        ToySurpriseIcon(
+                                            id = surprise.id,
+                                            modifier = Modifier.size(52.dp)
+                                        )
                                     } else {
-                                        Text(text = "❓", fontSize = 28.sp, color = Color.Gray)
+                                        ToyMysteryIcon(modifier = Modifier.size(46.dp))
                                     }
                                 }
                             }
@@ -386,14 +400,7 @@ private fun InteractiveGiftBoxCard(
             val ribW = w * 0.20f
             drawRect(color = box.ribbonColor, topLeft = Offset(w / 2f - ribW / 2f, h - bodyH), size = Size(ribW, bodyH))
 
-            // 2. Surprise Graphic popping out if open
-            box.currentSurprise?.let { surprise ->
-                val popY = (h - bodyH) - (bodyH * 0.5f)
-                drawCircle(color = ColorWhite, radius = 28.dp.toPx(), center = Offset(w / 2f, popY))
-                drawCircle(color = ColorInk, radius = 28.dp.toPx(), center = Offset(w / 2f, popY), style = Stroke(width = 2.5.dp.toPx()))
-            }
-
-            // 3. Box Lid
+            // 2. Box Lid
             val lidH = h * 0.22f
             val lidY = if (box.isLidOpen) (h - bodyH) - lidH * 1.5f else (h - bodyH - lidH * 0.4f)
             val lidRot = if (box.isLidOpen) -25f else 0f
@@ -416,6 +423,39 @@ private fun InteractiveGiftBoxCard(
                 // Bow on lid
                 drawCircle(color = box.ribbonColor, radius = 12.dp.toPx(), center = Offset(w / 2f, lidY))
                 drawCircle(color = ColorInk, radius = 12.dp.toPx(), center = Offset(w / 2f, lidY), style = Stroke(width = 2.dp.toPx()))
+            }
+        }
+
+        // 3. Сюрприз выпрыгивает из коробки. Раньше на этом месте рисовался
+        // белый круг — теперь это собственный рисованный зверёк.
+        box.currentSurprise?.let { surprise ->
+            val pop = box.surpriseProgress.coerceIn(0f, 1f)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (-14).dp)
+                    .size(62.dp)
+                    .scale(0.85f + 0.15f * pop)
+            ) {
+                // Светлая подложка, чтобы зверёк читался на фоне комнаты
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = ColorWhite.copy(alpha = 0.92f),
+                        radius = size.minDimension * 0.46f,
+                        center = Offset(size.width / 2f, size.height / 2f)
+                    )
+                    drawCircle(
+                        color = ColorInk,
+                        radius = size.minDimension * 0.46f,
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        style = Stroke(width = 2.5.dp.toPx())
+                    )
+                }
+                ToySurpriseIcon(
+                    id = surprise.id,
+                    modifier = Modifier.size(46.dp)
+                )
             }
         }
     }

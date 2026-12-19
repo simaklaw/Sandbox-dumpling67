@@ -1,0 +1,57 @@
+name: Unpack replica archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/unpack-replicas.yml"
+      - ".github/scripts/unpack_replicas.py"
+      - "files (4).zip"
+      - "replica 2.zip"
+      - "replica саб.zip"
+      - "Реплики детских приложений.zip"
+      - "Скриншоты дебаг.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unpack-replica-archives
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Recursively unpack all five source archives
+        run: python .github/scripts/unpack_replicas.py
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add replicas/
+          if git diff --cached --quiet; then
+            echo "No extracted files to commit."
+          else
+            git commit -m "Unpack replica source archives"
+            git push origin HEAD:main
+          fi
+
+      - name: Save extraction report
+        if: always() && hashFiles('replicas/UNPACK_REPORT.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: replica-unpack-report
+          path: replicas/UNPACK_REPORT.md
+          if-no-files-found: warn

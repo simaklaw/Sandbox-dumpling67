@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -90,10 +92,16 @@ import com.example.shared.ColorInk
 import com.example.shared.ColorOrange
 import com.example.shared.ColorWhite
 import com.example.shared.ColorYellow
+import com.example.shared.Haptics
 import com.example.shared.LocalAgeProfile
 import com.example.shared.ShapeButton
 import com.example.shared.ShapeCard
 import com.example.shared.SoundManager
+import com.example.shared.ToyIconBack
+import com.example.shared.ToyIconBolt
+import com.example.shared.ToyIconLock
+import com.example.shared.ToyIconNote
+import com.example.shared.ToyIconStar
 import com.example.shared.i18n.Text
 import com.example.shared.plasticineClickable
 import com.example.shared.rememberHaptics
@@ -117,13 +125,23 @@ import kotlin.random.Random
  * Логика деталей — в screens/Busyboard (BusyboardRules.kt покрыт юнит-тестами), звук — BusyboardAudio.kt.
  */
 
-private class BbRoomInfo(val emoji: String, val label: String)
+private class BbRoomInfo(val label: String)
 
 private val BB_ROOM_INFO = listOf(
-    BbRoomInfo("🔐", "Замочки"),
-    BbRoomInfo("🎵", "Звуки"),
-    BbRoomInfo("⚡", "Щиток")
+    BbRoomInfo("Замочки"),
+    BbRoomInfo("Звуки"),
+    BbRoomInfo("Щиток")
 )
+
+/** Значок комнаты вместо системных эмодзи — рисуется кодом, одинаков на всех устройствах. */
+@Composable
+private fun BbRoomIcon(index: Int, size: Dp) {
+    when (index) {
+        0 -> ToyIconLock(Modifier.size(size))
+        1 -> ToyIconNote(Modifier.size(size))
+        else -> ToyIconBolt(Modifier.size(size))
+    }
+}
 
 @Composable
 fun BusyboardScreen(
@@ -288,7 +306,7 @@ fun BusyboardScreen(
 
             val arrowSize = 56.dp
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BbArrow("◀", room > 0, arrowSize, "busyboard_prev_btn", haptics) { goTo(room - 1) }
+                BbArrow(false, room > 0, arrowSize, "busyboard_prev_btn", haptics) { goTo(room - 1) }
                 Row(
                     Modifier
                         .weight(1f)
@@ -308,13 +326,13 @@ fun BusyboardScreen(
                                 .padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(text = BB_ROOM_INFO[i].emoji, fontSize = 20.sp)
+                            BbRoomIcon(i, 22.dp)
                             Text(text = BB_ROOM_INFO[i].label, fontSize = 11.sp, color = ColorInk, fontWeight = FontWeight.Bold)
                             Text(text = "${bbRoomCount(mask, i)}/${bbRoomSize(i)}", fontSize = 11.sp, color = ColorInk)
                         }
                     }
                 }
-                BbArrow("▶", room < BB_ROOMS - 1, arrowSize, "busyboard_next_btn", haptics) { goTo(room + 1) }
+                BbArrow(true, room < BB_ROOMS - 1, arrowSize, "busyboard_next_btn", haptics) { goTo(room + 1) }
             }
         }
 
@@ -334,7 +352,7 @@ fun BusyboardScreen(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "🌟", fontSize = 64.sp)
+                ToyIconStar(Modifier.size(64.dp))
                 Text(text = "Умница!", fontSize = 28.sp, color = ColorInk, fontWeight = FontWeight.Bold)
                 Text(text = "Все звёздочки собраны", fontSize = 16.sp, color = ColorInk)
                 Spacer(Modifier.height(12.dp))
@@ -355,11 +373,11 @@ fun BusyboardScreen(
 
 @Composable
 private fun BbArrow(
-    label: String,
+    arrowRight: Boolean,
     enabled: Boolean,
-    sizeDp: androidx.compose.ui.unit.Dp,
+    sizeDp: Dp,
     tag: String,
-    haptics: com.example.shared.Haptics,
+    haptics: Haptics,
     onClick: () -> Unit
 ) {
     Box(
@@ -372,7 +390,13 @@ private fun BbArrow(
             .plasticineClickable(enabled = enabled, haptics = haptics, onClick = onClick)
             .testTag(tag)
     ) {
-        Text(text = label, fontSize = 26.sp, color = if (enabled) ColorInk else ColorInk.copy(alpha = 0.3f), fontWeight = FontWeight.Bold)
+        // Рисованная стрелка вместо текстовых символов «◀» и «▶»: одинаковый вес и размер на любом шрифте.
+        ToyIconBack(
+            modifier = Modifier
+                .size(sizeDp * 0.52f)
+                .graphicsLayer { rotationZ = if (arrowRight) 180f else 0f },
+            color = if (enabled) ColorInk else ColorInk.copy(alpha = 0.3f)
+        )
     }
 }
 

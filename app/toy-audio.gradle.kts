@@ -1,5 +1,6 @@
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Random
 import kotlin.math.*
 
 // Original mono PCM cues, rendered once at build time. No network, Python or device synthesis.
@@ -27,7 +28,7 @@ tasks.register("renderToyAudio") {
         }
         fun render(name: String, ms: Int, start: Double, end: Double, air: Double = 0.0) {
             val n = hz * ms / 1000
-            val random = java.util.Random(67L)
+            val random = Random(67L)
             var wind = 0.0
             var phase = 0.0
             pcm(name, n) { i ->
@@ -50,7 +51,7 @@ tasks.register("renderToyAudio") {
         // One SoundPool event: two throat pulses with a 95 ms breath in between.
         fun croak(ms: Int, pitch: Double, pulseHz: Double, seed: Long): DoubleArray {
             val n = hz * ms / 1000
-            val rng = java.util.Random(seed)
+            val rng = Random(seed)
             var phase = 0.0
             var breath = 0.0
             return DoubleArray(n) { i ->

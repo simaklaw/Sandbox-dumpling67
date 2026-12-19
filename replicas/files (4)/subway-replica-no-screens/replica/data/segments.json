@@ -1,0 +1,376 @@
+{
+ "_doc": "Ряд = 3 символа по полосам слева направо: '.' пусто, C монета, T поезд (стена), L низкий барьер (прыжок), H высокий барьер (подкат), B слот бонуса. Один ряд = row_length_m метров. Выбор по весам: weight умножается на коэффициент сложности по дистанции (см. mechanics.md §6).",
+ "row_length_m": 4.0,
+ "lane_width_m": 2.2,
+ "segments": [
+  {
+   "id": "open_coins_a",
+   "difficulty": 1,
+   "length_rows": 9,
+   "rows": [
+    "...",
+    "C..",
+    "C..",
+    "C..",
+    "...",
+    "..C",
+    "..C",
+    "..C",
+    "..."
+   ],
+   "weight": 10
+  },
+  {
+   "id": "open_coins_b",
+   "difficulty": 1,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    ".C.",
+    ".C.",
+    ".C.",
+    ".C.",
+    ".C.",
+    "..."
+   ],
+   "weight": 10
+  },
+  {
+   "id": "single_low_left",
+   "difficulty": 1,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    "L..",
+    "...",
+    "...",
+    "C..",
+    "C.."
+   ],
+   "weight": 10
+  },
+  {
+   "id": "single_low_mid",
+   "difficulty": 1,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    ".L.",
+    "...",
+    "...",
+    ".C.",
+    ".C."
+   ],
+   "weight": 10
+  },
+  {
+   "id": "single_high_right",
+   "difficulty": 1,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    "..H",
+    "...",
+    "...",
+    "..C",
+    "..C"
+   ],
+   "weight": 10
+  },
+  {
+   "id": "single_train_mid",
+   "difficulty": 1,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    ".T.",
+    ".T.",
+    ".T.",
+    "...",
+    "C.C"
+   ],
+   "weight": 10
+  },
+  {
+   "id": "two_trains_gap_left",
+   "difficulty": 2,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    ".TT",
+    ".TT",
+    ".TT",
+    "...",
+    "C..",
+    "C.."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "two_trains_gap_right",
+   "difficulty": 2,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    "TT.",
+    "TT.",
+    "TT.",
+    "...",
+    "..C",
+    "..C"
+   ],
+   "weight": 6
+  },
+  {
+   "id": "two_trains_gap_mid",
+   "difficulty": 2,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    "T.T",
+    "T.T",
+    "T.T",
+    "...",
+    ".C.",
+    ".C."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "low_wall_jump",
+   "difficulty": 2,
+   "length_rows": 5,
+   "rows": [
+    "...",
+    "LLL",
+    "...",
+    "CCC",
+    "..."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "high_wall_roll",
+   "difficulty": 2,
+   "length_rows": 5,
+   "rows": [
+    "...",
+    "HHH",
+    "...",
+    "CCC",
+    "..."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "mix_low_high",
+   "difficulty": 2,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    "L.H",
+    "...",
+    "H.L",
+    "...",
+    ".C."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "zigzag_trains",
+   "difficulty": 3,
+   "length_rows": 10,
+   "rows": [
+    "...",
+    "T..",
+    "T..",
+    "...",
+    ".T.",
+    ".T.",
+    "...",
+    "..T",
+    "..T",
+    "..."
+   ],
+   "weight": 3
+  },
+  {
+   "id": "train_then_low",
+   "difficulty": 3,
+   "length_rows": 8,
+   "rows": [
+    "...",
+    "TT.",
+    "TT.",
+    "...",
+    "..L",
+    "L..",
+    "...",
+    "CCC"
+   ],
+   "weight": 3
+  },
+  {
+   "id": "coin_arc_over_low",
+   "difficulty": 2,
+   "length_rows": 8,
+   "rows": [
+    "...",
+    "C..",
+    "LC.",
+    "C..",
+    "...",
+    "...",
+    ".L.",
+    ".C."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "tunnel_trains",
+   "difficulty": 3,
+   "length_rows": 8,
+   "rows": [
+    "...",
+    "T.T",
+    "T.T",
+    "T.T",
+    "T.T",
+    "...",
+    "HHH",
+    "..."
+   ],
+   "weight": 3
+  },
+  {
+   "id": "alternating_low",
+   "difficulty": 2,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    "L..",
+    ".L.",
+    "..L",
+    ".L.",
+    "L..",
+    "..."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "alternating_high",
+   "difficulty": 3,
+   "length_rows": 7,
+   "rows": [
+    "...",
+    "H..",
+    ".H.",
+    "..H",
+    ".H.",
+    "H..",
+    "..."
+   ],
+   "weight": 3
+  },
+  {
+   "id": "train_side_squeeze",
+   "difficulty": 3,
+   "length_rows": 9,
+   "rows": [
+    "...",
+    "TT.",
+    "TT.",
+    "H.H",
+    "...",
+    ".TT",
+    ".TT",
+    "L.L",
+    "..."
+   ],
+   "weight": 3
+  },
+  {
+   "id": "rest_coins_wave",
+   "difficulty": 1,
+   "length_rows": 9,
+   "rows": [
+    "...",
+    "C..",
+    ".C.",
+    "..C",
+    ".C.",
+    "C..",
+    ".C.",
+    "..C",
+    "..."
+   ],
+   "weight": 10
+  },
+  {
+   "id": "long_train_mid_coins_roof",
+   "difficulty": 2,
+   "length_rows": 8,
+   "rows": [
+    "...",
+    ".T.",
+    ".T.",
+    ".T.",
+    ".T.",
+    ".T.",
+    "...",
+    "..."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "barrier_choice",
+   "difficulty": 2,
+   "length_rows": 6,
+   "rows": [
+    "...",
+    "LHL",
+    "...",
+    "HLH",
+    "...",
+    ".C."
+   ],
+   "weight": 6
+  },
+  {
+   "id": "double_train_right",
+   "difficulty": 3,
+   "length_rows": 10,
+   "rows": [
+    "...",
+    "..T",
+    "..T",
+    "..T",
+    "..T",
+    "...",
+    "T..",
+    "T..",
+    "...",
+    "..."
+   ],
+   "weight": 3
+  },
+  {
+   "id": "finale_mix",
+   "difficulty": 3,
+   "length_rows": 10,
+   "rows": [
+    "...",
+    "T.L",
+    "T.L",
+    "...",
+    "H.T",
+    "H.T",
+    "...",
+    "L.H",
+    "...",
+    "CCC"
+   ],
+   "weight": 3
+  }
+ ]
+}

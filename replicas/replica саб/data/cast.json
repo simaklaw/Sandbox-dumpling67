@@ -1,0 +1,38 @@
+{
+ "_doc": "Заглушки. Придумай свои имена и арт. Названия оригиналов использовать нельзя.",
+ "runners": [
+  {
+   "id": "runner_01",
+   "name": "Runner A",
+   "unlock": "start"
+  },
+  {
+   "id": "runner_02",
+   "name": "Runner B",
+   "unlock": "hype:20"
+  },
+  {
+   "id": "runner_03",
+   "name": "Runner C",
+   "unlock": "hype:45"
+  }
+ ],
+ "zones": [
+  {
+   "id": "zone_01",
+   "name": "Zone One",
+   "unlock": "start"
+  },
+  {
+   "id": "zone_02",
+   "name": "Zone Two",
+   "unlock": "hype:70"
+  }
+ ],
+ "chasers": [
+  {
+   "id": "chaser_01",
+   "name": "Chaser + Dog (own design)"
+  }
+ ]
+}

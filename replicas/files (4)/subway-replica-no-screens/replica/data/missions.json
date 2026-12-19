@@ -1,0 +1,185 @@
+{
+ "_doc": "Набор из 3 миссий разных типов; завершение набора даёт +1 к множителю (макс 30). Текст в i18n/*.json, здесь текст-пример.",
+ "set_size": 3,
+ "multiplier_cap": 30,
+ "types": [
+  {
+   "id": "collect_coins_total",
+   "text_ru": "Собери {n} монет",
+   "targets": [
+    500,
+    1000,
+    2000,
+    2500,
+    5000
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000,
+    1500
+   ]
+  },
+  {
+   "id": "collect_coins_run",
+   "text_ru": "Собери {n} монет за один забег",
+   "targets": [
+    50,
+    100,
+    150,
+    250,
+    400
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000,
+    1500
+   ]
+  },
+  {
+   "id": "jump_run",
+   "text_ru": "Прыгни {n} раз за забег",
+   "targets": [
+    10,
+    20,
+    30,
+    50,
+    80
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000,
+    1500
+   ]
+  },
+  {
+   "id": "roll_run",
+   "text_ru": "Подкатись {n} раз за забег",
+   "targets": [
+    10,
+    20,
+    30,
+    50
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "powerups_run",
+   "text_ru": "Подбери {n} бонусов",
+   "targets": [
+    1,
+    3,
+    5,
+    8
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "magnet_pick",
+   "text_ru": "Подбери {n} магнитов",
+   "targets": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "board_use",
+   "text_ru": "Активируй доску {n} раз",
+   "targets": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "score_run",
+   "text_ru": "Набери {n} очков за один забег",
+   "targets": [
+    5000,
+    10000,
+    20000,
+    40000
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "distance_run",
+   "text_ru": "Пробеги {n} м за один забег",
+   "targets": [
+    500,
+    1000,
+    2000,
+    4000
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  {
+   "id": "lane_change_run",
+   "text_ru": "Смени полосу {n} раз за один забег",
+   "targets": [
+    30,
+    60,
+    100
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750
+   ]
+  },
+  {
+   "id": "train_roof_run",
+   "text_ru": "Пробеги по крышам поездов {n} раз",
+   "targets": [
+    1,
+    2,
+    3
+   ],
+   "reward_coins_per_tier": [
+    250,
+    500,
+    750
+   ]
+  }
+ ]
+}

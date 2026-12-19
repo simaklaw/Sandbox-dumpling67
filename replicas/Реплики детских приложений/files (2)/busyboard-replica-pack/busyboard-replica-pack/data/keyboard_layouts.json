@@ -1,0 +1,27 @@
+{
+  "en": [
+    "QWERTYUIOP[]",
+    "ASDFGHJKL;'",
+    "ZXCVBNM,./"
+  ],
+  "ru": [
+    "ЙЦУКЕНГШЩЗХЪ",
+    "ФЫВАПРОЛДЖЭ",
+    "ЯЧСМИТЬБЮ.,"
+  ],
+  "de": [
+    "QWERTZUIOPÜ+",
+    "ASDFGHJKLÖÄ",
+    "YXCVBNM,.-"
+  ],
+  "fr": [
+    "AZERTYUIOP^$",
+    "QSDFGHJKLMÙ",
+    "WXCVBN,;:!"
+  ],
+  "es": [
+    "QWERTYUIOP´+",
+    "ASDFGHJKLÑ",
+    "ZXCVBNM,.-"
+  ]
+}

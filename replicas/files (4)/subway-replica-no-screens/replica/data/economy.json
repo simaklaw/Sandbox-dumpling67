@@ -1,0 +1,200 @@
+{
+ "_doc": "Собственные стартовые числа клона, НЕ данные оригиналов. Подбирать плейтестом.",
+ "currencies": {
+  "coins": {
+   "start": 0
+  },
+  "keys": {
+   "start": 3
+  },
+  "boards": {
+   "start": 2
+  }
+ },
+ "consumables": [
+  {
+   "id": "board",
+   "price_coins": 300,
+   "effect": "shield_30s",
+   "max_owned": 99
+  },
+  {
+   "id": "score_booster",
+   "price_coins": 3000,
+   "effect": "multiplier_plus",
+   "max_per_run": 3,
+   "plus": [
+    3,
+    5,
+    7
+   ]
+  },
+  {
+   "id": "headstart",
+   "price_coins": 2000,
+   "effect": "start_boost",
+   "max_per_run": 3
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "magnet",
+   "base_s": 6,
+   "per_level_s": 1.2,
+   "max_s": 12,
+   "levels": 5,
+   "price_coins": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ]
+  },
+  {
+   "id": "super_sneakers",
+   "base_s": 6,
+   "per_level_s": 1.2,
+   "max_s": 12,
+   "levels": 5,
+   "price_coins": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ]
+  },
+  {
+   "id": "jetpack",
+   "base_s": 5,
+   "per_level_s": 1.4,
+   "max_s": 12,
+   "levels": 5,
+   "price_coins": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ]
+  },
+  {
+   "id": "double_multiplier",
+   "base_s": 6,
+   "per_level_s": 1.2,
+   "max_s": 12,
+   "levels": 5,
+   "price_coins": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ]
+  }
+ ],
+ "run": {
+  "coin_value": 1,
+  "revive_keys": [
+   1,
+   2,
+   4,
+   8,
+   16
+  ],
+  "revive_max_per_run": 5,
+  "score_per_meter": 10
+ },
+ "daily_rewards": [
+  {
+   "slot": 1,
+   "reward": {
+    "type": "mini_box"
+   }
+  },
+  {
+   "slot": 2,
+   "reward": {
+    "type": "keys",
+    "amount": 3
+   }
+  },
+  {
+   "slot": 3,
+   "reward": {
+    "type": "coins",
+    "amount": 1500
+   }
+  },
+  {
+   "slot": 4,
+   "reward": {
+    "type": "super_box"
+   }
+  },
+  {
+   "slot": 5,
+   "reward": {
+    "type": "keys",
+    "amount": 3
+   }
+  }
+ ],
+ "mystery_boxes": {
+  "mini": {
+   "price_coins": 500,
+   "loot": [
+    {
+     "type": "coins",
+     "min": 100,
+     "max": 600,
+     "w": 70
+    },
+    {
+     "type": "keys",
+     "min": 1,
+     "max": 3,
+     "w": 20
+    },
+    {
+     "type": "board",
+     "min": 1,
+     "max": 1,
+     "w": 10
+    }
+   ]
+  },
+  "super": {
+   "price_keys": 6,
+   "loot": [
+    {
+     "type": "coins",
+     "min": 1500,
+     "max": 6000,
+     "w": 60
+    },
+    {
+     "type": "keys",
+     "min": 5,
+     "max": 15,
+     "w": 25
+    },
+    {
+     "type": "board",
+     "min": 2,
+     "max": 5,
+     "w": 15
+    }
+   ]
+  }
+ },
+ "offline_income": {
+  "coins_per_hour": 120,
+  "max_hours": 8
+ },
+ "ads": {
+  "_note": "заглушка: AdProvider по умолчанию сразу выдаёт награду",
+  "x3_bonus_after_box": true
+ }
+}

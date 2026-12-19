@@ -1,0 +1,20 @@
+{
+  "columns": 2,
+  "card_width_pct": 44,
+  "gap": 16,
+  "stagger_offset_pct": 40,
+  "idle_wobble_deg": 2,
+  "idle_wobble_period_s": [
+    3,
+    5
+  ],
+  "tap_scale": [
+    0.94,
+    1
+  ],
+  "footer": [
+    "ads",
+    "more_games"
+  ],
+  "virtualize_extra_screens": 1
+}

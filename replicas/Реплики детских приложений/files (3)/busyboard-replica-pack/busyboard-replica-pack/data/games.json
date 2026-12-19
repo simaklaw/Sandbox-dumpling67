@@ -1,0 +1,434 @@
+[
+  {
+    "id": "g02_lamp",
+    "title_ru": "Лампочка и переключатели",
+    "category": "panel",
+    "order": 1,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g02.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g03_tractor",
+    "title_ru": "Трактор",
+    "category": "transport",
+    "order": 2,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g03.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g04_xylophone",
+    "title_ru": "Флейта и ксилофон",
+    "category": "instrument",
+    "order": 3,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g04.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g05_calculator",
+    "title_ru": "Калькулятор",
+    "category": "learning",
+    "order": 4,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g05.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g06_elephant",
+    "title_ru": "Слонёнок и дерево",
+    "category": "reaction",
+    "order": 5,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g06.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g07_cubes",
+    "title_ru": "Кубики с цифрами",
+    "category": "physics",
+    "order": 6,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g07.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g08_sounds",
+    "title_ru": "Гудки и звонки",
+    "category": "panel",
+    "order": 7,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g08.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g09_alarm_clock",
+    "title_ru": "Будильник",
+    "category": "learning",
+    "order": 8,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g09.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g10_piano_birds",
+    "title_ru": "Пианино и птички",
+    "category": "instrument",
+    "order": 9,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g10.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g11_gears",
+    "title_ru": "Шестерни и мотор",
+    "category": "mechanics",
+    "order": 10,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g11.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g12_drums",
+    "title_ru": "Барабаны",
+    "category": "instrument",
+    "order": 11,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g12.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g13_voltmeter",
+    "title_ru": "Вольтметр и вентилятор",
+    "category": "panel",
+    "order": 12,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g13.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g14_timer",
+    "title_ru": "Таймер и секундомер",
+    "category": "panel",
+    "order": 13,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g14.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g15_chalkboard",
+    "title_ru": "Грифельная доска",
+    "category": "drawing",
+    "order": 14,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g15.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g16_pixel_art",
+    "title_ru": "Пиксель-арт",
+    "category": "drawing",
+    "order": 15,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g16.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g17_keyboard",
+    "title_ru": "Клавиатура",
+    "category": "learning",
+    "order": 16,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g17.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g18_number_buttons",
+    "title_ru": "Кнопки-цифры",
+    "category": "learning",
+    "order": 17,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g18.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g19_shower",
+    "title_ru": "Душ и микробы",
+    "category": "reaction",
+    "order": 18,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g19.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g20_sax_harp",
+    "title_ru": "Саксофон и арфа",
+    "category": "instrument",
+    "order": 19,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g20.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g21_shape_sorter",
+    "title_ru": "Сортер форм",
+    "category": "logic",
+    "order": 20,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g21.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g22_house_weather",
+    "title_ru": "Дом: день/ночь",
+    "category": "learning",
+    "order": 21,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g22.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g23_zipper",
+    "title_ru": "Молния",
+    "category": "motor",
+    "order": 22,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g23.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g24_jar",
+    "title_ru": "Банка с шариками",
+    "category": "physics",
+    "order": 23,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g24.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g25_notebook",
+    "title_ru": "Тетрадь",
+    "category": "drawing",
+    "order": 24,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g25.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g26_submarine",
+    "title_ru": "Подлодка и цифры",
+    "category": "learning",
+    "order": 25,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g26.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g27_car",
+    "title_ru": "Руль и дорога",
+    "category": "transport",
+    "order": 26,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g27.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g28_firefighter",
+    "title_ru": "Пожарный-енот",
+    "category": "particles",
+    "order": 27,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g28.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g29_night_sky",
+    "title_ru": "Ночное небо",
+    "category": "particles",
+    "order": 28,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g29.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g30_blocks",
+    "title_ru": "Строительные блоки",
+    "category": "physics",
+    "order": 29,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g30.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g31_maze",
+    "title_ru": "Пиратский лабиринт",
+    "category": "maze",
+    "order": 30,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g31.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g32_harmonica",
+    "title_ru": "Гармошка и свирель",
+    "category": "instrument",
+    "order": 31,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g32.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g33_mirror_draw",
+    "title_ru": "Зеркальное рисование",
+    "category": "drawing",
+    "order": 32,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g33.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g34_shelves",
+    "title_ru": "Стеллаж с монстриками",
+    "category": "learning",
+    "order": 33,
+    "confidence": "guess",
+    "sticker": "hub_stickers/sticker_g34.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g35_honeycomb",
+    "title_ru": "Соты с пчёлами",
+    "category": "reaction",
+    "order": 34,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g35.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g36_fruit_guess",
+    "title_ru": "Угадай фрукт",
+    "category": "logic",
+    "order": 35,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g36.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g37_constellations",
+    "title_ru": "Созвездия",
+    "category": "logic",
+    "order": 36,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g37.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g38_aquarium",
+    "title_ru": "Аквариум",
+    "category": "reaction",
+    "order": 37,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g38.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g39_doodles",
+    "title_ru": "Клетчатый лист",
+    "category": "drawing",
+    "order": 38,
+    "confidence": "guess",
+    "sticker": "hub_stickers/sticker_g39.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g40_frog",
+    "title_ru": "Лягушка и комары",
+    "category": "reaction",
+    "order": 39,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g40.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g41_billiards",
+    "title_ru": "Бильярд со смайлами",
+    "category": "physics",
+    "order": 40,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g41.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g42_party",
+    "title_ru": "Праздничные дудочки",
+    "category": "reaction",
+    "order": 41,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g42.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g43_sticky_notes",
+    "title_ru": "Стикеры-заметки",
+    "category": "drawing",
+    "order": 42,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g43.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g44_puzzle",
+    "title_ru": "Пазл",
+    "category": "logic",
+    "order": 43,
+    "confidence": "high",
+    "sticker": "hub_stickers/sticker_g44.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g45_circuit",
+    "title_ru": "Искра и батарейки",
+    "category": "particles",
+    "order": 44,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g45.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g46_magic_sounds",
+    "title_ru": "Magic Sounds",
+    "category": "instrument",
+    "order": 45,
+    "confidence": "medium",
+    "sticker": "hub_stickers/sticker_g46.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g47_tictactoe",
+    "title_ru": "Крестики-нолики",
+    "category": "logic",
+    "order": 46,
+    "confidence": "guess",
+    "sticker": "hub_stickers/sticker_g47.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g48_popit",
+    "title_ru": "Поп-ит",
+    "category": "motor",
+    "order": 47,
+    "confidence": "guess",
+    "sticker": "hub_stickers/sticker_g48.svg",
+    "status": "todo"
+  },
+  {
+    "id": "g49_rainbow_star",
+    "title_ru": "Радужная звезда",
+    "category": "particles",
+    "order": 48,
+    "confidence": "guess",
+    "sticker": "hub_stickers/sticker_g49.svg",
+    "status": "todo"
+  }
+]

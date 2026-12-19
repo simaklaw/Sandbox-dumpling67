@@ -1,0 +1,88 @@
+{
+  "jar": {
+    "balls": 100,
+    "ball_diameter_pct": 9,
+    "colors": [
+      "yellow",
+      "orange",
+      "red",
+      "pink",
+      "purple",
+      "blue",
+      "teal",
+      "green"
+    ],
+    "special": {
+      "angry": 4,
+      "tongue": 4,
+      "snowflake": 4,
+      "bomb": 1
+    }
+  },
+  "puzzle": {
+    "grids": [
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "default": [
+      2,
+      3
+    ]
+  },
+  "maze": {
+    "cols": 11,
+    "rows": 17,
+    "coins": 8,
+    "algorithm": "recursive-backtracker",
+    "hero_radius_pct_of_cell": 35
+  },
+  "pixel_art": {
+    "cols": 28,
+    "rows": 38,
+    "palette": [
+      "yellow",
+      "orange",
+      "red",
+      "pink",
+      "purple",
+      "blue",
+      "teal",
+      "green",
+      "white",
+      "black"
+    ]
+  },
+  "cubes": {
+    "count": 10,
+    "side_pct": 12
+  },
+  "billiards": {
+    "balls": 11,
+    "pockets": 6
+  },
+  "frog": {
+    "tongue_out_ms": 120,
+    "tongue_back_ms": 160,
+    "meter_per_mosquito": 0.08
+  },
+  "constellations": {
+    "colors": 8
+  },
+  "magic_sounds": {
+    "pages": 11
+  }
+}

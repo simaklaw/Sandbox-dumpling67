@@ -1,0 +1,152 @@
+{
+ "_doc": "Конфиг монетизации клона. Значения [T], подбирать по аналитике. Реклама и платежи — через интерфейсы AdProvider и PurchaseProvider (заглушки по умолчанию выдают награду без показа).",
+ "ad_placements": [
+  {
+   "id": "run_double_coins",
+   "type": "rewarded",
+   "trigger": "results_screen",
+   "reward": {
+    "type": "multiply_run_coins",
+    "factor": 2
+   },
+   "cap_per_run": 1
+  },
+  {
+   "id": "revive_once",
+   "type": "rewarded",
+   "trigger": "crash",
+   "reward": {
+    "type": "revive"
+   },
+   "cap_per_run": 1,
+   "cap_per_day": 3
+  },
+  {
+   "id": "free_board",
+   "type": "rewarded",
+   "trigger": "board_shop",
+   "reward": {
+    "type": "boards",
+    "amount": 1
+   },
+   "cap_per_day": 3
+  },
+  {
+   "id": "free_box",
+   "type": "rewarded",
+   "trigger": "lobby",
+   "reward": {
+    "type": "mini_box"
+   },
+   "cooldown_hours": 4
+  },
+  {
+   "id": "daily_slots_ad",
+   "type": "rewarded",
+   "trigger": "daily_rewards",
+   "slots_with_ad": [
+    4,
+    5
+   ],
+   "slots_free": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "welcome_back_x3",
+   "type": "rewarded",
+   "trigger": "welcome_back",
+   "reward": {
+    "type": "multiply_offline",
+    "factor": 3
+   },
+   "cap_per_session": 1
+  },
+  {
+   "id": "swap_mission",
+   "type": "rewarded",
+   "trigger": "missions",
+   "reward": {
+    "type": "swap_mission"
+   },
+   "cap_per_day": 1
+  },
+  {
+   "id": "ad_ticket",
+   "type": "rewarded",
+   "trigger": "shop",
+   "reward": {
+    "type": "ad_ticket",
+    "amount": 1
+   },
+   "max_tickets": 5
+  },
+  {
+   "id": "between_runs",
+   "type": "interstitial",
+   "trigger": "after_run",
+   "min_runs_between": 3,
+   "min_seconds_between": 120,
+   "skip_first_runs": 3,
+   "skip_after_purchase": true,
+   "skip_if_ads_removed": true
+  }
+ ],
+ "offers": [
+  {
+   "id": "starter_pack",
+   "once": true,
+   "window_days": 7,
+   "trigger": "day2_or_first_shortage",
+   "max_shows_per_session": 1
+  },
+  {
+   "id": "low_coins",
+   "trigger": "purchase_failed_not_enough_coins",
+   "max_shows_per_session": 1,
+   "dismissible": true
+  },
+  {
+   "id": "record_broken",
+   "trigger": "new_record",
+   "pack": "coins_m",
+   "max_shows_per_day": 1
+  },
+  {
+   "id": "streak_7",
+   "trigger": "login_streak_7",
+   "reward": {
+    "type": "cosmetic_skin"
+   }
+  },
+  {
+   "id": "remove_ads",
+   "trigger": "after_5th_interstitial",
+   "product": "no_ads",
+   "dismissible": true
+  }
+ ],
+ "referral": {
+  "reward_each": 3000,
+  "condition": "friend_runs_500m",
+  "max_invites": 10
+ },
+ "share_reward": {
+  "first_share_coins": 500
+ },
+ "push": {
+  "max_per_day": 1,
+  "opt_in": true,
+  "types": [
+   "daily_reward",
+   "team_collected_coins"
+  ]
+ },
+ "disclosures": {
+  "show_loot_odds": true,
+  "fake_timers": false,
+  "ad_choice_always_player": true
+ }
+}

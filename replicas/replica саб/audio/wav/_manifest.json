@@ -1,0 +1,114 @@
+{
+ "coin_1": {
+  "file": "coin_1.wav",
+  "duration_s": 0.42
+ },
+ "coin_2": {
+  "file": "coin_2.wav",
+  "duration_s": 0.42
+ },
+ "coin_3": {
+  "file": "coin_3.wav",
+  "duration_s": 0.42
+ },
+ "jump": {
+  "file": "jump.wav",
+  "duration_s": 0.16
+ },
+ "land": {
+  "file": "land.wav",
+  "duration_s": 0.12
+ },
+ "roll": {
+  "file": "roll.wav",
+  "duration_s": 0.3
+ },
+ "lane_switch": {
+  "file": "lane_switch.wav",
+  "duration_s": 0.11
+ },
+ "crash": {
+  "file": "crash.wav",
+  "duration_s": 0.7
+ },
+ "stumble": {
+  "file": "stumble.wav",
+  "duration_s": 0.25
+ },
+ "powerup_pickup": {
+  "file": "powerup_pickup.wav",
+  "duration_s": 0.55
+ },
+ "powerup_end": {
+  "file": "powerup_end.wav",
+  "duration_s": 0.4
+ },
+ "magnet_loop": {
+  "file": "magnet_loop.wav",
+  "duration_s": 1.0
+ },
+ "board_activate": {
+  "file": "board_activate.wav",
+  "duration_s": 0.5
+ },
+ "board_break": {
+  "file": "board_break.wav",
+  "duration_s": 0.35
+ },
+ "ui_click": {
+  "file": "ui_click.wav",
+  "duration_s": 0.06
+ },
+ "ui_back": {
+  "file": "ui_back.wav",
+  "duration_s": 0.09
+ },
+ "ui_error": {
+  "file": "ui_error.wav",
+  "duration_s": 0.25
+ },
+ "purchase": {
+  "file": "purchase.wav",
+  "duration_s": 0.7
+ },
+ "reward_claim": {
+  "file": "reward_claim.wav",
+  "duration_s": 1.0
+ },
+ "box_open": {
+  "file": "box_open.wav",
+  "duration_s": 1.1
+ },
+ "mission_complete": {
+  "file": "mission_complete.wav",
+  "duration_s": 0.6
+ },
+ "new_record": {
+  "file": "new_record.wav",
+  "duration_s": 0.9
+ },
+ "count_tick": {
+  "file": "count_tick.wav",
+  "duration_s": 0.1
+ },
+ "run_start": {
+  "file": "run_start.wav",
+  "duration_s": 0.35
+ },
+ "footstep": {
+  "file": "footstep.wav",
+  "duration_s": 0.07
+ },
+ "train_pass": {
+  "file": "train_pass.wav",
+  "duration_s": 1.4
+ },
+ "chase_growl": {
+  "file": "chase_growl.wav",
+  "duration_s": 0.3
+ },
+ "music_loop": {
+  "file": "music_loop.wav",
+  "duration_s": 16.0
+ }
+}

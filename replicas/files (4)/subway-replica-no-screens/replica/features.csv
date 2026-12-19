@@ -1,0 +1,53 @@
+feature,area,priority,original,clone,notes
+"Три полосы, смена полосы свайпом влево/вправо",core,must,yes,no,[S] вид трассы SS05 SC05; [G] управление свайпами
+Прыжок свайпом вверх и пригибание свайпом вниз,core,must,yes,no,"[G] ""Jump 30 times in one run"" SS07 подтверждает прыжок"
+Препятствия: поезда и барьеры; столкновение = конец забега,core,must,yes,no,[S] поезда на трассе SC04 SC05; [G] детали
+Погоня: охранник и собака у спины игрока,core,must,yes,no,[S] SS05 SC03
+Нарастающая скорость,core,must,yes,no,[G] нет цифр в материалах
+Сбор монет на трассе,core,must,yes,no,[S] SS05 SC05
+Процедурная генерация сегментов трассы,core,must,yes,no,[G] архитектура
+Счёт и множитель очков в HUD,hud,must,yes,no,"[S] x5★ 000073 / x2,5 61"
+Счётчик монет забега,hud,must,yes,no,[S]
+Пауза (QUIT / RESUME),hud,must,yes,no,[S] SS07
+"Экран итогов: счёт, монеты, награда",results,must,yes,no,[S] SS09 SC06
+Рекорд и Top Run / Daily High Score в HUD (classic),hud,should,yes,no,[S] SS05 SS06
+Миссии наборами по 3 с прогрессбарами,missions,must,yes,no,[S] SS07 SC08
+Набор миссий повышает множитель (classic до 30),missions,must,yes,no,"[S] SS07 ""5/30"" SS14"
+Мгновенное выполнение миссии за рекламу,missions,could,yes,no,[S] SS07; антипаттерн по отзывам
+Монеты и ключи как две валюты,economy,must,yes,no,[S] шапка
+Магазин монет и ключей (пакеты),economy,should,yes,no,[S] SS16 SS17; цены в ₽ только для региона RU
+"Покупка улучшений за монеты (магнит, суперкроссовки, ранец, двойной множитель)",upgrades,must,yes,no,[S] SS18 SS19 по 500 монет за уровень
+"Расходники: доска, усилитель счёта, фора",upgrades,must,yes,no,[S] 300 / 3000 / 2000 монет
+Доска: двойной тап активирует защиту на 30 с,upgrades,should,yes,no,[S] SS15
+Усилитель счёта: до 3 штук за забег (множитель +3/+5/+7),upgrades,should,yes,no,[S] SS18
+Фора: старт с ускорением вперёд,upgrades,should,yes,no,[S] SS18
+Магнит для монет,powerups,must,yes,no,"[S] SS19 ""Pick up 2 magnets"" SC08"
+Ранец (полёт и сбор монет сверху),powerups,should,yes,no,"[S] SS18 (""Improve jetpack"")"
+Суперкроссовки (прыжок выше),powerups,should,yes,no,[S] SS19
+Двойной множитель на время,powerups,should,yes,no,[S] SS19
+Ежедневные награды (5 слотов),retention,should,yes,no,[S] SS01
+Мистери-бокс с анимацией открытия,retention,should,yes,no,[S] SS02-SS04
+Бонус x3 за рекламу после награды,monetization,could,yes,no,[S] SS04; заглушка
+Награда за возвращение (оффлайн-доход),retention,could,yes,no,[S] SS20
+События и «Рекорд дня» (classic),events,should,yes,no,[S] SS21
+Word Hunt: собирай буквы в забегах,events,could,yes,no,[S] SS07
+"Настройки: музыка, звук, вибрация, язык, регион",settings,must,yes,no,[S] SS10 SS11
+Юр. раздел и удаление аккаунта,settings,must,yes,no,[S] SS12; нужно по правилам магазинов
+Восстановление покупок,settings,should,yes,no,[S] SS12
+Мульти-язык (минимум RU/EN),i18n,should,yes,no,[S] SS11
+Hype вместо уровня (City),progression,should,yes,no,[S] SC01 SC11
+Режимы Endless и City Tour (City),modes,could,yes,no,[S] SC02 нижнее меню; содержимое City Tour не видно
+Trials (ограниченные заезды) (City),modes,could,yes,no,[P] описание Google Play; экрана нет
+Коллекция сёрферов и досок с токенами и уровнями (City),collection,should,yes,no,[S] SC09
+"Множитель от сёрфера (x2,5) (City)",collection,could,yes,no,[S] SC09
+Шкала наград за счёт 5k/10k/20k/30k (City),progression,could,yes,no,[S] SC10 SC06
+Районы города с загрузкой ассетов (City),world,could,yes,no,[S] SC02 SC11
+Секретные звёзды: прыжок/топтание в труднодоступных местах (City),core,could,yes,no,[P] описание Google Play
+"Новые бонусы City: жвачка-щит, батарея для доски, дрон",powerups,could,yes,no,[P]
+Сезонный пасс,monetization,could,yes,no,"[S] SC02 замок; решить, нужен ли вообще"
+Игра офлайн,platform,must,yes,no,[P] City; classic тоже оффлайн по тегу
+Друзья и соревнование,social,could,yes,skip,сетевой слой не клонируется
+Облачное сохранение Google Play / Facebook,social,could,yes,skip,чужая инфраструктура
+Лидерборды,social,could,yes,skip,нет сети
+"Лицензированные и фирменные персонажи, музыка, сцены",content,must,yes,skip,собственность SYBO; заменить своим контентом
+Магазин реальных платежей (Google Billing),monetization,could,yes,skip,вне объёма; решить отдельно

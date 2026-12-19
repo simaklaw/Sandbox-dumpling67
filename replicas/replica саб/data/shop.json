@@ -1,0 +1,67 @@
+{
+ "_doc": "Собственные пакеты клона. Цены условные в 'tier' (1–5), реальные цены задаются в магазине приложений.",
+ "packs": [
+  {
+   "id": "coins_s",
+   "kind": "coins",
+   "amount": 5000,
+   "tier": 1
+  },
+  {
+   "id": "coins_m",
+   "kind": "coins",
+   "amount": 30000,
+   "tier": 2,
+   "badge": "popular"
+  },
+  {
+   "id": "coins_l",
+   "kind": "coins",
+   "amount": 90000,
+   "tier": 3
+  },
+  {
+   "id": "coins_xl",
+   "kind": "coins",
+   "amount": 250000,
+   "tier": 4
+  },
+  {
+   "id": "keys_s",
+   "kind": "keys",
+   "amount": 20,
+   "tier": 1
+  },
+  {
+   "id": "keys_m",
+   "kind": "keys",
+   "amount": 60,
+   "tier": 2,
+   "badge": "popular"
+  },
+  {
+   "id": "keys_l",
+   "kind": "keys",
+   "amount": 150,
+   "tier": 3
+  },
+  {
+   "id": "starter_bundle",
+   "kind": "bundle",
+   "contents": {
+    "coins": 40000,
+    "keys": 15,
+    "boards": 5
+   },
+   "tier": 2,
+   "once": true
+  },
+  {
+   "id": "no_ads",
+   "kind": "entitlement",
+   "effect": "remove_interstitials",
+   "tier": 3,
+   "note": "в оригинале это «бонус к покупке»; в клоне сделать отдельным понятным товаром"
+  }
+ ]
+}

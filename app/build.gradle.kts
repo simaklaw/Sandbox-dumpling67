@@ -9,7 +9,7 @@ plugins {
 }
 
 apply(from = "toy-audio.gradle.kts")
-tasks.named("preBuild") { dependsOn("renderToyAudio") }
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn("renderToyAudio") }
 
 android {
     sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/toyAudio/res"))
@@ -116,6 +116,8 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
+    implementation(libs.yandex.mobileads)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

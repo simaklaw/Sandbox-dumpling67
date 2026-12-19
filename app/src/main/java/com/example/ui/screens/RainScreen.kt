@@ -1,11 +1,13 @@
 package com.example.ui.screens
 
 import com.example.shared.withFrameNanosEco
+import com.example.shared.ToyMeadowAnimal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,6 +28,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.offset
 import com.example.audio.SoundEffectPlayer
@@ -608,11 +611,11 @@ fun RainScreen(
         for (a in world.animals) {
             val jump = if (a.isJumping) sin(a.jumpProgress * PI.toFloat()) * 50f else 0f
             val tilt = a.rotation
-            Text(
-                text = a.emoji,
-                fontSize = 46.sp,
+            ToyMeadowAnimal(
+                kind = a.soundKey,
                 modifier = Modifier
                     .offset { IntOffset(((a.xDp - 26f) * dens).toInt(), ((a.yDp - 52f - jump) * dens).toInt()) }
+                    .size(52.dp)
                     .graphicsLayer { rotationZ = tilt }
             )
         }

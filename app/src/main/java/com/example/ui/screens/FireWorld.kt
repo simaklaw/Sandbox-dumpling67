@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
@@ -51,6 +52,7 @@ internal class FireWorld {
     val drops = ArrayList<Drop>()
     val flames = ArrayList<Flame>()
     val smoke = ArrayList<Smoke>()
+    val steam = ArrayList<Smoke>()
     val rescues = ArrayList<Rescue>()
     var aiming = false
     var aimX = 0f
@@ -71,6 +73,7 @@ internal class FireWorld {
             // Old particles are in the previous viewport's pixel coordinates.
             drops.clear()
             smoke.clear()
+            steam.clear()
             cancelAim()
         }
         w = width
@@ -178,6 +181,15 @@ internal class FireWorld {
             puff.vy -= 16f * u * dt
             if (puff.life <= 0f) smokeIterator.remove()
         }
+        val steamIterator = steam.iterator()
+        while (steamIterator.hasNext()) {
+            val puff = steamIterator.next()
+            puff.life -= dt
+            puff.x += puff.vx * dt
+            puff.y += puff.vy * dt
+            puff.vy -= 22f * u * dt
+            if (puff.life <= 0f) steamIterator.remove()
+        }
         rescues.forEach { it.age += dt }
         rescues.removeAll { it.age >= 1.2f }
         if (flames.size < 3 && joy <= 0f) {
@@ -253,6 +265,19 @@ internal class FireWorld {
             iterator.remove()
             val rect = winRect(flame.cell)
             smoke.filter { it.cell == flame.cell }.forEach { it.life = min(it.life, 0.16f) }
+            // Light, warm steam rises from the extinguished window as a short puff.
+            repeat(6) { i ->
+                val angle = (i / 6f) * 6.2831855f
+                val life = 0.7f + rnd.nextFloat() * 0.35f
+                steam.add(Smoke(
+                    x = rect[0] + rect[2] * (0.5f + 0.24f * cos(angle)),
+                    y = rect[1] + rect[3] * (0.5f + 0.16f * sin(angle)),
+                    vx = (rnd.nextFloat() - 0.5f) * 40f * u,
+                    vy = -(26f + rnd.nextFloat() * 24f) * u,
+                    life = life,
+                    cell = flame.cell
+                ))
+            }
             repeat(12) {
                 drops.add(Drop(rect[0] + rect[2] / 2f, rect[1] + rect[3] / 2f,
                     (rnd.nextFloat() - 0.5f) * 430f * u, -rnd.nextFloat() * 330f * u, 0.55f, true))

@@ -94,6 +94,12 @@ import com.example.shared.LocalAgeProfile
 import com.example.shared.ShapeButton
 import com.example.shared.ShapeCard
 import com.example.shared.SoundManager
+import com.example.shared.ToyIconBolt
+import com.example.shared.ToyIconChevronLeft
+import com.example.shared.ToyIconChevronRight
+import com.example.shared.ToyIconLock
+import com.example.shared.ToyIconMusic
+import com.example.shared.ToyIconStar
 import com.example.shared.i18n.Text
 import com.example.shared.plasticineClickable
 import com.example.shared.rememberHaptics
@@ -117,13 +123,25 @@ import kotlin.random.Random
  * Логика деталей — в screens/Busyboard (BusyboardRules.kt покрыт юнит-тестами), звук — BusyboardAudio.kt.
  */
 
-private class BbRoomInfo(val emoji: String, val label: String)
+/** Значок вкладки комнаты. Рисуется кодом, а не берётся из системного шрифта эмодзи. */
+private enum class BbRoomIcon { LOCKS, SOUNDS, PANEL }
+
+private class BbRoomInfo(val icon: BbRoomIcon, val label: String)
 
 private val BB_ROOM_INFO = listOf(
-    BbRoomInfo("🔐", "Замочки"),
-    BbRoomInfo("🎵", "Звуки"),
-    BbRoomInfo("⚡", "Щиток")
+    BbRoomInfo(BbRoomIcon.LOCKS, "Замочки"),
+    BbRoomInfo(BbRoomIcon.SOUNDS, "Звуки"),
+    BbRoomInfo(BbRoomIcon.PANEL, "Щиток")
 )
+
+@Composable
+private fun BbRoomIconView(icon: BbRoomIcon, modifier: Modifier = Modifier) {
+    when (icon) {
+        BbRoomIcon.LOCKS -> ToyIconLock(modifier)
+        BbRoomIcon.SOUNDS -> ToyIconMusic(modifier)
+        BbRoomIcon.PANEL -> ToyIconBolt(modifier)
+    }
+}
 
 @Composable
 fun BusyboardScreen(
@@ -288,7 +306,7 @@ fun BusyboardScreen(
 
             val arrowSize = 56.dp
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BbArrow("◀", room > 0, arrowSize, "busyboard_prev_btn", haptics) { goTo(room - 1) }
+                BbArrow(isLeft = true, enabled = room > 0, sizeDp = arrowSize, tag = "busyboard_prev_btn", haptics = haptics) { goTo(room - 1) }
                 Row(
                     Modifier
                         .weight(1f)
@@ -308,13 +326,13 @@ fun BusyboardScreen(
                                 .padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(text = BB_ROOM_INFO[i].emoji, fontSize = 20.sp)
+                            BbRoomIconView(BB_ROOM_INFO[i].icon, Modifier.size(20.dp))
                             Text(text = BB_ROOM_INFO[i].label, fontSize = 11.sp, color = ColorInk, fontWeight = FontWeight.Bold)
                             Text(text = "${bbRoomCount(mask, i)}/${bbRoomSize(i)}", fontSize = 11.sp, color = ColorInk)
                         }
                     }
                 }
-                BbArrow("▶", room < BB_ROOMS - 1, arrowSize, "busyboard_next_btn", haptics) { goTo(room + 1) }
+                BbArrow(isLeft = false, enabled = room < BB_ROOMS - 1, sizeDp = arrowSize, tag = "busyboard_next_btn", haptics = haptics) { goTo(room + 1) }
             }
         }
 
@@ -334,7 +352,7 @@ fun BusyboardScreen(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "🌟", fontSize = 64.sp)
+                ToyIconStar(Modifier.size(64.dp))
                 Text(text = "Умница!", fontSize = 28.sp, color = ColorInk, fontWeight = FontWeight.Bold)
                 Text(text = "Все звёздочки собраны", fontSize = 16.sp, color = ColorInk)
                 Spacer(Modifier.height(12.dp))
@@ -355,7 +373,7 @@ fun BusyboardScreen(
 
 @Composable
 private fun BbArrow(
-    label: String,
+    isLeft: Boolean,
     enabled: Boolean,
     sizeDp: androidx.compose.ui.unit.Dp,
     tag: String,
@@ -372,7 +390,13 @@ private fun BbArrow(
             .plasticineClickable(enabled = enabled, haptics = haptics, onClick = onClick)
             .testTag(tag)
     ) {
-        Text(text = label, fontSize = 26.sp, color = if (enabled) ColorInk else ColorInk.copy(alpha = 0.3f), fontWeight = FontWeight.Bold)
+        val iconColor = if (enabled) ColorInk else ColorInk.copy(alpha = 0.3f)
+        val iconModifier = Modifier.size(sizeDp * 0.55f)
+        if (isLeft) {
+            ToyIconChevronLeft(iconModifier, color = iconColor)
+        } else {
+            ToyIconChevronRight(iconModifier, color = iconColor)
+        }
     }
 }
 

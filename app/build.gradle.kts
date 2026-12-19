@@ -14,16 +14,20 @@ plugins {
 }
 
 // Игрушечный набор звуков генерируется в build-директорию при сборке.
-// Задача описана прямо здесь, без собственного класса задачи и без apply(from = ...):
-// объявленный в скрипте тип задачи несовместим с включённым configuration cache.
-val toyResProvider = layout.buildDirectory.dir("generated/toyAudio/res")
+// ВАЖНО: внутри doLast нельзя обращаться к переменным уровня скрипта — Kotlin DSL
+// захватывает экземпляр скрипта, а configuration cache его не сериализует.
+// Поэтому каталог вывода берётся локальным val внутри блока задачи.
+val toyResDir = layout.buildDirectory.dir("generated/toyAudio/res").get().asFile
 
 val renderToyAudio = tasks.register("renderToyAudio") {
+    val outRoot = layout.buildDirectory.dir("generated/toyAudio/res")
     description = "Renders the original toy sound set into generated Android resources."
-    outputs.dir(toyResProvider)
+    outputs.dir(outRoot)
+    // Страховка: даже если рендер не удастся сделать кешируемым, сборка не должна падать.
+    notCompatibleWithConfigurationCache("WAV-рендер выполняется локальным кодом скрипта")
     doLast {
         val hz = 24000
-        val raw = toyResProvider.get().dir("raw").asFile.apply { mkdirs() }
+        val raw = outRoot.get().dir("raw").asFile.apply { mkdirs() }
 
         fun pcm(name: String, n: Int, signal: (Int) -> Double) {
             val wav = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
@@ -106,7 +110,8 @@ tasks.matching {
 }.configureEach { dependsOn(renderToyAudio) }
 
 android {
-    sourceSets.getByName("main").res.srcDir(toyResProvider)
+    // File, а не Provider: AGP надёжно принимает каталог, которого ещё нет.
+    sourceSets.getByName("main").res.srcDir(toyResDir)
     namespace = "com.example"
     compileSdk = 36
 

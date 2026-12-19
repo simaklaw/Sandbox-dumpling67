@@ -8,21 +8,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
@@ -41,9 +32,7 @@ private val CLAW_ANIMAL_SOUNDS = setOf(
 )
 
 /** Мост JS → Android: игра шлёт события, мы отвечаем звуком и вибрацией. */
-private class ClawBridge(private val onEvent: (String, String) -> Unit) {
-    private val main = Handler(Looper.getMainLooper())
-
+private class ClawBridge(private val main: Handler, private val onEvent: (String, String) -> Unit) {
     @JavascriptInterface
     fun onEvent(name: String, value: String) {
         main.post { onEvent.invoke(name, value) }
@@ -81,8 +70,11 @@ fun ClawGameScreen(
     LaunchedEffect(soundManager) {
         soundManager.preloadRaw(CLAW_ANIMAL_SOUNDS.toList() + listOf("fx_magic_sparkle", "fx_legendary_fanfare", "btn_tada", "fx_squeak"))
     }
+    DisposableEffect(main) {
+        onDispose { main.removeCallbacksAndMessages(null) }
+    }
 
-    val webView = remember {
+    WebGameHost("Хваталка", Color(0xFFFFD490)) { ready ->
         WebView(context).apply {
             setBackgroundColor(android.graphics.Color.parseColor("#101020"))
             settings.javaScriptEnabled = true
@@ -94,16 +86,16 @@ fun ClawGameScreen(
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             addJavascriptInterface(
-                ClawBridge { name, value ->
+                ClawBridge(main) { name, value ->
                     when (name) {
-                        "toy_slip" -> { soundManager.playFxRaw("fx_squeak", 0.35f, 1.5f) } // Зелик чуть не упал (без вибро)
+                        "toy_slip" -> { soundManager.playFxRaw("fx_squeak", 0.22f, 1.1f) }
                         "collect" -> com.example.shared.ClawCollection.record(context, value)
                         "start" -> { soundManager.play("whoosh") }
                         "drop" -> feedback.fire(FeedbackTier.SMALL, "boing")
                         "grab" -> feedback.fire(FeedbackTier.MEDIUM, "pop")
                         "prize" -> { soundManager.play("bell_ding") } // вибро даёт следующее за ним «win»
-                        "miss" -> { soundManager.playFxRaw("fx_squeak", 0.6f, 1.2f) }
-                        "slip" -> { soundManager.playFxRaw("fx_squeak", 0.7f, 0.8f); feedback.fire(FeedbackTier.SMALL) }
+                        "miss" -> { soundManager.playFxRaw("fx_squeak", 0.28f, 1.0f) }
+                        "slip" -> { soundManager.playFxRaw("fx_squeak", 0.32f, 0.9f); feedback.fire(FeedbackTier.SMALL) }
                         "win" -> {
                             // value = «звук|редкость»; поздравление: фанфара по редкости, затем голос зверька
                             val parts = value.split("|")
@@ -115,7 +107,7 @@ fun ClawGameScreen(
                                 raw = true
                             )
                             if (snd in CLAW_ANIMAL_SOUNDS) {
-                                main.postDelayed({ soundManager.playFxRaw(snd, 1.0f) }, 600)
+                                main.postDelayed({ soundManager.playFxRaw(snd, 0.75f) }, 600)
                             }
                         }
                         "over" -> { soundManager.play("fanfare_short") }
@@ -124,6 +116,10 @@ fun ClawGameScreen(
                 "Android"
             )
             webViewClient = object : WebViewClient() {
+                override fun onPageCommitVisible(view: WebView, url: String) {
+                    if (url == CLAW_URL) ready()
+                }
+
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val uri = request.url
                     val path = uri.path?.removePrefix("/")
@@ -142,27 +138,5 @@ fun ClawGameScreen(
             }
             loadUrl(CLAW_URL)
         }
-    }
-
-    // Пауза/возобновление: иначе игра и её звук продолжают работать, когда приложение свернули
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { webView.onPause() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { webView.onResume() }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            main.removeCallbacksAndMessages(null)
-            webView.stopLoading()
-            webView.destroy()
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF101020))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
     }
 }

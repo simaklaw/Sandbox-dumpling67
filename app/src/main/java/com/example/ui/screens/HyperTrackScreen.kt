@@ -5,20 +5,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import java.io.ByteArrayInputStream
@@ -48,7 +37,7 @@ fun HyperTrackScreen(
 ) {
     val context = LocalContext.current
 
-    val webView = remember {
+    WebGameHost("Гипертрасса", Color(0xFF72F5FF)) { ready ->
         WebView(context).apply {
             setBackgroundColor(android.graphics.Color.parseColor("#05020F"))
             settings.javaScriptEnabled = true
@@ -60,6 +49,10 @@ fun HyperTrackScreen(
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             webViewClient = object : WebViewClient() {
+                override fun onPageCommitVisible(view: WebView, url: String) {
+                    if (url == HT_URL) ready()
+                }
+
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val uri = request.url
                     val path = uri.path?.removePrefix("/")
@@ -77,26 +70,5 @@ fun HyperTrackScreen(
             }
             loadUrl(HT_URL)
         }
-    }
-
-    // Пауза/возобновление: иначе игра и её звук продолжают работать, когда приложение свернули
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { webView.onPause() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { webView.onResume() }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            webView.stopLoading()
-            webView.destroy()
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF05020F))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
     }
 }

@@ -4,7 +4,7 @@ import kotlin.math.*
 
 // Original mono PCM cues, rendered once at build time. No network, Python or device synthesis.
 val toyRes = layout.buildDirectory.dir("generated/toyAudio/res")
-val renderToyAudio = tasks.register("renderToyAudio") {
+tasks.register("renderToyAudio") {
     inputs.file(rootProject.file("app/toy-audio.gradle.kts"))
     outputs.dir(toyRes)
     doLast {
@@ -38,7 +38,4 @@ val renderToyAudio = tasks.register("renderToyAudio") {
         render("coin", 175, 392.0, 392.0)
         render("prize", 325, 523.25, 523.25)
     }
-}
-extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-    sourceSets.getByName("main").res.srcDir(renderToyAudio)
 }

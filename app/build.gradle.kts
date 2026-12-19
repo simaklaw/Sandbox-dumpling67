@@ -8,7 +8,11 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+apply(from = "toy-audio.gradle.kts")
+tasks.named("preBuild") { dependsOn("renderToyAudio") }
+
 android {
+    sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/toyAudio/res"))
     namespace = "com.example"
     compileSdk = 36
 
@@ -73,7 +77,7 @@ dependencies {
     // Сеть только для покупок в родительской зоне, пакет monetization/
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
-    // Ed25519 (проверка подписи лицензии на любом API, включая < 33)
+    // Ed25519 (проверка подписи лицензий на любом API, включая < 33)
     implementation(libs.tink.android)
 
     // Compose
@@ -112,8 +116,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-
-    implementation(libs.yandex.mobileads)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

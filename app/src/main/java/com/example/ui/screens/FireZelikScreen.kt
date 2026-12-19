@@ -160,6 +160,13 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         drawCircle(Color(0xFF71828A).copy(alpha = 0.16f * fade), radius, center)
         drawCircle(Color(0xFFB8C6C8).copy(alpha = 0.2f * fade), radius * 0.48f, center - Offset(radius * 0.22f, radius * 0.18f))
     }
+    for (puff in wd.steam) {
+        val fade = (puff.life / puff.maxLife).coerceIn(0f, 1f)
+        val radius = (4f + (1f - fade) * 12f) * u
+        val center = Offset(puff.x, puff.y)
+        drawCircle(Color(0xFFE8F6FF).copy(alpha = 0.26f * fade), radius, center)
+        drawCircle(Color.White.copy(alpha = 0.22f * fade), radius * 0.55f, center - Offset(radius * 0.2f, radius * 0.2f))
+    }
     for (rescue in wd.rescues) {
         val progress = rescue.age / 0.72f
         if (progress >= 1f) continue

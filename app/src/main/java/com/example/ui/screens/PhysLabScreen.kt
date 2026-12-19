@@ -1,31 +1,18 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.shadow
+import android.os.SystemClock
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -38,80 +25,53 @@ import com.example.physlab.PhysLabView
 import com.example.physlab.Sim
 import com.example.physlab.core.ShapeKit
 import com.example.physlab.gl.SandboxRenderer
-import com.example.shared.IslandBlue
-import com.example.shared.IslandOrange
-import com.example.shared.IslandPink
-import com.example.shared.IslandPurple
-import com.example.shared.IslandTeal
-import com.example.shared.IslandYellow
 import com.example.shared.SoundManager
 import com.example.shared.rememberHaptics
 
-private val SOUND_NAMES = arrayOf("pl_thump", "pl_pluck", "pl_whoosh", "pl_boom", "pl_tick", "pl_zap")
-private val SOUND_GAP_MS = longArrayOf(45, 60, 80, 150, 40, 80)
-
-/** Звук комнаты через общий SoundManager: готовые ogg, частые удары прореживаются. */
+private val SOUND_NAMES = listOf("pl_thump", "pl_pluck", "pl_whoosh", "pl_boom", "pl_tick")
 private class PhysAudioAdapter(private val sm: SoundManager) : PhysAudio {
-    private val last = LongArray(SOUND_NAMES.size)
+    private val gate = ToySoundGate()
     override fun play(kind: Int, vol: Float, pan: Float, rateMul: Float) {
-        val k = kind.coerceIn(0, SOUND_NAMES.size - 1)
-        val now = System.currentTimeMillis()
-        if (now - last[k] < SOUND_GAP_MS[k]) return
-        last[k] = now
-        sm.playFxRaw(SOUND_NAMES[k], (vol * 1.2f).coerceIn(0.05f, 0.9f), rateMul.coerceIn(0.6f, 1.8f))
+        val level = gate.volume(kind, vol, SystemClock.elapsedRealtime())
+        if (level > 0f) sm.playFxRaw(SOUND_NAMES[kind], level, rateMul.coerceIn(0.8f, 1.2f))
     }
 }
 
-private class Tool(val id: Int, val icon: PhysIcon, val color: Color)
-private class SceneBtn(val key: String, val icon: PhysIcon)
-
-// Магнит убран: детям непонятен, а «притягивание» выглядело как баг.
-private val TOOLS = listOf(
-    Tool(Sim.T_SPAWN, PhysIcon.SPAWN, IslandOrange),
-    Tool(Sim.T_THROW, PhysIcon.THROW, IslandPink),
-    Tool(Sim.T_BLAST, PhysIcon.BLAST, IslandPurple)
+private class Choice(val id: Int, val icon: PhysIcon, val label: String, val color: Color = Color(0xFF247D86))
+private val tools = listOf(
+    Choice(Sim.T_SPAWN, PhysIcon.SPAWN, "Поставить", Color(0xFFBD5D16)),
+    Choice(Sim.T_GRAB, PhysIcon.GRAB, "Взять", Color(0xFF3265AD)),
+    Choice(Sim.T_THROW, PhysIcon.THROW, "Бросить", Color(0xFFAD4470))
 )
-private val SHAPES = listOf(
-    ShapeKit.SPHERE to PhysIcon.SPHERE, ShapeKit.BOX to PhysIcon.BOX, ShapeKit.CYLINDER to PhysIcon.CYLINDER,
-    ShapeKit.CONE to PhysIcon.CONE, ShapeKit.PYRAMID to PhysIcon.PYRAMID
-)
-// Только понятные сцены; «невесомость» и «домино» убраны: фигуры там «плавали» как притянутые магнитом.
-private val SCENES = listOf(
-    SceneBtn("tower", PhysIcon.TOWER), SceneBtn("bowling", PhysIcon.BOWLING), SceneBtn("pyramid", PhysIcon.STAIRS)
+private val shapes = listOf(
+    Choice(ShapeKit.SPHERE, PhysIcon.SPHERE, "Шар"), Choice(ShapeKit.BOX, PhysIcon.BOX, "Куб"),
+    Choice(ShapeKit.CYLINDER, PhysIcon.CYLINDER, "Цилиндр"), Choice(ShapeKit.CONE, PhysIcon.CONE, "Конус"),
+    Choice(ShapeKit.PYRAMID, PhysIcon.PYRAMID, "Пирамида")
 )
 
-/**
- * «Кубики-физика»: 3D-песочница на собственном физическом движке (из ФизЛаба) и OpenGL ES 3.0.
- * Для малышей — пять крупных кнопок: ставить фигуры, хватать и бросать, прицельно бросать, «бум».
- * Слева-справа — готовые сцены (башня, боулинг, пирамида, домино, невесомость) и «дождь» из фигур.
- * Ни очков, ни текста; всё, что упало, можно собрать заново.
- */
 @Composable
 fun PhysLabScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val haptics = rememberHaptics()
     val lifecycleOwner = LocalLifecycleOwner.current
-
     val renderer = remember {
-        // состояние исходного ФизЛаба глобальное: перед входом ставим детские значения
         Sim.tool = Sim.T_SPAWN; Sim.shape = ShapeKit.BOX; Sim.size = 1.15f; Sim.density = 1f
         Sim.material = 2; Sim.colorIndex = -1; Sim.gravity = 9.8f; Sim.restitution = 0.4f; Sim.friction = 0.5f
         Sim.speed = 13f; Sim.timeScale = 1f; Sim.paused = false; Sim.muted = false; Sim.flat = false
         Sim.grid = false; Sim.theme = 3; Sim.quality = 1; Sim.autoQ = true; Sim.trails = false; Sim.spin = true
         Sim.cmds.clear(); Sim.events.clear()
         SandboxRenderer(PhysAudioAdapter(soundManager)) { ms ->
-            try { haptics.vibrate(ms.toLong()) } catch (_: Exception) { /* вибро — best-effort */ }
+            try { haptics.vibrate(ms.toLong()) } catch (_: Exception) { /* optional */ }
         }
     }
     val view = remember { PhysLabView(context, renderer) }
     var tool by remember { mutableIntStateOf(Sim.T_SPAWN) }
     var shape by remember { mutableIntStateOf(ShapeKit.BOX) }
-
+    var expanded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        soundManager.preloadRaw(SOUND_NAMES.toList())
+        soundManager.preloadRaw(SOUND_NAMES)
         view.queueEvent { renderer.scene("tower") }
-        // сообщения-«тосты» исходного приложения ребёнку не нужны; очередь только разгребаем
         while (true) {
             Sim.events.clear()
             kotlinx.coroutines.delay(500)
@@ -128,50 +88,59 @@ fun PhysLabScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
             view.onPause()
         }
     }
-
-    Box(Modifier.fillMaxSize().background(Color(0xFF8CCBF5)).testTag("physlab_root")) {
+    fun scene(key: String) {
+        expanded = false
+        view.queueEvent { renderer.scene(key) }
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFFE8F3FF)).testTag("physlab_root")) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
-
-        // правая колонка: сцены, дождь, «заново»
         Column(
-            Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            for (s in SCENES) RoundBtn(s.icon, IslandBlue, false) { view.queueEvent { renderer.scene(s.key) } }
-            RoundBtn(PhysIcon.RAIN, IslandTeal, false) { view.queueEvent { renderer.rain() } }
-            RoundBtn(PhysIcon.CLEAR, IslandOrange, false) { view.queueEvent { renderer.clearWorld() } }
-        }
-
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(24.dp)).background(Color(0xEAF1FAFF)).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (tool == Sim.T_SPAWN || tool == Sim.T_THROW) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for ((id, ic) in SHAPES) RoundBtn(ic, IslandYellow, shape == id) { shape = id; Sim.shape = id }
+            if (expanded) ToyRow {
+                ToyButton(PhysIcon.TOWER, "Башня") { scene("tower") }
+                ToyButton(PhysIcon.BOWLING, "Боулинг") { scene("bowling") }
+                ToyButton(PhysIcon.STAIRS, "Постройка-пирамида") { scene("pyramid") }
+                ToyButton(PhysIcon.RAIN, "Дождь из игрушек") { expanded = false; view.queueEvent { renderer.rain() } }
+                ToyButton(PhysIcon.CLEAR, "Убрать все игрушки", Color(0xFFAD4470)) {
+                    expanded = false; view.queueEvent { renderer.clearWorld() }
+                }
+            } else if (tool != Sim.T_GRAB) ToyRow {
+                for (s in shapes) ToyButton(s.icon, s.label, s.color, shape == s.id) {
+                    shape = s.id
+                    view.queueEvent { Sim.shape = s.id }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (t in TOOLS) RoundBtn(t.icon, t.color, tool == t.id) { tool = t.id; Sim.tool = t.id }
+            ToyRow {
+                for (t in tools) ToyButton(t.icon, t.label, t.color, tool == t.id) {
+                    expanded = false; tool = t.id
+                    view.queueEvent { Sim.tool = t.id }
+                }
+                ToyButton(PhysIcon.DOMINO, if (expanded) "Закрыть сцены" else "Сцены и уборка", Color(0xFF7250A3), expanded) {
+                    expanded = !expanded
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RoundBtn(icon: PhysIcon, color: Color, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(
-        Modifier
-            .size(if (selected) 66.dp else 60.dp)
-            .shadow(if (selected) 6.dp else 3.dp, shape, ambientColor = Color(0xFF794F27), spotColor = Color(0xFF794F27))
-            .clip(shape)
-            .background(if (selected) color else Color.White.copy(alpha = 0.92f))
-            .border(2.dp, color, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(32.dp)) { drawPhysIcon(icon, if (selected) Color.White else color, size.minDimension) }
+private fun ToyRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@Composable
+private fun ToyButton(icon: PhysIcon, label: String, color: Color = Color(0xFF3265AD), active: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(Modifier.size(52.dp).shadow(2.dp, shape).clip(shape)
+        .background(if (active) color else Color.White)
+        .border(if (active) 3.dp else 1.dp, if (active) Color(0xFF203F5B) else color, shape)
+        .semantics { contentDescription = label; selected = active }
+        .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(30.dp)) { drawPhysIcon(icon, if (active) Color.White else color, size.minDimension) }
     }
 }

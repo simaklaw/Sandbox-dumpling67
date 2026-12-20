@@ -39,7 +39,7 @@ import com.example.shared.i18n.Text
 fun CandyCard(
     modifier: Modifier = Modifier,
     title: String,
-    icon: String,
+    icon: String = "",
     iconRes: Int? = null,
     /** Картинки комнат мира: рисуются веером вместо одной иконки (главный экран). */
     collage: List<Int> = emptyList(),

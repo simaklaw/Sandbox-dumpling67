@@ -31,4 +31,8 @@ interface StickerDao {
 
     @Query("SELECT COUNT(*) FROM runner_stickers WHERE isUnlocked = 1")
     fun getUnlockedCount(): Flow<Int>
+
+    /** Полный сброс прогресса: наклейки остаются в каталоге, но снова закрыты. */
+    @Query("UPDATE runner_stickers SET isUnlocked = 0, unlockedTimestamp = 0")
+    suspend fun relockAll()
 }

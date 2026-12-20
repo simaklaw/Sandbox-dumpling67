@@ -60,4 +60,8 @@ interface UnlockedSkinDao {
 
     @Query("UPDATE unlocked_pelmen_skins SET upgradeLevel = upgradeLevel + 1 WHERE skinId = :skinId")
     suspend fun upgradeSkin(skinId: String)
+
+    /** Сброс прогресса: скины очищаются, затем заново сеется стартовый скин. */
+    @Query("DELETE FROM unlocked_pelmen_skins")
+    suspend fun clearAll()
 }

@@ -38,4 +38,8 @@ interface PelmenVariantDao {
 
     @Query("UPDATE pelmen_variants SET squishCount = squishCount + 1 WHERE variantId = :id")
     suspend fun incrementSquishCount(id: String)
+
+    /** Сброс прогресса: коллекция вариантов очищается, затем заново сеется стартовый пельмень. */
+    @Query("DELETE FROM pelmen_variants")
+    suspend fun clearAll()
 }

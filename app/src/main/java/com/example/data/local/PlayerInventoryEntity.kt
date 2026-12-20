@@ -50,4 +50,8 @@ interface PlayerInventoryDao {
 
     @Query("DELETE FROM player_inventory WHERE quantity <= 0")
     suspend fun cleanupDepletedItems()
+
+    /** Сброс прогресса: весь инвентарь очищается. */
+    @Query("DELETE FROM player_inventory")
+    suspend fun clearAll()
 }

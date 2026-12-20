@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.room.withTransaction
 import com.example.data.local.AppDatabase
 import com.example.data.local.BlindBoxRewardDao
 import com.example.data.local.BlindBoxRewardEntity
@@ -32,6 +33,7 @@ import kotlin.random.Random
 
 class GameRepository(context: Context) {
 
+    private val appContext: Context = context.applicationContext
     private val prefs: SharedPreferences = context.getSharedPreferences("pelmeshki_67_prefs", Context.MODE_PRIVATE)
     private val database = AppDatabase.getInstance(context)
     private val dao = database.runnerHighScoreDao()
@@ -53,70 +55,75 @@ class GameRepository(context: Context) {
     init {
         ioScope.launch {
             try {
-                val starter = pelmenVariantDao.getVariantSync("pelmen_six")
-                if (starter == null) {
-                    pelmenVariantDao.insertOrUpdate(
-                        PelmenVariantEntity(
-                            variantId = "pelmen_six",
-                            displayName = "Пельмень-Сикс (Оригинал)",
-                            rarity = "Мифический 67",
-                            description = "Легендарный герой с числом 67 на пузике. Король кухни и владыка брейнрота.",
-                            quote = "Сикс-Севен! Беги и дави!",
-                            emojiIcon = "🥟",
-                            primaryColorHex = 0xFFFFD54F,
-                            secondaryColorHex = 0xFFFFA000,
-                            unlockedAt = System.currentTimeMillis(),
-                            timesOpened = 1,
-                            isEquipped = true,
-                            isFavorite = true,
-                            coinBonusPct = 10,
-                            speedBonusPct = 10,
-                            specialAbility = "Супер давка и множитель очков x2"
-                        )
-                    )
-                }
-
-                // Ensure offline skin cache has starter skin
-                val starterSkin = unlockedSkinDao.getSkinById("pelmen_skin_01")
-                if (starterSkin == null) {
-                    unlockedSkinDao.insertOrUpdate(
-                        UnlockedSkinEntity(
-                            skinId = "pelmen_skin_01",
-                            skinName = "Пельмень-Сикс (Оригинал)",
-                            variantNumber = 1,
-                            rarity = "Мифический 67",
-                            flavorBonusMultiplier = 2.0f,
-                            speedBonusMultiplier = 1.2f,
-                            isEquipped = true,
-                            isCachedOffline = true,
-                            iconEmoji = "🥟",
-                            primaryColorHex = 0xFFFFD54F,
-                            secondaryColorHex = 0xFFFFA000,
-                            specialPerk = "Супер давка и комбо-множитель x2"
-                        )
-                    )
-                }
-
-                // Ensure local save persistence is initialized
-                val currentSave = gameSaveDao.getSaveSync()
-                if (currentSave == null) {
-                    gameSaveDao.saveGame(
-                        GameSaveEntity(
-                            saveSlotId = "active_slot",
-                            coins = 150,
-                            pelmenPoints = 20,
-                            brainrotLevel = 1,
-                            equippedSkinId = "pelmen_skin_01"
-                        )
-                    )
-                }
-
-                // Ensure stickers are seeded
-                seedDefaultStickers()
+                ensureDefaults()
             } catch (e: Exception) {
                 android.util.Log.e("GameRepository", "Init db seeding error: ${e.message}", e)
             }
         }
+    }
+
+    /** Стартовые записи: пельмень-Сикс, его скин, слот сохранения и наклейки. Идемпотентно. */
+    private suspend fun ensureDefaults() {
+        val starter = pelmenVariantDao.getVariantSync("pelmen_six")
+        if (starter == null) {
+            pelmenVariantDao.insertOrUpdate(
+                PelmenVariantEntity(
+                    variantId = "pelmen_six",
+                    displayName = "Пельмень-Сикс (Оригинал)",
+                    rarity = "Мифический 67",
+                    description = "Легендарный герой с числом 67 на пузике. Король кухни и владыка брейнрота.",
+                    quote = "Сикс-Севен! Беги и дави!",
+                    emojiIcon = "🥟",
+                    primaryColorHex = 0xFFFFD54F,
+                    secondaryColorHex = 0xFFFFA000,
+                    unlockedAt = System.currentTimeMillis(),
+                    timesOpened = 1,
+                    isEquipped = true,
+                    isFavorite = true,
+                    coinBonusPct = 10,
+                    speedBonusPct = 10,
+                    specialAbility = "Супер давка и множитель очков x2"
+                )
+            )
+        }
+
+        // Ensure offline skin cache has starter skin
+        val starterSkin = unlockedSkinDao.getSkinById("pelmen_skin_01")
+        if (starterSkin == null) {
+            unlockedSkinDao.insertOrUpdate(
+                UnlockedSkinEntity(
+                    skinId = "pelmen_skin_01",
+                    skinName = "Пельмень-Сикс (Оригинал)",
+                    variantNumber = 1,
+                    rarity = "Мифический 67",
+                    flavorBonusMultiplier = 2.0f,
+                    speedBonusMultiplier = 1.2f,
+                    isEquipped = true,
+                    isCachedOffline = true,
+                    iconEmoji = "🥟",
+                    primaryColorHex = 0xFFFFD54F,
+                    secondaryColorHex = 0xFFFFA000,
+                    specialPerk = "Супер давка и комбо-множитель x2"
+                )
+            )
+        }
+
+        // Ensure local save persistence is initialized
+        val currentSave = gameSaveDao.getSaveSync()
+        if (currentSave == null) {
+            gameSaveDao.saveGame(
+                GameSaveEntity(
+                    saveSlotId = "active_slot",
+                    coins = 150,
+                    pelmenPoints = 20,
+                    brainrotLevel = 1,
+                    equippedSkinId = "pelmen_skin_01"
+                )
+            )
+        }
+
+        // Ensure stickers are seeded
+        seedDefaultStickers()
     }
 
     suspend fun seedDefaultStickers() {
@@ -507,7 +514,21 @@ class GameRepository(context: Context) {
         return newlyUnlocked
     }
 
+    /**
+     * «Родителям → Сбросить прогресс»: возвращает игру к состоянию первого запуска.
+     *
+     * Чистится ВСЁ, что ребёнок накопил: монетки и уровни ([GameState]), рекорды, награды
+     * и коллекции в Room, рекорды и профили комнат в SharedPreferences, WebView-рекорды
+     * (их чистит MainActivity через WebStorage).
+     *
+     * НЕ трогаются: настройки звука/вибрации/языка/защиты от выхода/рекламы/покупок,
+     * запись голосов родителей (filesDir/voices), таблица entitlements.
+     */
     fun resetProgress() {
+        val current = _gameState.value
+        // 1. Прогресс в SharedPreferences (отдельные файлы комнат + прогресс-ключи playground_prefs).
+        ProgressReset.resetGamePrefs(appContext)
+        // 2. Игровое состояние: прогресс — к старту, настройки — как были у родителей.
         persist(
             GameState(
                 coins = 150,
@@ -522,8 +543,31 @@ class GameRepository(context: Context) {
                 equippedCompanionIds = listOf("common_pelmen"),
                 runnerHighScore = 0,
                 slapHighScore = 0,
+                soundEnabled = current.soundEnabled,
+                musicEnabled = current.musicEnabled,
+                hapticsEnabled = current.hapticsEnabled,
+                parentalLockEnabled = current.parentalLockEnabled,
+                palmRejectionEnabled = current.palmRejectionEnabled,
+                palmRejectionMarginDp = current.palmRejectionMarginDp,
                 selectedLocation = RunnerLocation.KITCHEN
             )
         )
+        // 3. Room: атомарная транзакция — либо очищается всё и возвращаются стартовые записи, либо ничего.
+        ioScope.launch {
+            try {
+                database.withTransaction {
+                    dao.clearScores()
+                    blindBoxDao.clearAllRewards()
+                    playerInventoryDao.clearAll()
+                    pelmenVariantDao.clearAll()
+                    unlockedSkinDao.clearAll()
+                    stickerDao.relockAll()
+                    gameSaveDao.deleteSave("active_slot")
+                    ensureDefaults()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("GameRepository", "resetProgress db error: ${e.message}", e)
+            }
+        }
     }
 }

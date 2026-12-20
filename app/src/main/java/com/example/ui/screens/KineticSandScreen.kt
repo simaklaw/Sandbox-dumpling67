@@ -1,10 +1,14 @@
 package com.example.ui.screens
 
+import com.example.shared.IconText
+import com.example.shared.TablerIcons
+import com.example.shared.ToyIconStar
 import com.example.shared.withFrameNanosEco
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,17 +80,63 @@ import kotlin.random.Random
  * пальчик проводит мягкую канавку, грабельки — четыре, гладилка выравнивает. Освещение считается по рельефу,
  * а крутые края потом чуть осыпаются — как у настоящего кинетического песка.
  */
-enum class SandTool(val title: String, val icon: String, val isMold: Boolean = false) {
-    STAR("Звезда", "⭐", true),
-    HEART("Сердце", "💖", true),
-    CASTLE("Замок", "🏰", true),
-    MUSHROOM("Гриб", "🍄", true),
-    PAW("Лапка", "🐾", true),
-    FLOWER("Цветок", "🌸", true),
-    KNIFE("Нож", "🔪"),
-    FINGER("Пальчик", "👆"),
-    RAKE("Грабельки", "🍴"),
-    SMOOTH("Гладилка", "🧽")
+enum class SandTool(val title: String, val isMold: Boolean = false) {
+    STAR("Звезда", true),
+    HEART("Сердце", true),
+    CASTLE("Замок", true),
+    MUSHROOM("Гриб", true),
+    PAW("Лапка", true),
+    FLOWER("Цветок", true),
+    KNIFE("Нож"),
+    FINGER("Пальчик"),
+    RAKE("Грабельки"),
+    SMOOTH("Гладилка")
+}
+
+@Composable
+private fun SandToolIcon(tool: SandTool, selected: Boolean, modifier: Modifier = Modifier.size(30.dp)) {
+    val ink = if (selected) Color.White else Color(0xFF5D4037)
+    when (tool) {
+        SandTool.STAR -> ToyIconStar(modifier = modifier, color = if (selected) Color(0xFFFFD54F) else Color(0xFFF2B64A))
+        SandTool.HEART -> Icon(TablerIcons.Heart, contentDescription = null, tint = Color(0xFFFF5B8F), modifier = modifier)
+        SandTool.CASTLE -> Icon(TablerIcons.Trophy, contentDescription = null, tint = ink, modifier = modifier)
+        SandTool.MUSHROOM -> Canvas(modifier) {
+            val w = size.width; val h = size.height
+            drawArc(Color(0xFFE53935), -180f, 180f, true, Offset(w*0.08f, h*0.10f), Size(w*0.84f, h*0.62f))
+            drawRoundRect(Color(0xFFF3E2C7), Offset(w*0.38f, h*0.48f), Size(w*0.24f, h*0.38f), CornerRadius(w*0.08f))
+            drawCircle(Color.White, w*0.07f, Offset(w*0.30f, h*0.28f)); drawCircle(Color.White, w*0.06f, Offset(w*0.62f, h*0.24f))
+        }
+        SandTool.PAW -> Canvas(modifier) {
+            val w = size.width; val h = size.height; val c = Color(0xFF8D6E63)
+            drawOval(c, Offset(w*0.26f, h*0.46f), Size(w*0.48f, h*0.42f))
+            for (fx in listOf(0.18f,0.40f,0.62f,0.84f)) drawOval(c, Offset(w*fx-w*0.09f, h*0.10f), Size(w*0.18f, h*0.26f))
+        }
+        SandTool.FLOWER -> Icon(TablerIcons.Flower, contentDescription = null, tint = Color(0xFFFF8FB3), modifier = modifier)
+        SandTool.KNIFE -> Canvas(modifier) {
+            val w=size.width; val h=size.height
+            drawLine(Color(0xFF8D6E63), Offset(w*0.18f,h*0.86f), Offset(w*0.38f,h*0.62f), w*0.14f)
+            drawLine(Color(0xFFCFD8DC), Offset(w*0.36f,h*0.64f), Offset(w*0.84f,h*0.16f), w*0.16f)
+            drawCircle(Color(0xFFCFD8DC), w*0.10f, Offset(w*0.84f,h*0.16f))
+        }
+        SandTool.FINGER -> Canvas(modifier) {
+            val w=size.width; val h=size.height
+            drawRoundRect(Color(0xFFFFD7B0), Offset(w*0.30f,h*0.30f), Size(w*0.40f,h*0.52f), CornerRadius(w*0.12f))
+            drawCircle(Color(0xFFFFD7B0), w*0.13f, Offset(w*0.50f,h*0.24f))
+            drawCircle(Color(0xFFFFD54F), w*0.09f, Offset(w*0.74f,h*0.12f))
+        }
+        SandTool.RAKE -> Canvas(modifier) {
+            val w=size.width; val h=size.height; val c=Color(0xFF6D4C41)
+            drawLine(c, Offset(w*0.50f,h*0.86f), Offset(w*0.50f,h*0.42f), w*0.09f)
+            drawLine(c, Offset(w*0.20f,h*0.42f), Offset(w*0.80f,h*0.42f), w*0.08f)
+            for (fx in listOf(0.20f,0.40f,0.60f,0.80f)) drawLine(c, Offset(w*fx,h*0.42f), Offset(w*fx,h*0.12f), w*0.07f)
+        }
+        SandTool.SMOOTH -> Canvas(modifier) {
+            val w=size.width; val h=size.height
+            drawRoundRect(Color(0xFF8FE388), Offset(w*0.14f,h*0.22f), Size(w*0.72f,h*0.56f), CornerRadius(w*0.12f))
+            drawLine(Color.White.copy(alpha=0.55f), Offset(w*0.28f,h*0.40f), Offset(w*0.72f,h*0.40f), w*0.07f)
+            drawLine(Color.White.copy(alpha=0.55f), Offset(w*0.28f,h*0.60f), Offset(w*0.62f,h*0.60f), w*0.07f)
+        }
+    }
 }
 
 // ───────────────────────────── Формочки (маски силуэтов) ─────────────────────────────
@@ -602,7 +652,7 @@ fun KineticSandScreen(
                             haptics.vibrateSquish()
                         }
                         .testTag("sand_refresh_btn")
-                ) { Text("🌊", fontSize = 24.sp) }
+                ) { Icon(TablerIcons.Refresh, contentDescription = null, tint = Color(0xFF0288D1), modifier = Modifier.size(26.dp)) }
             }
 
             // Песочница
@@ -697,7 +747,7 @@ fun KineticSandScreen(
                             .padding(vertical = 6.dp)
                             .testTag("tool_${tool.name}")
                     ) {
-                        Text(tool.icon, fontSize = 28.sp)
+                        SandToolIcon(tool, sel)
                         Text(tool.title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else Color(0xFF5D4037), maxLines = 1)
                     }
                 }

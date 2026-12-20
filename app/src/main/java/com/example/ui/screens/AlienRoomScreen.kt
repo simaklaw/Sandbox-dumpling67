@@ -171,7 +171,7 @@ private class ZrSpring(val x: Float, val top: Float) { var squash = 0f }
 private class ZrButton(val id: Int, val x: Float) { var pressed = false }
 private class ZrSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Color, var life: Float, val size: Float)
 
-private class ZrLevel(val index: Int, val name: String, val emoji: String, val theme: Int) {
+private class ZrLevel(val index: Int, val name: String, val theme: Int) {
     val plats = ArrayList<ZrPlat>()
     val items = ArrayList<ZrItem>()
     val springs = ArrayList<ZrSpring>()
@@ -321,8 +321,8 @@ private fun ZrLevel.lift(x0: Float): Float {
 }
 
 private fun buildLevel(index: Int): ZrLevel {
-    val (name, emoji, theme) = LEVEL_DEFS[index]
-    val lv = ZrLevel(index, name, emoji, theme)
+    val (name, _, theme) = LEVEL_DEFS[index]
+    val lv = ZrLevel(index, name, theme)
     var x = 0f
     x = lv.flat(x, 3)
     x = when (index) {

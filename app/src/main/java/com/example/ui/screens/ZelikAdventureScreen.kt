@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
+import com.example.shared.IconText
 import com.example.shared.TablerIcons
+import com.example.shared.ToyIconStar
 import androidx.compose.material3.Surface
 import com.example.shared.i18n.Text
 import com.example.shared.i18n.tr
@@ -2484,7 +2486,7 @@ private fun ZStick(input: ZInput, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ZRoundButton(res: Int, label: String, size: Int, onChange: (Boolean) -> Unit) {
+private fun ZRoundButton(res: Int, icon: androidx.compose.ui.graphics.vector.ImageVector?, size: Int, onChange: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -2497,7 +2499,7 @@ private fun ZRoundButton(res: Int, label: String, size: Int, onChange: (Boolean)
             androidx.compose.ui.res.painterResource(res), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Fit
         )
-        if (label.isNotEmpty()) Text(label, fontSize = (size * 0.42f).sp)
+        if (icon != null) Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size((size * 0.46f).dp))
     }
 }
 
@@ -2713,12 +2715,12 @@ fun ZelikAdventureScreen(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ZRoundButton(R.drawable.ui_btn_up_green, "", 82) { input.jump = it }
+                ZRoundButton(R.drawable.ui_btn_up_green, null, 82) { input.jump = it }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ZRoundButton(R.drawable.ui_btn_sq_blue, if (hud.weapon == 0) "🔫" else "💣", 58) { down ->
+                    ZRoundButton(R.drawable.ui_btn_sq_blue, if (hud.weapon == 0) TablerIcons.Bolt else TablerIcons.Bomb, 58) { down ->
                         if (down) world?.toggleWeapon()
                     }
-                    ZRoundButton(R.drawable.ui_btn_sq_red, "💥", 94) { input.attack = it }
+                    ZRoundButton(R.drawable.ui_btn_sq_red, TablerIcons.Flame, 94) { input.attack = it }
                 }
             }
             // Что делать на этой карте: показывается в начале уровня
@@ -2733,7 +2735,7 @@ fun ZelikAdventureScreen(
                 ) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(ZBIOME_NAMES[biomeOfLevel(hud.level)], fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFF5D4037))
-                        Text("Оживи серые растения 🌸 и победи босса!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457))
+                        Text("Оживи серые растения и победи босса!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457))
                     }
                 }
             }
@@ -2744,7 +2746,7 @@ fun ZelikAdventureScreen(
                     .statusBarsPadding()
                     .padding(top = 6.dp, end = 8.dp)
             ) {
-                ZRoundButton(R.drawable.ui_btn_pause, "", 46) { down ->
+                ZRoundButton(R.drawable.ui_btn_pause, null, 46) { down ->
                     if (down) { input.stickX = 0f; input.stickY = 0f; input.jump = false; input.attack = false; screen = ZScreen.PAUSED }
                 }
             }
@@ -2773,7 +2775,7 @@ fun ZelikAdventureScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Злой дух усыпил природу! Беги вправо и оживляй серые растения 🌸 — просто пробеги рядом.\nПрыгай (два раза — на крыльях), собирай монеты и победи босса!\nПрисядь и жми 💥 — звёздная ракета. Скелеты и герои с оружием — берегись!",
+                        "Злой дух усыпил природу! Беги вправо и оживляй серые растения — просто пробеги рядом.\nПрыгай (два раза — на крыльях), собирай монеты и победи босса!\nПрисядь и жми огненную кнопку — звёздная ракета. Скелеты и герои с оружием — берегись!",
                         fontSize = 12.sp, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(6.dp))
@@ -2796,7 +2798,7 @@ fun ZelikAdventureScreen(
                         Spacer(Modifier.width(6.dp))
                         KitLongButton(
                             R.drawable.ui_btn_long_blue,
-                            if (houseList.isEmpty()) "Нужен монстрик 👾" else if (helperIdx < 0) "Помощник: нет" else "Помощник №${helperIdx + 1}",
+                            if (houseList.isEmpty()) "Нужен монстрик" else if (helperIdx < 0) "Помощник: нет" else "Помощник №${helperIdx + 1}",
                             190.dp, 12.sp, selected = helperIdx >= 0
                         ) {
                             if (houseList.isNotEmpty()) {
@@ -2837,21 +2839,25 @@ fun ZelikAdventureScreen(
                 KitWindow(width = 350.dp, title = if (won) "Победа!" else "Ой!") {
                     if (won) {
                         val st = hud.lives.coerceIn(1, 3)
-                        Text("⭐".repeat(st) + "☆".repeat(3 - st), fontSize = 26.sp, color = Color(0xFFFF8F00))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (si in 0 until 3) ToyIconStar(modifier = Modifier.size(28.dp), color = if (si < st) Color(0xFFF2B64A) else Color(0xFFBDB8CC))
+                        }
                     } else {
-                        Text("Зелик устал 😴", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6D4C41))
+                        Text("Зелик устал", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6D4C41))
                     }
-                    Text(
-                        "🪙 ${hud.coins}" + if (won) "   ·   монстров: ${(world?.mobsTotal ?: 0) - hud.mobsLeft}/${world?.mobsTotal ?: 0}" else "",
-                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6D4C41)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconText(TablerIcons.Coin, "${hud.coins}", 13.sp, Color(0xFF6D4C41))
+                        if (won) Text("монстров: ${(world?.mobsTotal ?: 0) - hud.mobsLeft}/${world?.mobsTotal ?: 0}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6D4C41))
+                    }
                     if (hud.bloomsTotal > 0) {
-                        Text(
-                            "🌸 Оживлено: ${hud.blooms}/${hud.bloomsTotal}",
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFAD1457)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            IconText(TablerIcons.Flower, "Оживлено: ${hud.blooms}/${hud.bloomsTotal}", 13.sp, Color(0xFFAD1457))
+                        }
                         if (won && hud.bloomBonus) {
-                            Text("✨ Весь мир ожил! +25 🪙", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF2E7D32))
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Весь мир ожил! +25", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF2E7D32))
+                                Icon(TablerIcons.Coin, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                     Spacer(Modifier.height(4.dp))

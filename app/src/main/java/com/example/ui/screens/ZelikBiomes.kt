@@ -27,11 +27,11 @@ import kotlin.math.roundToInt
  * и Medieval pixel art tileset (free). См. SOUND_CREDITS.md.
  */
 internal const val BIOME_COUNT = 4
-internal val BIOME_NAMES = listOf("🌾 Поля", "🌲 Лес", "🏰 Замок", "🌋 Вулкан")
+internal val BIOME_NAMES = listOf("Поля", "Лес", "Замок", "Вулкан")
 
 /** В «Зелике» пять карт: к четырём общим добавлена 4 — «Ледяная пещера» (в раннере монстриков её нет). */
 internal const val ZBIOME_COUNT = 5
-internal val ZBIOME_NAMES = BIOME_NAMES + "❄️ Лёд"
+internal val ZBIOME_NAMES = BIOME_NAMES + "Лёд"
 
 internal fun biomeOfLevel(level: Int): Int = ((level - 1) % ZBIOME_COUNT + ZBIOME_COUNT) % ZBIOME_COUNT
 

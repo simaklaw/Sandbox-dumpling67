@@ -332,13 +332,13 @@ fun PelmenRunnerScreen(
                         runnerSoundManager.playPowerUpShield()
                         val heroPos = engine.heroBody.position
                         spawnShieldPopParticles(heroPos.x, heroPos.y, count = 18, isShieldPickup = true)
-                        addPopup("СУПЕР-ЩИТ! 🛡️✨", heroPos.x, heroPos.y - 1.5f, Color(0xFF00E5FF))
+                        addPopup("СУПЕР-ЩИТ!", heroPos.x, heroPos.y - 1.5f, Color(0xFF00E5FF))
                     }
                     RunnerEntityType.POWERUP_MAGNET -> {
                         runnerSoundManager.playPowerUpMagnet()
                         val heroPos = engine.heroBody.position
                         spawnMagnetParticles(heroPos.x, heroPos.y, count = 18)
-                        addPopup("МАГНИТ МОНЕТ! 🧲⭐", heroPos.x, heroPos.y - 1.5f, Color(0xFFFFD700))
+                        addPopup("МАГНИТ МОНЕТ!", heroPos.x, heroPos.y - 1.5f, Color(0xFFFFD700))
                     }
                     else -> {
                         runnerSoundManager.playCollectItem(type, comboStreak = coinsCollected)
@@ -360,15 +360,15 @@ fun PelmenRunnerScreen(
                 runnerSoundManager.playShieldBreak()
                 val heroPos = engine.heroBody.position
                 spawnShieldPopParticles(heroPos.x, heroPos.y, count = 22, isShieldPickup = false)
-                addPopup("ЩИТ СПАС! 🛡️💥", heroPos.x, heroPos.y - 1.4f, Color(0xFF00E5FF))
+                addPopup("ЩИТ СПАС!", heroPos.x, heroPos.y - 1.4f, Color(0xFF00E5FF))
             },
             onBiomeChanged = { newBiome ->
                 currentBiomeState = newBiome
                 val (biomeName, bannerColor) = when (newBiome) {
-                    RunnerBiome.ICE_FREEZER -> "ЛЕДЯНАЯ КАМЕРА! 🧊❄️" to Color(0xFF00E5FF)
-                    RunnerBiome.STEAM_CLOUDS -> "ОБЛАЧНАЯ ЧАЙНАЯ! ☁️✨" to Color(0xFFE040FB)
-                    RunnerBiome.CLOUD_KITCHEN -> "ОБЛАЧНАЯ КУХНЯ! 🍳☁️" to Color(0xFFFFCCBC)
-                    else -> "УЮТНАЯ КУХНЯ! 🍳" to Color(0xFFFFD54F)
+                    RunnerBiome.ICE_FREEZER -> "ЛЕДЯНАЯ КАМЕРА!" to Color(0xFF00E5FF)
+                    RunnerBiome.STEAM_CLOUDS -> "ОБЛАЧНАЯ ЧАЙНАЯ!" to Color(0xFFE040FB)
+                    RunnerBiome.CLOUD_KITCHEN -> "ОБЛАЧНАЯ КУХНЯ!" to Color(0xFFFFCCBC)
+                    else -> "УЮТНАЯ КУХНЯ!" to Color(0xFFFFD54F)
                 }
                 runnerSoundManager.playMilestone(distanceMeters)
                 addPopup(biomeName, engine.heroBody.position.x, engine.heroBody.position.y - 2.2f, bannerColor)
@@ -377,7 +377,7 @@ fun PelmenRunnerScreen(
                 runnerSoundManager.playIceSlide()
                 val heroPos = engine.heroBody.position
                 spawnIceParticles(heroPos.x, heroPos.y, count = 12)
-                addPopup("СКОЛЬЖЕНИЕ ПО ЛЬДУ! ⛸️❄️", heroPos.x, heroPos.y - 1.2f, Color(0xFF80DEEA))
+                addPopup("СКОЛЬЖЕНИЕ ПО ЛЬДУ!", heroPos.x, heroPos.y - 1.2f, Color(0xFF80DEEA))
             },
             onJellyBounce = {
                 heroSquashX = 1.55f
@@ -386,13 +386,13 @@ fun PelmenRunnerScreen(
                 runnerSoundManager.playJellyBounce()
                 val heroPos = engine.heroBody.position
                 spawnJellyParticles(heroPos.x, heroPos.y, count = 16)
-                addPopup("ЖЕЛЕ-ОТСКОК! 🍮🎉", heroPos.x, heroPos.y - 1.5f, Color(0xFFFF4081))
+                addPopup("ЖЕЛЕ-ОТСКОК!", heroPos.x, heroPos.y - 1.5f, Color(0xFFFF4081))
             },
             onSteamVent = {
                 runnerSoundManager.playSteamWhoosh()
                 val heroPos = engine.heroBody.position
                 spawnSteamParticles(heroPos.x, heroPos.y, count = 14)
-                addPopup("ПАРОВОЙ ГЕЙЗЕР! ☁️💨", heroPos.x, heroPos.y - 1.6f, Color(0xFFB388FF))
+                addPopup("ПАРОВОЙ ГЕЙЗЕР!", heroPos.x, heroPos.y - 1.6f, Color(0xFFB388FF))
             }
         )
         engine
@@ -438,7 +438,7 @@ fun PelmenRunnerScreen(
                             val newHundreds = currDist / 100
                             if (newHundreds > prevHundreds && newHundreds > 0) {
                                 runnerSoundManager.playMilestone(currDist)
-                                addPopup("УРА! ${newHundreds * 100} МЕТРОВ! 🏆", physicsEngine.heroBody.position.x, physicsEngine.heroBody.position.y - 1.5f, Color(0xFFFFD54F))
+                                addPopup("УРА! ${newHundreds * 100} МЕТРОВ!", physicsEngine.heroBody.position.x, physicsEngine.heroBody.position.y - 1.5f, Color(0xFFFFD54F))
                             }
                             distanceMeters = currDist
                             if (currDist > maxDistanceMeters) {
@@ -634,7 +634,7 @@ fun PelmenRunnerScreen(
             isSpinning = true
             doubleJumpSpinAngle = 0f
             runnerSoundManager.playDoubleJumpSpin()
-            addPopup("СИКС-КУЛЬБИТ! 🌀", physicsEngine.heroBody.position.x, physicsEngine.heroBody.position.y - 1.2f, Color(0xFFFF4081))
+            addPopup("СИКС-КУЛЬБИТ!", physicsEngine.heroBody.position.x, physicsEngine.heroBody.position.y - 1.2f, Color(0xFFFF4081))
         } else {
             runnerSoundManager.playJump(isDoubleJump = false)
             val heroPos = physicsEngine.heroBody.position
@@ -876,10 +876,10 @@ fun PelmenRunnerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Biome Chip
-                    val (biomeEmoji, biomeLabel, biomeBg) = when (currentBiomeState) {
-                        RunnerBiome.ICE_FREEZER -> Triple("🧊", "Лед", Color(0xFFE0F7FA))
-                        RunnerBiome.STEAM_CLOUDS -> Triple("☁️", "Чайная Гора", Color(0xFFF3E5F5))
-                        else -> Triple("🍳", "Кухня 67", Color(0xFFFFF9C4))
+                    val (biomeIconKind, biomeLabel, biomeBg) = when (currentBiomeState) {
+                        RunnerBiome.ICE_FREEZER -> Triple("ice", "Лед", Color(0xFFE0F7FA))
+                        RunnerBiome.STEAM_CLOUDS -> Triple("cloud", "Чайная Гора", Color(0xFFF3E5F5))
+                        else -> Triple("pan", "Кухня 67", Color(0xFFFFF9C4))
                     }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -891,7 +891,7 @@ fun PelmenRunnerScreen(
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = biomeEmoji, fontSize = 15.sp)
+                            ToyStickerIcon(biomeIconKind, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = biomeLabel,
@@ -1277,13 +1277,20 @@ fun PelmenRunnerScreen(
                 border = BorderStroke(3.dp, ColorInk),
                 shadowElevation = 8.dp
             ) {
-                Text(
-                    text = "⚡ ТУРБО СИКС-СЕВЕН 67! ⚡",
-                    color = ColorWhite,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    androidx.compose.material3.Icon(com.example.shared.TablerIcons.Bolt, contentDescription = null, tint = ColorWhite, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = "ТУРБО СИКС-СЕВЕН 67!",
+                        color = ColorWhite,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp
+                    )
+                    androidx.compose.material3.Icon(com.example.shared.TablerIcons.Bolt, contentDescription = null, tint = ColorWhite, modifier = Modifier.size(20.dp))
+                }
             }
         }
 
@@ -1388,11 +1395,12 @@ fun PelmenRunnerScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Text(
-                                text = "🎉 НОВАЯ НАКЛЕЙКА! 🎉",
+                            IconText(
+                                icon = com.example.shared.TablerIcons.Sparkles,
+                                text = "НОВАЯ НАКЛЕЙКА!",
                                 fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFFE91E63)
+                                color = Color(0xFFE91E63),
+                                fontWeight = FontWeight.Black
                             )
 
                             // Sticker Card with golden shine
@@ -1404,10 +1412,7 @@ fun PelmenRunnerScreen(
                                 modifier = Modifier.size(130.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = sticker.emoji,
-                                        fontSize = 68.sp
-                                    )
+                                    ToyStickerIcon(sticker.id, modifier = Modifier.size(96.dp))
                                 }
                             }
 
@@ -1449,12 +1454,18 @@ fun PelmenRunnerScreen(
                                     shadowElevation = 4.dp
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "В Альбом 📖",
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 16.sp,
-                                            color = ColorInk
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            ToyBookIcon(modifier = Modifier.size(20.dp))
+                                            Text(
+                                                text = "В Альбом",
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 16.sp,
+                                                color = ColorInk
+                                            )
+                                        }
                                     }
                                 }
 
@@ -1477,12 +1488,18 @@ fun PelmenRunnerScreen(
                                     shadowElevation = 4.dp
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "Ура! 🚀",
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 17.sp,
-                                            color = ColorInk
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "Ура!",
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 17.sp,
+                                                color = ColorInk
+                                            )
+                                            ToyStickerIcon("rocket", modifier = Modifier.size(22.dp))
+                                        }
                                     }
                                 }
                             }
@@ -1556,16 +1573,22 @@ fun StickerBookDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text(
-                                text = "📖 Альбом Наклеек",
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = ColorInk
-                            )
-                            Text(
-                                text = "Собрано: $unlockedCount из ${allStickers.size} ✨",
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ToyBookIcon(modifier = Modifier.size(26.dp))
+                                Text(
+                                    text = "Альбом Наклеек",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = ColorInk
+                                )
+                            }
+                            IconText(
+                                icon = com.example.shared.TablerIcons.Sparkles,
+                                text = "Собрано: $unlockedCount из ${allStickers.size}",
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = Color(0xFF7B1FA2)
                             )
                         }
@@ -1601,11 +1624,16 @@ fun StickerBookDialog(
                         for (cat in categories) {
                             val isSelected = selectedCategory == cat
                             val label = when (cat) {
-                                "Все" -> "🌟 Все"
-                                "Кухня 67" -> "🍳 Кухня"
-                                "Ледяная камера" -> "🧊 Лед"
-                                "Чайная Гора" -> "☁️ Пар"
+                                "Кухня 67" -> "Кухня"
+                                "Ледяная камера" -> "Лед"
+                                "Чайная Гора" -> "Пар"
                                 else -> cat
+                            }
+                            val chipIconKind = when (cat) {
+                                "Кухня 67" -> "pan"
+                                "Ледяная камера" -> "ice"
+                                "Чайная Гора" -> "cloud"
+                                else -> null
                             }
                             Surface(
                                 modifier = Modifier
@@ -1625,12 +1653,29 @@ fun StickerBookDialog(
                                 border = BorderStroke(2.dp, if (isSelected) ColorInk else Color(0xFFB0BEC5))
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-                                        color = ColorInk
-                                    )
+                                    if (chipIconKind != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                                        ) {
+                                            ToyStickerIcon(chipIconKind, modifier = Modifier.size(16.dp))
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                                                color = ColorInk,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    } else {
+                                        IconText(
+                                            icon = com.example.shared.TablerIcons.Star,
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            color = ColorInk,
+                                            fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1677,12 +1722,18 @@ fun StickerBookDialog(
                         shadowElevation = 6.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Продолжить Забег! 🏃‍♂️💨",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = ColorInk
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Продолжить Забег!",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = ColorInk
+                                )
+                                androidx.compose.material3.Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = ColorInk, modifier = Modifier.size(24.dp))
+                            }
                         }
                     }
                 }
@@ -1742,15 +1793,9 @@ private fun StickerItemCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (sticker.isUnlocked) {
-                    Text(
-                        text = sticker.emoji,
-                        fontSize = 38.sp
-                    )
+                    ToyStickerIcon(sticker.id, modifier = Modifier.size(48.dp))
                 } else {
-                    Text(
-                        text = "🔒",
-                        fontSize = 28.sp
-                    )
+                    ToyIconLock(modifier = Modifier.size(34.dp))
                 }
             }
 

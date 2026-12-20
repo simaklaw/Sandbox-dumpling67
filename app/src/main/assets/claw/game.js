@@ -7,6 +7,7 @@ import * as THREE from './three.module.min.js';
 import { loadAlien, rigAlien, poseAlien } from './alien3d.js';
 import { SPECIES, SPECIES_BY_ID, RARITY, makePlushMesh, randomSpecies } from './plush.js';
 import { Showcase } from './showcase.js';
+import { plushIcon, lockIcon, teddyIcon } from './plush_icons.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = (name, value) => { try { if (window.Android) window.Android.onEvent(name, String(value === undefined ? '' : value)); } catch (e) {} };
@@ -526,7 +527,7 @@ function updateGripMeter() {
   el.classList.add('show');
   $('gripFill').style.width = Math.round(g * 100) + '%';
   $('gripFill').style.background = RARITY_COLORS[near.rarity];
-  $('gripName').textContent = near.sp.emoji + ' ' + RARITY[near.rarity].label;
+  $('gripName').innerHTML = plushIcon(near.sp.id, 22) + ' ' + RARITY[near.rarity].label;
 }
 const catchChance = (p) => Math.min(0.95, RARITY[p.rarity].grip + Math.min(misses, 3) * 0.1);
 const holdChance = (p) => Math.min(0.97, 0.55 + RARITY[p.rarity].grip * 0.45 + Math.min(misses, 3) * 0.05);
@@ -580,7 +581,7 @@ $('againBtn').addEventListener('click', startGame);
 function openAlbum() {
   $('albumGrid').innerHTML = SPECIES.map((sp) => {
     const n = album[sp.id] || 0;
-    return `<div class="cell r${sp.rarity}${n ? '' : ' lock'}"><span class="em">${n ? sp.emoji : '❓'}</span><small>${n ? sp.name.split(' ')[0] : '???'}</small>${n > 1 ? `<i>×${n}</i>` : ''}</div>`;
+    return `<div class="cell r${sp.rarity}${n ? '' : ' lock'}"><span class="em">${n ? plushIcon(sp.id, 40) : lockIcon(40)}</span><small>${n ? sp.name.split(' ')[0] : '???'}</small>${n > 1 ? `<i>×${n}</i>` : ''}</div>`;
   }).join('');
   $('albumTitle').textContent = `Мои зверята ${albumCount()}/${SPECIES.length}`;
   $('albumO').classList.add('show');
@@ -590,6 +591,7 @@ $('albumClose').addEventListener('click', () => $('albumO').classList.remove('sh
 $('infoBtn').addEventListener('click', () => $('infoO').classList.add('show'));
 $('infoClose').addEventListener('click', () => $('infoO').classList.remove('show'));
 $('bestLine').textContent = best > 0 ? `Рекорд: ${best}` : '';
+$('albumIco').innerHTML = teddyIcon(20);
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -714,7 +716,7 @@ function showWin(w) {
   $('grip').classList.remove('show');
   const sp = w.sp, rar = RARITY[sp.rarity];
   $('winTitle').textContent = pick(CONGRATS[sp.rarity]);
-  $('winName').textContent = sp.emoji + ' ' + sp.name;
+  $('winName').innerHTML = plushIcon(sp.id, 28) + ' ' + sp.name;
   $('winFact').textContent = sp.fact;
   $('winStars').textContent = '★'.repeat(sp.rarity) + '☆'.repeat(4 - sp.rarity);
   $('winRar').textContent = rar.label;

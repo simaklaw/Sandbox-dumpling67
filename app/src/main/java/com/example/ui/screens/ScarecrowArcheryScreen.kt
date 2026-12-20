@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,87 +35,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.*
 import kotlin.random.Random
 
-// Физика в dp: на любой плотности экрана стрела летит одинаково (раньше был подогнанный множитель 2.2).
-private const val GRAVITY_DP = 1120f   // dp/с²
-/**
- * Скорость стрелы по силе натяжения (0..1). Максимум подобран так, чтобы полная сила поднимала стрелу
- * почти до верха экрана (reachPx — высота от лука до верха), а не за его пределы: раньше стрела улетала
- * вверх за экран и падала только на ногу чучела.
- */
-private fun launchSpeed(power: Float, g: Float, reachPx: Float): Float {
-    // Даже короткое натяжение должно долетать до чучела (оно в верхней трети экрана), иначе стрела
-    // падает обратно на лук и кажется, что лук «стреляет вниз». Сила лишь добавляет скорости.
-    val vMax = sqrt(2f * g * reachPx * 0.98f)
-    return vMax * (0.86f + 0.14f * power.coerceIn(0f, 1f))
-}
-/** Направление натяжения (единичный вектор): стрела летит против него и никогда ниже ~12° над горизонтом. */
-private fun upwardPull(dir: Offset): Offset {
-    val minY = sin(12f * PI.toFloat() / 180f)   // тянем вниз => dir.y > 0 => стрела летит вверх
-    if (dir.y >= minY) return dir
-    val x = if (dir.x >= 0f) sqrt(1f - minY * minY) else -sqrt(1f - minY * minY)
-    return Offset(x, minY)
-}
-/**
- * Натяжение «как ребёнок потянул»: тянуть тетиву можно вниз (рогатка) или просто махнуть пальцем вверх к чучелу.
- * Взмах вверх зеркалится в натяжение вниз, поэтому стрела всегда летит туда, куда указывает палец.
- */
-private fun aimPull(off: Offset): Offset = if (off.y < 0f) Offset(-off.x, -off.y) else off
-private const val MAX_PULL_DP = 150f
-private const val MIN_PULL_DP = 28f
+// Физика выстрела — в ArcheryFlight.kt (единая модель для пунктира прицела и стрелы).
 private const val ARROW_LEN_DP = 64f
 private const val MAX_TRAIL = 12
 private const val MAX_FLYING = 4
 private const val RELOAD_SEC = 0.32f
-
-/** Минимальное расстояние от траектории до цели (цель может ехать со скоростью targetVx). */
-private fun closestApproach(start: Offset, v0: Offset, g: Float, target: Offset, targetVx: Float): Float {
-    var best = Float.MAX_VALUE
-    var p = start
-    var v = v0
-    var t = 0f
-    val dt = 1f / 90f
-    while (t < 2.4f) {
-        v = Offset(v.x, v.y + g * dt)
-        p = Offset(p.x + v.x * dt, p.y + v.y * dt)
-        t += dt
-        val d = (p - Offset(target.x + targetVx * t, target.y)).getDistance()
-        if (d < best) best = d
-        if (v.y > 0f && p.y > target.y + 500f) break
-    }
-    return best
-}
-
-/**
- * Мягкая помощь прицела: если выстрел прошёл рядом с чучелом, чуть довернуть вектор в сторону попадания.
- * Далёкие промахи не трогаем — стрела честно улетает мимо.
- */
-private fun assistLaunch(start: Offset, v: Offset, g: Float, target: Offset, targetVx: Float, radius: Float): Offset {
-    val base = closestApproach(start, v, g, target, targetVx)
-    if (base > radius || base < radius * 0.12f) return v
-    var bestV = v
-    var bestD = base
-    for (k in -10..10) {
-        val a = k * PI.toFloat() / 180f
-        val rv = Offset(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a))
-        val d = closestApproach(start, rv, g, target, targetVx)
-        if (d < bestD) { bestD = d; bestV = rv }
-    }
-    return lerp(v, bestV, 0.65f)
-}
-
-/** Зона попадания в системе чучела (u — пикселей на «dp чучела»). null — мимо. */
-private fun hitZoneAt(lx: Float, ly: Float, u: Float): HitZone? {
-    // голова и шляпа
-    if (hypot(lx, ly + 40f * u) <= 48f * u) return HitZone.HEAD
-    if (abs(lx) <= 58f * u && ly in (-108f * u)..(-62f * u)) return HitZone.HEAD
-    // руки
-    if (lx in (-139f * u)..(-40f * u) && abs(ly - 23f * u) <= 26f * u) return HitZone.LEFT_ARM
-    if (lx in (40f * u)..(139f * u) && abs(ly - 23f * u) <= 26f * u) return HitZone.RIGHT_ARM
-    // туловище и шест
-    if (abs(lx) <= 50f * u && ly in (-4f * u)..(118f * u)) return HitZone.BODY
-    if (abs(lx) <= 14f * u && ly in (118f * u)..(200f * u)) return HitZone.BODY
-    return null
-}
 
 @Composable
 fun ScarecrowArcheryScreen(
@@ -516,14 +439,10 @@ fun ScarecrowArcheryScreen(
 
                                 if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
                                     val start = bowCenterPx - pullDirection * 20f * dens / 2.75f
-                                    var v = -pullDirection * launchSpeed(power, GRAVITY_DP * dens, bowCenterPx.y)
-                                    if (scarecrowCenterPx != Offset.Zero) {
-                                        v = assistLaunch(
-                                            start, v, GRAVITY_DP * dens,
-                                            scarecrowCenterPx + Offset(0f, -10f * dens * scarecrowScale), scarecrowVxPx,
-                                            110f * dens
-                                        )
-                                    }
+                                    val v = computeLaunchVelocity(
+                                        start, pullDirection, power, GRAVITY_DP * dens, bowCenterPx.y,
+                                        scarecrowCenterPx, scarecrowVxPx, scarecrowScale, dens
+                                    )
                                     shoot(start, v, power)
                                     vibDir = pullDirection
                                     vibAmpPx = pullDistance * 0.55f
@@ -552,7 +471,7 @@ fun ScarecrowArcheryScreen(
             canvasHeightPx = height
             val sCenter = Offset(width * scarecrowXFrac, height * 0.30f)
             scarecrowCenterPx = sCenter
-            scarecrowScale = (width / (320f * density)).coerceIn(0.85f, 1.25f)
+            scarecrowScale = scarecrowScaleForSize(width, height, density)
 
             val bWidth = width * 0.36f
             val bCenter = Offset(width / 2f, height * 0.68f)
@@ -595,9 +514,13 @@ fun ScarecrowArcheryScreen(
             val power = (pullDist / MAX_PULL_DP.dp.toPx()).coerceIn(0f, 1f)
             if (isDraggingBow && pullDist >= 20.dp.toPx()) {
                 val pullDirection = upwardPull(aimPull(bowDragOffsetPx) / pullDist)
+                val startPos = bCenter - pullDirection * 20f * density / 2.75f
                 drawDottedTrajectory(
-                    startPos = bCenter - pullDirection * 20f * density / 2.75f,
-                    initialVelocity = -pullDirection * launchSpeed(power, GRAVITY_DP * density, bCenter.y),
+                    startPos = startPos,
+                    initialVelocity = computeLaunchVelocity(
+                        startPos, pullDirection, power, GRAVITY_DP * density, bCenter.y,
+                        scarecrowCenterPx, scarecrowVxPx, scarecrowScale, density
+                    ),
                     gravity = GRAVITY_DP * density,
                     power = power
                 )

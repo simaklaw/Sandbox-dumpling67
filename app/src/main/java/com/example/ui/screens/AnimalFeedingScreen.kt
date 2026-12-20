@@ -82,7 +82,7 @@ private fun FoodIcon(type: String, size: androidx.compose.ui.unit.Dp) {
 }
 
 /** Частица-награда после удачного кормления: рисованное сердечко или звезда. */
-private enum class FeedRewardSymbol { HEART, STAR }
+enum class FeedRewardSymbol { HEART, STAR }
 
 @Composable
 private fun FeedRewardIcon(kind: FeedRewardSymbol, size: androidx.compose.ui.unit.Dp) {

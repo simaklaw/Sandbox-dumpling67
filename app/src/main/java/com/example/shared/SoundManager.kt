@@ -178,6 +178,7 @@ class SoundManager(
         if (soundEffectPlayer != null) {
             try {
                 soundEffectPlayer?.soundEnabled = !isMuted && isSfxEnabled
+                soundEffectPlayer?.animalEnabled = !isMuted && isAnimalEnabled
             } catch (e: Exception) {
                 Log.w(TAG, "Error initializing soundEnabled on soundEffectPlayer", e)
             }
@@ -820,6 +821,7 @@ class SoundManager(
             isSyncingSoundEnabled = true
             try {
                 soundEffectPlayer?.soundEnabled = !isMuted && isSfxEnabled
+                soundEffectPlayer?.animalEnabled = !isMuted && isAnimalEnabled
             } catch (e: Exception) {
                 Log.w(TAG, "Error syncing soundEnabled to soundEffectPlayer", e)
             } finally {

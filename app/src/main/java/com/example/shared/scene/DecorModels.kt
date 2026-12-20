@@ -3,38 +3,39 @@ package com.example.shared.scene
 import androidx.compose.ui.geometry.Rect
 
 /**
- * 🦋 Decor Kinds
+ * Виды фоновых декораций. Рисуются кодом через [DecorIcon] — без системных эмодзи,
+ * чтобы вид был одинаковым на любом устройстве.
  */
-enum class DecorKind(val defaultEmoji: String, val defaultSound: String) {
-    SUN("☀️", "decor_sun"),
-    CLOUD("☁️", "decor_cloud"),
-    BUTTERFLY("🦋", "decor_butterfly"),
-    BIRD("🐦", "decor_bird"),
-    BEE("🐝", "decor_bee"),
-    FLOWER("🌸", "decor_flower"),
-    TREE("🌳", "decor_tree"),
-    MUSHROOM("🍄", "decor_mushroom"),
-    SNAIL("🐌", "decor_snail"),
-    STAR("⭐", "decor_star"),
-    FISH("🐟", "decor_fish"),
-    BALLOON("🎈", "pop"),
-    BALL("⚽", "decor_ball"),
-    YARN("🧶", "decor_yarn"),
-    KITE("🪁", "decor_kite"),
-    RAINBOW("🌈", "decor_rainbow"),
-    HOT_AIR_BALLOON("🎈", "decor_balloon_fly"),
-    PLANT("🪴", "decor_plant"),
-    PUMPKIN("🎃", "decor_pumpkin"),
-    SUNFLOWER("🌻", "decor_sunflower"),
-    GEAR("⚙️", "decor_gear"),
-    GUEST("🧸", "decor_guest"),
-    TEAPOT("🫖", "decor_teapot"),
-    CAKE("🎂", "decor_cake"),
-    MOUSE("🐭", "decor_mouse"),
-    BULB("💡", "decor_bulb"),
-    UFO("🛸", "ufo_hello"),
-    MOON_FACE("🌝", "chime"),
-    PLANET("🪐", "star_collect")
+enum class DecorKind(val defaultSound: String) {
+    SUN("decor_sun"),
+    CLOUD("decor_cloud"),
+    BUTTERFLY("decor_butterfly"),
+    BIRD("decor_bird"),
+    BEE("decor_bee"),
+    FLOWER("decor_flower"),
+    TREE("decor_tree"),
+    MUSHROOM("decor_mushroom"),
+    SNAIL("decor_snail"),
+    STAR("decor_star"),
+    FISH("decor_fish"),
+    BALLOON("pop"),
+    BALL("decor_ball"),
+    YARN("decor_yarn"),
+    KITE("decor_kite"),
+    RAINBOW("decor_rainbow"),
+    HOT_AIR_BALLOON("decor_balloon_fly"),
+    PLANT("decor_plant"),
+    PUMPKIN("decor_pumpkin"),
+    SUNFLOWER("decor_sunflower"),
+    GEAR("decor_gear"),
+    GUEST("decor_guest"),
+    TEAPOT("decor_teapot"),
+    CAKE("decor_cake"),
+    MOUSE("decor_mouse"),
+    BULB("decor_bulb"),
+    UFO("ufo_hello"),
+    MOON_FACE("chime"),
+    PLANET("star_collect")
 }
 
 /**

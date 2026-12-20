@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,13 +83,13 @@ private val BF_STICKERS = listOf(
 private val BF_NEED = intArrayOf(3, 30, 6, 40, 150)
 private val BF_RAINBOW = intArrayOf(0xFFFF5A5A.toInt(), 0xFFFF9F43.toInt(), 0xFFFFD84D.toInt(), 0xFF6BD66B.toInt(), 0xFF4FB4F2.toInt(), 0xFFB77BE8.toInt())
 
-private class BfMode(val emoji: String, val name: String, val about: String)
+private class BfMode(val icon: androidx.compose.ui.graphics.vector.ImageVector, val iconColor: Color, val name: String, val about: String)
 
 // Порядок совпадает с BF_MODE_CALM / BF_MODE_HEARTS / BF_MODE_DEADLY.
 private val BF_MODES = listOf(
-    BfMode("🐥", "Спокойный", "Задела трубу — подпрыгнула и летим дальше. Считаем ворота подряд без ойков."),
-    BfMode("❤️", "Сердечки", "Три сердечка. Каждый ойк — минус сердечко. Сердечки кончились — игра окончена."),
-    BfMode("💀", "Смертельный", "Труба, земля или потолок — птичка падает, игра окончена. Лети на рекорд!")
+    BfMode(TablerIcons.Run, Color(0xFFFF9F43), "Спокойный", "Задела трубу — подпрыгнула и летим дальше. Считаем ворота подряд без ойков."),
+    BfMode(TablerIcons.Heart, Color(0xFFE5566D), "Сердечки", "Три сердечка. Каждый ойк — минус сердечко. Сердечки кончились — игра окончена."),
+    BfMode(TablerIcons.Flame, Color(0xFF546E7A), "Смертельный", "Труба, земля или потолок — птичка падает, игра окончена. Лети на рекорд!")
 )
 
 private class BfPipe(var x: Float, val gy: Float) { var passed = false }
@@ -818,7 +820,7 @@ fun BirdFlightScreen(
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(BF_MODES[modeUi].emoji, fontSize = 16.sp)
+                Icon(BF_MODES[modeUi].icon, contentDescription = null, tint = BF_MODES[modeUi].iconColor, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
                 Text(BF_MODES[modeUi].name, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2F6FA8))
             }
@@ -1007,7 +1009,7 @@ fun BirdFlightScreen(
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(mode.emoji, fontSize = 30.sp)
+                            Icon(mode.icon, contentDescription = null, tint = mode.iconColor, modifier = Modifier.size(32.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(mode.name, fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFF2F6FA8))

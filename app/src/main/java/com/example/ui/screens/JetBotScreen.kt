@@ -311,16 +311,16 @@ fun JetBotScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val title = when (phase) {
-                        JB_WON -> "Ура! Ты долетел! 🏆"
-                        JB_LOST -> "Ой! Давай ещё раз 🤗"
-                        else -> "Ракетный робот 🚀"
+                        JB_WON -> "Ура! Ты долетел!"
+                        JB_LOST -> "Ой! Давай ещё раз"
+                        else -> "Ракетный робот"
                     }
                     Text(title, fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color(0xFF3A0728), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
                     val body = when (phase) {
                         JB_WON -> "Золотой флаг взят! Все три пещеры пройдены."
                         JB_LOST -> "Ты пролетел ${(progressUi * 100f).toInt()}% пути. Получится ещё дальше!"
-                        else -> "Держи палец на экране — робот летит вверх.\nОтпусти — робот падает.\nОблетай шестерёнки, лови щит 🛡️ и ускорение ⚡.\nДолети до золотого флага!"
+                        else -> "Держи палец на экране — робот летит вверх.\nОтпусти — робот падает.\nОблетай шестерёнки, лови щит и ускорение.\nДолети до золотого флага!"
                     }
                     Text(body, fontSize = 17.sp, color = Color(0xFF3A0728), textAlign = TextAlign.Center)
                     if (bestUi > 0) {

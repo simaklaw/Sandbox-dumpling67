@@ -194,7 +194,10 @@ fun PopItScreen(
                     shape = RoundedCornerShape(20.dp), color = Color(0xFF4338CA),
                     modifier = Modifier.clickable { boardIdx = (boardIdx + 1) % PI_BOARDS.size; reset() }
                 ) {
-                    Text("🔷 " + board.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(16.dp)) { drawCircle(Color(0xFF7DD3FC), size.width * 0.42f, Offset(size.width * 0.5f, size.height * 0.5f)) }
+                        Text(board.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(start = 5.dp))
+                    }
                 }
             }
 

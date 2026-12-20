@@ -4,6 +4,7 @@ import com.example.shared.TablerIcons
 import com.example.shared.IconText
 import com.example.shared.withFrameNanosEco
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -522,10 +524,10 @@ fun ShootingGalleryScreen(
 
     if (modeUi < 0) {
         val modes = listOf(
-            Triple("🦆", "Свободный", "Стреляй сколько хочешь — без проигрыша"),
-            Triple("⚡", "Разгон", "Чем больше попаданий — тем быстрее мишени"),
-            Triple("❤️", "Выживание", "Мишени ускоряются. 3 жизни: промах — минус одна"),
-            Triple("🎯", "Охотник", "Самый сложный: промахи прощаются, но каждая упущенная мишень — минус жизнь")
+            Triple(TablerIcons.Run, "Свободный", "Стреляй сколько хочешь — без проигрыша"),
+            Triple(TablerIcons.Bolt, "Разгон", "Чем больше попаданий — тем быстрее мишени"),
+            Triple(TablerIcons.Heart, "Выживание", "Мишени ускоряются. 3 жизни: промах — минус одна"),
+            Triple(TablerIcons.Trophy, "Охотник", "Самый сложный: промахи прощаются, но каждая упущенная мишень — минус жизнь")
         )
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
@@ -544,7 +546,7 @@ fun ShootingGalleryScreen(
                             modifier = Modifier.weight(1f).clickable { soundManager.play("pop"); choose(i) }
                         ) {
                             Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(m.first, fontSize = 32.sp)
+                                Icon(m.first, contentDescription = null, tint = Color(0xFFE65100), modifier = Modifier.size(36.dp))
                                 Text(m.second, fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF5D3A1A), textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(4.dp))
                                 Text(m.third, fontSize = 11.sp, color = Color(0xFF6D4C41), textAlign = TextAlign.Center)

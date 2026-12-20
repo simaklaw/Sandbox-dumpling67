@@ -106,13 +106,19 @@ fun ParentSettingsDialog(
                         )
                         .padding(bottom = 4.dp)
                 ) {
-                    Text(
-                        text = "⚙️ Настройки для родителей",
-                        style = PlayTypography.titleLarge,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        color = ColorInk
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(TablerIcons.Settings, contentDescription = null, tint = ColorInk, modifier = Modifier.size(22.dp))
+                        Text(
+                            text = "Настройки для родителей",
+                            style = PlayTypography.titleLarge,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Black,
+                            color = ColorInk
+                        )
+                    }
                 }
 
                 // 🎵 Музыка: единственная настройка звука (игровые звуки включены всегда)
@@ -139,7 +145,7 @@ fun ParentSettingsDialog(
                     )
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 // 🌿 Спокойные анимации: меньше конфетти и мягче подсказки (действует со следующего экрана)
                 Row(
@@ -168,7 +174,7 @@ fun ParentSettingsDialog(
                     )
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 // 📳 Vibration Control Option
                 Row(
@@ -190,7 +196,7 @@ fun ParentSettingsDialog(
                     )
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 // 🎤 Свои голоса: родитель записывает фразы сам
                 Button(
@@ -205,7 +211,7 @@ fun ParentSettingsDialog(
                     Text("Свои голоса (записать «Молодец!»)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ColorInk)
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 // 📦 Legacy Sections Toggle ("Старые разделы")
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -276,7 +282,7 @@ fun ParentSettingsDialog(
                     }
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 // ⏱️ Rest Timer: "Off / 10 / 20 / 30 mins"
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -307,7 +313,7 @@ fun ParentSettingsDialog(
                     }
                 }
 
-                Divider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
                 if (onOpenStore != null) {
                     Button(
@@ -383,7 +389,7 @@ fun ParentSettingsDialog(
             },
             text = {
                 Text(
-                    text = "Весь прогресс и открытые зверяты будут удалены навсегда.",
+                    text = "Весь прогресс, рекорды и коллекции будут удалены. Настройки, язык, покупки и записи голосов сохранятся.",
                     color = ColorInk
                 )
             },

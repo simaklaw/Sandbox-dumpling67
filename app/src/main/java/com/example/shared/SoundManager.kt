@@ -61,6 +61,13 @@ class SoundManager(
         private const val STREAM_FORGET_MS = 6000L // записи старше выбрасываются
         private const val FOCUS_REQUEST_GAP_MS = 5000L
 
+        /**
+         * Минимальный зазор между двумя одинаковыми raw-звуками. SoundPool всё равно не различает
+         * два запуска одной сэмплы ближе ~16 мс, а частые тапы (пузыри, шаги, монеты) успевали
+         * забивать все каналы и «съедали» более важные звуки.
+         */
+        private const val RAW_STREAM_MIN_GAP_MS = 16L
+
         @Volatile
         private var instance: SoundManager? = null
 
@@ -108,6 +115,9 @@ class SoundManager(
 
     // Concurrency and rate limiting
     private val lastPlayTimeMap = ConcurrentHashMap<String, Long>()
+
+    /** Время последнего запуска raw-звука по имени — для [RAW_STREAM_MIN_GAP_MS] и minIntervalMs каталога. */
+    private val rawLastPlayMap = ConcurrentHashMap<String, Long>()
     private val lastVariantIndexMap = ConcurrentHashMap<String, Int>()
     private val activeStreams = ConcurrentHashMap<Int, StreamInfo>() // streamId -> info
 
@@ -275,12 +285,30 @@ class SoundManager(
     fun playFxRawStream(name: String, volume: Float = 1.0f, rate: Float = 1.0f): Int {
         if (isMuted || masterVolume <= 0.001f) return 0
         if (!isCategoryEnabled(SoundCategory.SFX)) return 0
+
+        // Частотный фильтр: каталог задаёт minIntervalMs для «горячих» звуков, остальным — общий пол.
+        val now = System.currentTimeMillis()
+        val minGap = SoundCatalog.find(name)?.minIntervalMs?.takeIf { it > 0L } ?: RAW_STREAM_MIN_GAP_MS
+        val last = rawLastPlayMap[name] ?: 0L
+        if (now - last < minGap) return 0
+
         val id = soundIdMap[name] ?: loadRawSoundFile(name) ?: return 0
         if (!loadedSoundIds.contains(id)) return 0
         requestAudioFocus()
         val v = (volume * masterVolume).coerceIn(0f, 1f)
-        return soundPool?.play(id, v, v, 1, 0, rate.coerceIn(0.5f, 2.0f)) ?: 0
+        val streamId = soundPool?.play(id, v, v, 1, 0, rate.coerceIn(0.5f, 2.0f)) ?: 0
+        if (streamId > 0) {
+            rawLastPlayMap[name] = now
+            // Регистрируем поток: иначе stopAll()/stopAllSfx() его не видят и звук остаётся
+            // висеть после ухода с экрана («Бизиборд» и комнаты с playFxRawStream).
+            activeStreams[streamId] = StreamInfo(name, SoundCategory.SFX, v, now)
+            activeStreams.entries.removeIf { now - it.value.startTime > STREAM_FORGET_MS }
+        }
+        return streamId
     }
+
+    /** Сколько потоков менеджер считает активными (для тестов: lifecycle и остановка звуков). */
+    internal fun activeStreamCountForTest(): Int = activeStreams.size
 
     /** Обрывает один поток, полученный из [playFxRawStream]. Безопасно вызывать с любым номером. */
     fun stopStream(streamId: Int) {
@@ -289,6 +317,8 @@ class SoundManager(
             soundPool?.stop(streamId)
         } catch (e: Exception) {
             Log.w(TAG, "Error stopping stream $streamId", e)
+        } finally {
+            activeStreams.remove(streamId)
         }
     }
 

@@ -65,7 +65,7 @@ fun SoundAuditDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🔍 Отладочный аудит звуков",
+                        text = "Отладочный аудит звуков",
                         style = PlayTypography.titleLarge,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
@@ -152,7 +152,7 @@ fun SoundAuditDialog(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = if (isPlayingAll) "⏹️ Стоп" else "▶️ Проиграть всё (0.8с)",
+                                text = if (isPlayingAll) "Стоп" else "Проиграть всё (0.8с)",
                                 color = ColorInk,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
@@ -167,7 +167,7 @@ fun SoundAuditDialog(
                             border = BorderStroke(2.dp, ColorInk),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("🔄 Пересканировать", color = ColorInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Пересканировать", color = ColorInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
 
@@ -229,7 +229,7 @@ fun SoundAuditDialog(
                         if (currentList.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "🎉 Все файлы этой категории добавлены в res/raw!",
+                                    text = "Все файлы этой категории добавлены в res/raw!",
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF2E7D32),
                                     fontSize = 13.sp

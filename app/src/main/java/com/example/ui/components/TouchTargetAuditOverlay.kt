@@ -45,7 +45,7 @@ fun TouchTargetAuditDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "🎯 Аудит зон нажатия (Touch Targets)",
+                    text = "Аудит зон нажатия (Touch Targets)",
                     style = PlayTypography.titleLarge,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Black,

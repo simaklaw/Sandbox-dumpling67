@@ -62,7 +62,6 @@ import kotlin.random.Random
 private val FLOWER_COLORS = listOf(
     Color(0xFFFF6F61), Color(0xFFFFD23F), Color(0xFFFF7AB6), Color(0xFFA66BFF), Color(0xFF4F7BFF)
 )
-private val FLOWER_EMOJIS = listOf("🌷", "🌼", "🌸", "🌻")
 private val RAINBOW_COLORS = listOf(
     Color(0xFFFF5252), Color(0xFFFFA53F), Color(0xFFFFE23F), Color(0xFF5BDB82),
     Color(0xFF4FC3F7), Color(0xFF5C6BFF), Color(0xFFB36BFF)
@@ -284,7 +283,7 @@ private class RainWorld {
                 puddle.hasFrog = true
                 animals.add(
                     MeadowAnimal(
-                        id = nextId++, emoji = "🐸", soundKey = "frog",
+                        id = nextId++, soundKey = "frog",
                         xDp = puddle.centerXDp - puddle.widthDp * 0.25f, yDp = groundY
                     )
                 )
@@ -293,7 +292,7 @@ private class RainWorld {
                 puddle.hasDuck = true
                 animals.add(
                     MeadowAnimal(
-                        id = nextId++, emoji = "🦆", soundKey = "duck",
+                        id = nextId++, soundKey = "duck",
                         xDp = puddle.centerXDp + puddle.widthDp * 0.25f, yDp = groundY
                     )
                 )
@@ -313,8 +312,7 @@ private class RainWorld {
                             id = nextId++,
                             xDp = d.x,
                             yDp = h * 0.80f + Random.nextFloat() * h * 0.10f,
-                            color = FLOWER_COLORS.random(),
-                            iconEmoji = FLOWER_EMOJIS.random()
+                            color = FLOWER_COLORS.random()
                         )
                     )
                 }

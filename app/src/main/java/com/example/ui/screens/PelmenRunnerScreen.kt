@@ -3128,7 +3128,7 @@ private fun PhysicsDebugHud(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🔬 JBox2D PHYSICS ENGINE",
+                    text = "JBox2D PHYSICS ENGINE",
                     color = Color(0xFF00E676),
                     fontWeight = FontWeight.Black,
                     fontSize = 12.sp
@@ -3141,28 +3141,28 @@ private fun PhysicsDebugHud(
                 )
             }
             Text(
-                text = "📍 Позиция: X=${"%.2f".format(heroPos.x)}м | Y=${"%.2f".format(heroPos.y)}м",
+                text = "Позиция: X=${"%.2f".format(heroPos.x)}м | Y=${"%.2f".format(heroPos.y)}м",
                 color = ColorWhite,
                 fontSize = 11.sp
             )
             Text(
-                text = "⚡ Скорость: Vx=${"%.2f".format(heroVel.x)} м/с | Vy=${"%.2f".format(heroVel.y)} м/с",
+                text = "Скорость: Vx=${"%.2f".format(heroVel.x)} м/с | Vy=${"%.2f".format(heroVel.y)} м/с",
                 color = Color(0xFFFFD54F),
                 fontSize = 11.sp
             )
             Text(
-                text = "🎯 Контакт: ${if (physicsEngine.isGrounded) "ЗЕМЛЯ ✅" else "В ПОЛЕТЕ 🦘"} (Касаний: ${physicsEngine.groundContactCount})",
+                text = "Контакт: ${if (physicsEngine.isGrounded) "ЗЕМЛЯ" else "В ПОЛЕТЕ"} (Касаний: ${physicsEngine.groundContactCount})",
                 color = if (physicsEngine.isGrounded) Color(0xFF69F0AE) else Color(0xFFFF8A80),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "🔁 Прыжки: ${physicsEngine.jumpsRemaining}/2 | Турбо: ${if (physicsEngine.isBoosting) "ДА 🚀" else "НЕТ"}",
+                text = "Прыжки: ${physicsEngine.jumpsRemaining}/2 | Турбо: ${if (physicsEngine.isBoosting) "ДА" else "НЕТ"}",
                 color = ColorWhite,
                 fontSize = 11.sp
             )
             Text(
-                text = "📦 Тела в мире: $bodiesCount | Активных контактов: $contactsCount",
+                text = "Тела в мире: $bodiesCount | Активных контактов: $contactsCount",
                 color = Color(0xFFB0BEC5),
                 fontSize = 10.sp
             )

@@ -1027,7 +1027,7 @@ private fun DrawScope.drawPlasticineBow(
     }
 }
 
-/** 🎯 Пунктир траектории: цвет зависит от силы, точки гаснут к концу. */
+/** Пунктир траектории: цвет зависит от силы, точки гаснут к концу. */
 private fun DrawScope.drawDottedTrajectory(
     startPos: Offset,
     initialVelocity: Offset,
@@ -1065,13 +1065,13 @@ private fun DrawScope.drawArrowTrail(trail: List<Offset>) {
     }
 }
 
-/** 🏹 Летящая стрела: pos — остриё. */
+/** Летящая стрела: pos — остриё. */
 private fun DrawScope.drawFlyingArrowItem(pos: Offset, angleDeg: Float) {
     val dir = Offset(cos(angleDeg * PI.toFloat() / 180f), sin(angleDeg * PI.toFloat() / 180f))
     drawArrowGraphic(nock = pos - dir * (ARROW_LEN_DP * density), tip = pos, alpha = 1f)
 }
 
-/** 📍 Стрела, воткнувшаяся в чучело или в траву: pos — остриё. */
+/** Стрела, воткнувшаяся в чучело или в траву: pos — остриё. */
 private fun DrawScope.drawStuckArrowItem(pos: Offset, angleDeg: Float, alpha: Float) {
     val dir = Offset(cos(angleDeg * PI.toFloat() / 180f), sin(angleDeg * PI.toFloat() / 180f))
     drawArrowGraphic(nock = pos - dir * (52f * density), tip = pos, alpha = alpha)
@@ -1127,7 +1127,7 @@ private fun DrawScope.drawArrowGraphic(nock: Offset, tip: Offset, alpha: Float) 
     drawPath(head, color = ColorInk.copy(alpha = alpha), style = inkStroke)
 }
 
-/** 🌟 Звёздочка-стикер с контуром (счётчик попаданий). */
+/** Звёздочка-стикер с контуром (счётчик попаданий). */
 private fun DrawScope.drawStarSticker(
     center: Offset,
     radius: Float,

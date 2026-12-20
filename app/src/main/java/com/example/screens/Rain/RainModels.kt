@@ -37,7 +37,6 @@ data class GrowingFlower(
     val xDp: Float,
     val yDp: Float,
     val color: Color,
-    val iconEmoji: String,
     var progress: Float = 0f, // 0..1 (grows over 2 seconds)
     var isFullyGrown: Boolean = false
 )
@@ -47,7 +46,6 @@ data class GrowingFlower(
  */
 data class MeadowAnimal(
     val id: Long,
-    val emoji: String,
     val soundKey: String,
     var xDp: Float,
     var yDp: Float,

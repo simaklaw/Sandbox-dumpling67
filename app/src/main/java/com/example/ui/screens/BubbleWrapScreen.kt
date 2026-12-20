@@ -3,6 +3,7 @@ package com.example.ui.screens
 import com.example.shared.TablerIcons
 import com.example.shared.IconText
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -165,7 +166,10 @@ fun BubbleWrapScreen(
                     color = Color.White.copy(alpha = 0.7f),
                     modifier = Modifier.clickable { themeIdx = (themeIdx + 1) % BW_THEMES.size; sm.play("bw_pop_1", volume = 0.5f, rate = 1.3f) }.testTag("theme_button")
                 ) {
-                    Text("🎨 " + theme.name, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 14.sp, color = Color(0xFF17324D))
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(TablerIcons.Flower, contentDescription = null, tint = Color(0xFFE91E63), modifier = Modifier.size(16.dp))
+                        Text(theme.name, modifier = Modifier.padding(start = 4.dp), fontSize = 14.sp, color = Color(0xFF17324D))
+                    }
                 }
             }
 

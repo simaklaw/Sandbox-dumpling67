@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
+import com.example.shared.TablerIcons
 import com.example.shared.withFrameNanosEco
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -425,7 +427,19 @@ fun PinataScreen(
                 .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 12.dp, vertical = 5.dp)
         ) {
-            Text("🍬 $hudScore" + (if (hudJars > 0) "   🏆 $hudJars" else ""), fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(20.dp)) {
+                    drawCircle(Color(0xFFFF5B8F), size.minDimension * 0.32f, center)
+                    drawCircle(Color.White.copy(alpha = 0.7f), size.minDimension * 0.14f, Offset(size.width * 0.42f, size.height * 0.40f))
+                    drawLine(Color(0xFFFF5B8F), Offset(size.width * 0.18f, size.height * 0.5f), Offset(size.width * 0.02f, size.height * 0.32f), size.width * 0.09f, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(Color(0xFFFF5B8F), Offset(size.width * 0.82f, size.height * 0.5f), Offset(size.width * 0.98f, size.height * 0.32f), size.width * 0.09f, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                Text("$hudScore", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(start = 4.dp))
+                if (hudJars > 0) {
+                    Icon(TablerIcons.Trophy, contentDescription = null, tint = Color(0xFFFFD54F), modifier = Modifier.size(20.dp).padding(start = 10.dp))
+                    Text("$hudJars", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(start = 3.dp))
+                }
+            }
         }
         com.example.shared.PuzikCheer(cheer, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 24.dp))
         Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 56.dp), contentAlignment = Alignment.TopCenter) {

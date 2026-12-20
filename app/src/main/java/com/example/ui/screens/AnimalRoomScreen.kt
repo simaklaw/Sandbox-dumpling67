@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import android.content.Context
@@ -301,7 +302,7 @@ fun AnimalRoomScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text("🎵", fontSize = 28.sp)
+                        Icon(TablerIcons.Music, contentDescription = null, tint = ColorInk, modifier = Modifier.size(30.dp))
                         Text(text = "Хор", fontSize = 14.sp, fontWeight = FontWeight.Black, color = ColorInk)
                     }
                 }

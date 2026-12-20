@@ -790,7 +790,7 @@ fun ShopRoomScreen(
         PH_ORDER -> when {
             extraIndex() >= 0 -> "Лишний пельмешек — верни его на витрину"
             isReady() -> "Заказ готов! Нажми на кассу"
-            missingType() >= SH_ICE && tab == 0 && m.plate.size >= m.order.count { it < SH_ICE } -> "Ещё просят сладкое! Открой витрину с мороженым 🍨"
+            missingType() >= SH_ICE && tab == 0 && m.plate.size >= m.order.count { it < SH_ICE } -> "Ещё просят сладкое! Открой витрину с мороженым"
             m.plate.isEmpty() -> "Собери заказ: положи на тарелку пельмешки из облачка"
             else -> "Отлично! Добавь ещё пельмешки из облачка"
         }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.shared.ToyIconStar
 import com.example.shared.withFrameNanosEco
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
@@ -472,13 +473,19 @@ fun ShapeSorterScreen(
                 val pulse = rememberInfiniteTransition(label = "sorter_lvl")
                 val sc by pulse.animateFloat(0.92f, 1.1f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "lvlScale")
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Уровень ${level + 1}! 🌟",
-                        fontSize = 40.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                        color = Color(0xFFFF6F00),
-                        modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc }
-                    )
+                    Row(
+                        Modifier.graphicsLayer { scaleX = sc; scaleY = sc },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Уровень ${level + 1}!",
+                            fontSize = 40.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                            color = Color(0xFFFF6F00)
+                        )
+                        ToyIconStar(modifier = Modifier.size(44.dp))
+                    }
                 }
             }
         }

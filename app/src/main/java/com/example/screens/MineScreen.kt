@@ -55,7 +55,7 @@ fun MineScreen(
     val best = remember { try { context.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE).getInt("mr_best", 0) } catch (e: Exception) { 0 } }
     val album = remember { ClawCollection.load(context) }
     val stickers by repository.allStickers.collectAsStateWithLifecycle(initialValue = emptyList())
-    val mineInfo = FolderInfo("Моё", "⭐", ColorYellow)
+    val mineInfo = FolderInfo("Моё", WorldGlyph.STAR, ColorYellow)
     val unlocked = remember(best, stickers, album, house) {
         PuzikCostumes.unlocked(best, stickers.count { it.isUnlocked }, album.plushes.size, house.size)
     }

@@ -211,7 +211,6 @@ fun HomeScreen(
                                     modifier = Modifier.weight(1f).fillMaxHeight().testTag("world_${type.name.lowercase()}")
                                         .then(if (ri == 0 && ci == 0) Modifier.onGloballyPositioned { guideTarget = it.boundsInWindow() } else Modifier),
                                     title = info.title,
-                                    icon = info.icon,
                                     cardColor = info.color,
                                     phaseOffset = (ri * 2 + ci) * 220,
                                     collage = games.mapNotNull { it.iconRes }.take(3),

@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
+import com.example.shared.TablerIcons
+import com.example.shared.ToyIconBack
+import com.example.shared.ToyPhoneAnimal
 import com.example.shared.rememberHaptics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,7 +59,6 @@ enum class PhoneCallState {
 
 data class PhoneFriend(
     val name: String,
-    val icon: String,
     val phrase: String,
     val primaryColor: Color,
     val soundKey: String
@@ -64,12 +66,51 @@ data class PhoneFriend(
 
 data class PhoneKey(
     val label: String,
-    val subText: String,
+    val kind: String,
     val digit: Int,
     val color: Color
 )
 
-private class PhoneFloat(val id: Long, val emoji: String, val dx: Float)
+/** Вид летящей частицы реакции: значок рисуется кодом, без системных эмодзи. */
+enum class PhoneFloatKind { KISS, HEART, NOTE, GIFT, BALLOON, STAR, PARTY, SPARKLE }
+
+private class PhoneFloat(val id: Long, val kind: PhoneFloatKind, val dx: Float)
+
+@Composable
+private fun PhoneFloatIcon(kind: PhoneFloatKind, modifier: Modifier = Modifier) {
+    when (kind) {
+        PhoneFloatKind.HEART ->
+            Icon(TablerIcons.Heart, contentDescription = null, tint = Color(0xFFFF5F7E), modifier = modifier)
+        PhoneFloatKind.NOTE ->
+            Icon(TablerIcons.Music, contentDescription = null, tint = Color(0xFF4C8FD1), modifier = modifier)
+        PhoneFloatKind.GIFT ->
+            Icon(TablerIcons.Gift, contentDescription = null, tint = Color(0xFFE39A1B), modifier = modifier)
+        PhoneFloatKind.STAR ->
+            Icon(TablerIcons.Star, contentDescription = null, tint = Color(0xFFF2B64A), modifier = modifier)
+        PhoneFloatKind.SPARKLE ->
+            Icon(TablerIcons.Sparkles, contentDescription = null, tint = Color(0xFFE9A92B), modifier = modifier)
+        PhoneFloatKind.KISS -> Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            val lips = Color(0xFFFF5F7E)
+            drawOval(lips, Offset(w * 0.10f, h * 0.30f), Size(w * 0.38f, h * 0.34f))
+            drawOval(lips, Offset(w * 0.52f, h * 0.30f), Size(w * 0.38f, h * 0.34f))
+            drawLine(lips, Offset(w * 0.28f, h * 0.40f), Offset(w * 0.72f, h * 0.40f), w * 0.07f)
+            drawOval(lips, Offset(w * 0.30f, h * 0.42f), Size(w * 0.40f, h * 0.22f))
+        }
+        PhoneFloatKind.BALLOON -> Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            drawOval(Color(0xFFFF80AB), Offset(w * 0.20f, h * 0.06f), Size(w * 0.60f, h * 0.56f))
+            val string = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.50f, h * 0.62f)
+                quadraticTo(w * 0.38f, h * 0.78f, w * 0.54f, h * 0.92f)
+            }
+            drawPath(string, Color(0xFF263238), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.045f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        PhoneFloatKind.PARTY -> ToyPhoneAnimal("party", modifier)
+    }
+}
 
 /**
  * «Детский телефончик»: нажми кнопку-зверя — он отзовётся, набери четыре кнопки — зазвонит друг.
@@ -126,30 +167,30 @@ fun BabyPhoneScreen(
     var caseColorIndex by remember { mutableStateOf(0) }
     val activeCaseColor = caseColors[caseColorIndex].second
 
-    // Друзья-животные: по одному на кнопку цифры
+    // Друзья-животные: по одному на кнопку цифры (мордочки рисует ToyPhoneAnimal по soundKey)
     val friendByKey = remember {
         mapOf(
-            "1" to PhoneFriend("Щенок Дружок", "🐶", "Алё-алё! Гав-гав! Давай играть!", Color(0xFFFFB74D), "dog"),
-            "2" to PhoneFriend("Котёнок Мурка", "🐱", "Алё-алё! Мяу-мяу! Привет, малыш!", Color(0xFFFF8A80), "cat"),
-            "3" to PhoneFriend("Утёнок Кряк", "🦆", "Алё-алё! Кря-кря! Пойдём на пруд!", Color(0xFFFFF176), "duck"),
-            "4" to PhoneFriend("Коровка Бурёнка", "🐮", "Алё-алё! Му-у-у! Вкусное молочко!", Color(0xFFCE93D8), "cow"),
-            "5" to PhoneFriend("Лягушонок Кваки", "🐸", "Алё-алё! Ква-ква! Прыг-скок!", Color(0xFFAED581), "frog"),
-            "6" to PhoneFriend("Поросёнок Хрюша", "🐷", "Алё-алё! Хрю-хрю! Я люблю лужи!", Color(0xFFF8BBD0), "pig"),
-            "7" to PhoneFriend("Лошадка Искорка", "🐴", "Алё-алё! Иго-го! Давай скакать!", Color(0xFF80CBC4), "horse"),
-            "8" to PhoneFriend("Барашек Бяша", "🐑", "Алё-алё! Бе-е-е! Я пушистый!", Color(0xFFE0E0E0), "sheep"),
-            "9" to PhoneFriend("Цыплёнок Цыпа", "🐥", "Алё-алё! Пи-пи-пи! Я маленький!", Color(0xFFFFF59D), "chick"),
-            "*" to PhoneFriend("Петушок Гребешок", "🐓", "Алё-алё! Ку-ка-ре-ку! Пора вставать!", Color(0xFFFFAB91), "rooster"),
-            "0" to PhoneFriend("Зайка Прыг-Скок", "🐰", "Алё-алё! Прыг-скок! Хочу морковку!", Color(0xFFFFCCBC), "bunny")
+            "1" to PhoneFriend("Щенок Дружок", "Алё-алё! Гав-гав! Давай играть!", Color(0xFFFFB74D), "dog"),
+            "2" to PhoneFriend("Котёнок Мурка", "Алё-алё! Мяу-мяу! Привет, малыш!", Color(0xFFFF8A80), "cat"),
+            "3" to PhoneFriend("Утёнок Кряк", "Алё-алё! Кря-кря! Пойдём на пруд!", Color(0xFFFFF176), "duck"),
+            "4" to PhoneFriend("Коровка Бурёнка", "Алё-алё! Му-у-у! Вкусное молочко!", Color(0xFFCE93D8), "cow"),
+            "5" to PhoneFriend("Лягушонок Кваки", "Алё-алё! Ква-ква! Прыг-скок!", Color(0xFFAED581), "frog"),
+            "6" to PhoneFriend("Поросёнок Хрюша", "Алё-алё! Хрю-хрю! Я люблю лужи!", Color(0xFFF8BBD0), "pig"),
+            "7" to PhoneFriend("Лошадка Искорка", "Алё-алё! Иго-го! Давай скакать!", Color(0xFF80CBC4), "horse"),
+            "8" to PhoneFriend("Барашек Бяша", "Алё-алё! Бе-е-е! Я пушистый!", Color(0xFFE0E0E0), "sheep"),
+            "9" to PhoneFriend("Цыплёнок Цыпа", "Алё-алё! Пи-пи-пи! Я маленький!", Color(0xFFFFF59D), "chick"),
+            "*" to PhoneFriend("Петушок Гребешок", "Алё-алё! Ку-ка-ре-ку! Пора вставать!", Color(0xFFFFAB91), "rooster"),
+            "0" to PhoneFriend("Зайка Прыг-Скок", "Алё-алё! Прыг-скок! Хочу морковку!", Color(0xFFFFCCBC), "bunny")
         )
     }
     val friends = remember { friendByKey.values.toList() }
-    var peekIcon by remember { mutableStateOf<String?>(null) }
+    var peekKind by remember { mutableStateOf<String?>(null) }
     var peekCounter by remember { mutableStateOf(0) }
     LaunchedEffect(peekCounter) {
-        if (peekCounter > 0) { delay(1300); peekIcon = null }
+        if (peekCounter > 0) { delay(1300); peekKind = null }
     }
     val peekScale by animateFloatAsState(
-        targetValue = if (peekIcon != null) 1f else 0.6f,
+        targetValue = if (peekKind != null) 1f else 0.6f,
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
         label = "peekScale"
     )
@@ -163,11 +204,11 @@ fun BabyPhoneScreen(
     val mouthWiggle = remember { Animatable(0f) }
     val friendHop = remember { Animatable(0f) }
 
-    // Летящие эмодзи (поцелуи, ноты, подарки)
+    // Летящие значки реакций (поцелуи, ноты, подарки)
     val floats = remember { mutableStateListOf<PhoneFloat>() }
-    fun burst(emojis: List<String>, n: Int) {
+    fun burst(kinds: List<PhoneFloatKind>, n: Int) {
         repeat(n) {
-            floats.add(PhoneFloat(Random.nextLong(), emojis.random(), (Random.nextFloat() - 0.5f) * 220f))
+            floats.add(PhoneFloat(Random.nextLong(), kinds.random(), (Random.nextFloat() - 0.5f) * 220f))
         }
         if (floats.size > 40) repeat(floats.size - 40) { floats.removeAt(0) }
     }
@@ -175,18 +216,18 @@ fun BabyPhoneScreen(
     // Phone keys (12 large buttons)
     val keys = remember {
         listOf(
-            PhoneKey("1", "🐶", 1, Color(0xFFFF8A80)),
-            PhoneKey("2", "🐱", 2, Color(0xFFFFD54F)),
-            PhoneKey("3", "🦆", 3, Color(0xFF81D4FA)),
-            PhoneKey("4", "🐮", 4, Color(0xFFAED581)),
-            PhoneKey("5", "🐸", 5, Color(0xFFCE93D8)),
-            PhoneKey("6", "🐷", 6, Color(0xFFFFB74D)),
-            PhoneKey("7", "🐴", 7, Color(0xFF80CBC4)),
-            PhoneKey("8", "🐑", 8, Color(0xFFFFF59D)),
-            PhoneKey("9", "🐥", 9, Color(0xFFFFAB91)),
-            PhoneKey("*", "🐓", 10, Color(0xFFB39DDB)),
-            PhoneKey("0", "🐰", 0, Color(0xFFFFCC80)),
-            PhoneKey("#", "🎉", 11, Color(0xFF80DEEA))
+            PhoneKey("1", "dog", 1, Color(0xFFFF8A80)),
+            PhoneKey("2", "cat", 2, Color(0xFFFFD54F)),
+            PhoneKey("3", "duck", 3, Color(0xFF81D4FA)),
+            PhoneKey("4", "cow", 4, Color(0xFFAED581)),
+            PhoneKey("5", "frog", 5, Color(0xFFCE93D8)),
+            PhoneKey("6", "pig", 6, Color(0xFFFFB74D)),
+            PhoneKey("7", "horse", 7, Color(0xFF80CBC4)),
+            PhoneKey("8", "sheep", 8, Color(0xFFFFF59D)),
+            PhoneKey("9", "chick", 9, Color(0xFFFFAB91)),
+            PhoneKey("*", "rooster", 10, Color(0xFFB39DDB)),
+            PhoneKey("0", "bunny", 0, Color(0xFFFFCC80)),
+            PhoneKey("#", "party", 11, Color(0xFF80DEEA))
         )
     }
 
@@ -210,7 +251,7 @@ fun BabyPhoneScreen(
             celebrated = true
             showCelebration = true
             soundManager.play("sm_tada")
-            burst(listOf("🎉", "⭐", "🎈", "💖"), 18)
+            burst(listOf(PhoneFloatKind.PARTY, PhoneFloatKind.STAR, PhoneFloatKind.BALLOON, PhoneFloatKind.HEART), 18)
         }
         scope.launch {
             repeat(4) { iteration ->
@@ -305,13 +346,13 @@ fun BabyPhoneScreen(
             ) {
                 Spacer(modifier = Modifier.width(80.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Детский телефончик 📱", fontWeight = FontWeight.Black, fontSize = 17.sp, color = Color(0xFF263238))
+                    Text("Детский телефончик", fontWeight = FontWeight.Black, fontSize = 17.sp, color = Color(0xFF263238))
                     Text(
                         when (callState) {
                             PhoneCallState.IDLE -> "Нажми любую кнопку!"
-                            PhoneCallState.DIALING -> "Идут гудки... 📞"
-                            PhoneCallState.CONNECTED -> "Разговариваем с ${activeFriend.name} 💕"
-                            PhoneCallState.INCOMING -> "Входящий звонок! Нажми «Ответить» 🔔"
+                            PhoneCallState.DIALING -> "Идут гудки..."
+                            PhoneCallState.CONNECTED -> "Разговариваем с ${activeFriend.name}"
+                            PhoneCallState.INCOMING -> "Входящий звонок! Нажми «Ответить»"
                         },
                         fontSize = 12.sp,
                         color = Color(0xFF37474F)
@@ -360,26 +401,53 @@ fun BabyPhoneScreen(
                                     }
                             ) {
                                 Spacer(Modifier.weight(1f))
-                                Text(
-                                    text = peekIcon ?: "📱",
-                                    fontSize = 72.sp,
-                                    modifier = Modifier.scale(if (peekIcon != null) peekScale else 1f)
-                                )
+                                if (peekKind != null) {
+                                    ToyPhoneAnimal(
+                                        peekKind!!,
+                                        modifier = Modifier.size(72.dp).scale(peekScale)
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Call, contentDescription = null, tint = Color(0xFFFFE082), modifier = Modifier.size(56.dp))
+                                }
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = if (dialedNumber.isEmpty()) "Набери номер ☎️"
-                                    else dialedNumber.map { friendByKey[it.toString()]?.icon ?: "🎉" }.joinToString(" "),
-                                    color = Color.White,
-                                    fontSize = if (dialedNumber.isEmpty()) 26.sp else 34.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    textAlign = TextAlign.Center
-                                )
+                                if (dialedNumber.isEmpty()) {
+                                    Text(
+                                        text = "Набери номер",
+                                        color = Color.White,
+                                        fontSize = 26.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        dialedNumber.forEach { ch ->
+                                            ToyPhoneAnimal(
+                                                friendByKey[ch.toString()]?.soundKey ?: "party",
+                                                modifier = Modifier.size(34.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = if (dialedNumber.isNotEmpty()) "Нажми сюда, чтобы стереть ⌫" else "Жми кнопки — звери отвечают!",
-                                    color = Color.White.copy(alpha = 0.7f),
-                                    fontSize = 13.sp
-                                )
+                                if (dialedNumber.isNotEmpty()) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Нажми сюда, чтобы стереть",
+                                            color = Color.White.copy(alpha = 0.7f),
+                                            fontSize = 13.sp
+                                        )
+                                        ToyIconBack(Modifier.size(16.dp), color = Color.White.copy(alpha = 0.7f))
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Жми кнопки — звери отвечают!",
+                                        color = Color.White.copy(alpha = 0.7f),
+                                        fontSize = 13.sp
+                                    )
+                                }
                                 Spacer(Modifier.weight(1f))
                                 // Книжка друзей: с кем уже поговорили
                                 Text(
@@ -393,10 +461,11 @@ fun BabyPhoneScreen(
                                     modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
                                 ) {
                                     friends.forEach { f ->
-                                        Text(
-                                            f.icon,
-                                            fontSize = 17.sp,
-                                            modifier = Modifier.graphicsLayer { alpha = if (f.soundKey in met) 1f else 0.25f }
+                                        ToyPhoneAnimal(
+                                            f.soundKey,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .graphicsLayer { alpha = if (f.soundKey in met) 1f else 0.25f }
                                         )
                                     }
                                 }
@@ -423,10 +492,9 @@ fun BabyPhoneScreen(
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier.fillMaxSize().clickable(enabled = incoming) { startCall() }
                             ) {
-                                Text(
-                                    text = activeFriend.icon,
-                                    fontSize = 76.sp,
-                                    modifier = Modifier.graphicsLayer { rotationZ = if (incoming) wobble else 0f }
+                                ToyPhoneAnimal(
+                                    activeFriend.soundKey,
+                                    modifier = Modifier.graphicsLayer { rotationZ = if (incoming) wobble else 0f }.size(88.dp)
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
@@ -438,7 +506,7 @@ fun BabyPhoneScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = if (incoming) "${activeFriend.name} звонит тебе! 📲" else "Туут... Туут... 📞",
+                                    text = if (incoming) "${activeFriend.name} звонит тебе!" else "Туут... Туут...",
                                     color = if (incoming) Color.White else Color(0xFF81D4FA),
                                     fontSize = 15.sp,
                                     textAlign = TextAlign.Center
@@ -473,10 +541,9 @@ fun BabyPhoneScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier.offset(y = friendHop.value.dp)
                                     ) {
-                                        Text(
-                                            text = activeFriend.icon,
-                                            fontSize = 78.sp,
-                                            modifier = Modifier.scale(1f + 0.08f * mouthWiggle.value)
+                                        ToyPhoneAnimal(
+                                            activeFriend.soundKey,
+                                            modifier = Modifier.size(88.dp).scale(1f + 0.08f * mouthWiggle.value)
                                         )
                                         Text(
                                             text = activeFriend.name,
@@ -495,7 +562,7 @@ fun BabyPhoneScreen(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (showCelebration) "Ты поговорил со всеми друзьями! Ура! 🎉" else activeFriend.phrase,
+                                        text = if (showCelebration) "Ты поговорил со всеми друзьями! Ура!" else activeFriend.phrase,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF263238),
@@ -509,25 +576,25 @@ fun BabyPhoneScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly
                                 ) {
-                                    PhoneReaction("😘", Color(0xFFFF80AB), "phone_react_kiss") {
+                                    PhoneReaction(PhoneFloatKind.KISS, Color(0xFFFF80AB), "phone_react_kiss") {
                                         soundManager.play("sm_smooch")
                                         haptics.vibratePop()
-                                        burst(listOf("💋", "💖", "❤️"), 7)
+                                        burst(listOf(PhoneFloatKind.KISS, PhoneFloatKind.HEART), 7)
                                     }
-                                    PhoneReaction("🎵", Color(0xFF81D4FA), "phone_react_song") {
+                                    PhoneReaction(PhoneFloatKind.NOTE, Color(0xFF81D4FA), "phone_react_song") {
                                         scope.launch {
                                             val rates = listOf(1.0f, 1.26f, 1.5f, 1.26f, 1.0f)
                                             rates.forEach { r ->
                                                 soundManager.play("sm_note1", volume = 0.85f, rate = r)
-                                                burst(listOf("🎵", "🎶"), 2)
+                                                burst(listOf(PhoneFloatKind.NOTE), 2)
                                                 delay(230)
                                             }
                                         }
                                     }
-                                    PhoneReaction("🎁", Color(0xFFFFD54F), "phone_react_gift") {
+                                    PhoneReaction(PhoneFloatKind.GIFT, Color(0xFFFFD54F), "phone_react_gift") {
                                         soundManager.play("sm_party")
                                         haptics.vibratePop()
-                                        burst(listOf("🎁", "🎈", "⭐", "🎉"), 8)
+                                        burst(listOf(PhoneFloatKind.GIFT, PhoneFloatKind.BALLOON, PhoneFloatKind.STAR, PhoneFloatKind.PARTY), 8)
                                     }
                                 }
                             }
@@ -562,13 +629,13 @@ fun BabyPhoneScreen(
                                         val kf = friendByKey[key.label]
                                         if (kf != null) {
                                             animalSoundFor(kf.soundKey)?.let { soundManager.play(it, volume = 0.9f) }
-                                            peekIcon = kf.icon
+                                            peekKind = kf.soundKey
                                             peekCounter++
                                         } else {
                                             soundManager.play("sm_party", volume = 0.8f)
-                                            peekIcon = "🎉"
+                                            peekKind = "party"
                                             peekCounter++
-                                            burst(listOf("🎉", "🎊", "⭐"), 5)
+                                            burst(listOf(PhoneFloatKind.PARTY, PhoneFloatKind.STAR), 5)
                                         }
 
                                         if (callState == PhoneCallState.IDLE) {
@@ -640,29 +707,30 @@ fun BabyPhoneScreen(
             }
         }
 
-        // Слой летящих эмодзи (не перехватывает касания)
+        // Слой летящих значков (не перехватывает касания)
         Box(
             modifier = Modifier.fillMaxSize().padding(top = 120.dp),
             contentAlignment = Alignment.Center
         ) {
             floats.toList().forEach { f ->
-                key(f.id) { FloatingEmoji(f) { floats.remove(f) } }
+                key(f.id) { FloatingFloat(f) { floats.remove(f) } }
             }
         }
     }
 }
 
 @Composable
-private fun FloatingEmoji(item: PhoneFloat, onDone: () -> Unit) {
+private fun FloatingFloat(item: PhoneFloat, onDone: () -> Unit) {
     val p = remember { Animatable(0f) }
     LaunchedEffect(item.id) {
         p.animateTo(1f, tween(1500, easing = LinearEasing))
         onDone()
     }
-    Text(
-        item.emoji,
-        fontSize = (30f + 12f * sin(p.value * PI.toFloat())).sp,
+    val floatSize = (30f + 12f * sin(p.value * PI.toFloat())).dp
+    PhoneFloatIcon(
+        item.kind,
         modifier = Modifier
+            .size(floatSize)
             .offset(x = (item.dx + sin(p.value * 6f) * 14f).dp, y = (60f - p.value * 300f).dp)
             .graphicsLayer { alpha = (1f - p.value * p.value).coerceIn(0f, 1f) }
     )
@@ -687,7 +755,7 @@ private fun EqualizerBars(phase: Float, color: Color, mirrored: Boolean) {
 }
 
 @Composable
-private fun PhoneReaction(emoji: String, color: Color, tag: String, onClick: () -> Unit) {
+private fun PhoneReaction(kind: PhoneFloatKind, color: Color, tag: String, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.85f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "react")
@@ -701,7 +769,7 @@ private fun PhoneReaction(emoji: String, color: Color, tag: String, onClick: () 
         modifier = Modifier.size(52.dp).scale(sc).testTag(tag)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Text(emoji, fontSize = 26.sp)
+            PhoneFloatIcon(kind, Modifier.size(28.dp))
         }
     }
 }
@@ -753,10 +821,7 @@ private fun BabyPhoneKeyButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = key.subText,
-                fontSize = 34.sp
-            )
+            ToyPhoneAnimal(key.kind, modifier = Modifier.size(36.dp))
             Text(
                 text = key.label,
                 fontSize = 14.sp,

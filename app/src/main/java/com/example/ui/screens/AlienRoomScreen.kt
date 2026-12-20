@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.shared.IconText
+import com.example.shared.TablerIcons
+import com.example.shared.ToyIconStar
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -22,7 +25,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,8 +80,8 @@ import kotlin.random.Random
  * «Приключения Зелика» — карта испытаний. Управление прежнее: нажми, куда идти Зелику —
  * пойдёт, а далеко — побежит; нажми на самого Зелика — подпрыгнет, три раза быстро — захихикает.
  * Зелик сам перепрыгивает ямы и ступеньки. Врагов нет — только испытания: кочки через реку,
- * лесенки, грибы-батуты, плоты, кнопки с мостами и лифты. Собери все кристаллы 💎, заправь
- * ракету и лети дальше! Три спрятанные звезды ⭐ в каждом уровне — для самых ловких.
+ * лесенки, грибы-батуты, плоты, кнопки с мостами и лифты. Собери все кристаллы, заправь
+ * ракету и лети дальше! Три спрятанные звезды в каждом уровне — для самых ловких.
  */
 
 private class AlienFrames(
@@ -166,7 +171,7 @@ private class ZrSpring(val x: Float, val top: Float) { var squash = 0f }
 private class ZrButton(val id: Int, val x: Float) { var pressed = false }
 private class ZrSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Color, var life: Float, val size: Float)
 
-private class ZrLevel(val index: Int, val name: String, val emoji: String, val theme: Int) {
+private class ZrLevel(val index: Int, val name: String, val theme: Int) {
     val plats = ArrayList<ZrPlat>()
     val items = ArrayList<ZrItem>()
     val springs = ArrayList<ZrSpring>()
@@ -178,15 +183,28 @@ private class ZrLevel(val index: Int, val name: String, val emoji: String, val t
 }
 
 private val LEVEL_DEFS = listOf(
-    Triple("Лужайка", "🌼", 0),
-    Triple("Кочки у реки", "🪨", 1),
-    Triple("Грибная роща", "🍄", 2),
-    Triple("Плоты", "🛶", 1),
-    Triple("Пещера кнопок", "🔘", 3),
-    Triple("Ледяные лифты", "🧊", 4),
-    Triple("Звёздный мост", "🌉", 5),
-    Triple("Космопорт", "🚀", 5)
+    Triple("Лужайка", TablerIcons.Flower, 0),
+    Triple("Кочки у реки", TablerIcons.Leaf, 1),
+    Triple("Грибная роща", TablerIcons.Rainbow, 2),
+    Triple("Плоты", TablerIcons.Fish, 1),
+    Triple("Пещера кнопок", TablerIcons.Ghost, 3),
+    Triple("Ледяные лифты", TablerIcons.Sparkles, 4),
+    Triple("Звёздный мост", TablerIcons.Star, 5),
+    Triple("Космопорт", TablerIcons.Rocket, 5)
 )
+
+@Composable
+private fun ZrStarRow(count: Int, starSize: androidx.compose.ui.unit.Dp = 18.dp, dimAll: Boolean = false) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (i in 0 until 3) {
+            val filled = !dimAll && count > 0 && i < count
+            ToyIconStar(
+                modifier = Modifier.size(starSize),
+                color = if (filled) Color(0xFFF2B64A) else Color(0xFFBDB8CC)
+            )
+        }
+    }
+}
 
 private fun ZrLevel.crystal(x: Float, y: Float) { items.add(ZrItem(x, y, false)); crystals++ }
 private fun ZrLevel.star(x: Float, y: Float) { if (stars < 3) { items.add(ZrItem(x, y, true)); stars++ } }
@@ -303,8 +321,8 @@ private fun ZrLevel.lift(x0: Float): Float {
 }
 
 private fun buildLevel(index: Int): ZrLevel {
-    val (name, emoji, theme) = LEVEL_DEFS[index]
-    val lv = ZrLevel(index, name, emoji, theme)
+    val (name, _, theme) = LEVEL_DEFS[index]
+    val lv = ZrLevel(index, name, theme)
     var x = 0f
     x = lv.flat(x, 3)
     x = when (index) {
@@ -721,7 +739,7 @@ fun AlienRoomScreen(
     world.onSplash = { soundManager.play("splash") }
     world.onSpring = { soundManager.play("boing", volume = 0.9f, rate = 1.5f) }
     world.onButton = { soundManager.play("bell_ding", volume = 0.8f); soundPlayer.vibrateMedium() }
-    world.onNeedMore = { hint = "Нужно ещё кристаллов 💎: ${world.got}/${world.need}" }
+    world.onNeedMore = { hint = "Нужно ещё кристаллов: ${world.got}/${world.need}" }
     world.onLaunch = {
         soundManager.play("whoosh")
         soundPlayer.playFanfare()
@@ -767,7 +785,7 @@ fun AlienRoomScreen(
                         modifier = Modifier.padding(start = 76.dp, bottom = 2.dp)
                     )
                     Text(
-                        "Собери кристаллы 💎, заправь ракету и лети дальше! Прячутся три звезды ⭐",
+                        "Собери кристаллы, заправь ракету и лети дальше! В каждом уровне спрятаны три звезды",
                         fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE1BEE7), textAlign = TextAlign.Center,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -791,12 +809,9 @@ fun AlienRoomScreen(
                                 }
                             ) {
                                 Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    Text(if (unlocked) LEVEL_DEFS[i].second else "🔒", fontSize = 32.sp)
+                                    Icon(if (unlocked) LEVEL_DEFS[i].second else TablerIcons.Lock, contentDescription = null, tint = Color(0xFF3B2A7A), modifier = Modifier.size(34.dp))
                                     Text("${i + 1}. ${LEVEL_DEFS[i].first}", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF3B2A7A), textAlign = TextAlign.Center, maxLines = 2)
-                                    Text(
-                                        if (st < 0) "☆☆☆" else "⭐".repeat(st) + "☆".repeat(3 - st),
-                                        fontSize = 16.sp
-                                    )
+                                    ZrStarRow(count = st, starSize = 17.dp)
                                 }
                             }
                         }
@@ -830,18 +845,20 @@ fun AlienRoomScreen(
             ) {
                 Spacer(Modifier.width(88.dp))
                 Surface(shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = 0.88f), shadowElevation = 4.dp) {
-                    Text(
-                        "💎 $gotShown/$totalShown   ⭐ $starsShown/3",
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3B2A7A)
-                    )
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        IconText(TablerIcons.Sparkles, "$gotShown/$totalShown", 16.sp, Color(0xFF3B2A7A))
+                        IconText(TablerIcons.Star, "$starsShown/3", 16.sp, Color(0xFF3B2A7A))
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = 0.88f), shadowElevation = 4.dp,
                     modifier = Modifier.clickable { level = -1; soundManager.play("pop") }
                 ) {
-                    Text("🗺️ Карта", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3B2A7A))
+                    Text("Карта", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3B2A7A))
                 }
             }
 
@@ -850,7 +867,7 @@ fun AlienRoomScreen(
             }
             val tip = when {
                 hint.isNotEmpty() -> hint
-                tappedOnce == 0 -> "Нажми, куда идти Зелику 👆 Нажми на Зелика — прыжок!"
+                tappedOnce == 0 -> "Нажми, куда идти Зелику! Нажми на Зелика — прыжок!"
                 else -> ""
             }
             if (tip.isNotEmpty() && winStars < 0) {
@@ -865,7 +882,7 @@ fun AlienRoomScreen(
             if (winStars >= 0) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                     KitWindow(width = 330.dp, title = "Уровень пройден!") {
-                        Text("⭐".repeat(winStars) + "☆".repeat(3 - winStars), fontSize = 30.sp)
+                        ZrStarRow(count = winStars, starSize = 32.dp)
                         Text("Спрятанных звёзд: $winStars из 3", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D))
                         Spacer(Modifier.height(6.dp))
                         if (level + 1 < LEVEL_DEFS.size) {

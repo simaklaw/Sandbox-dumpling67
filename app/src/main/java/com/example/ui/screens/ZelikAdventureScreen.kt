@@ -2114,6 +2114,24 @@ private fun DrawScope.drawBoss(b: ZBoss, t: Int, tx: Float, f: ZFrames) {
     }
 }
 
+// ── Переиспользуемые объекты для кадрового цикла ─────────────────────────────
+// drawWorld вызывается каждый кадр: Path/Brush/массивы, создаваемые внутри, дают
+// десятки тысяч мелких аллокаций в минуту и подёргивания на слабых телефонах.
+// Эти объекты живут всё время экрана; draw* копирует геометрию сразу, поэтому
+// reset() перед следующим использованием безопасен.
+
+private val Z_SKY_BRUSH = Brush.verticalGradient(
+    listOf(Color(0xFF4FC3F7), Color(0xFFB3E5FC), Color(0xFFFFF9C4))
+)
+private val Z_SHEEP_IDLE_FRAMES = intArrayOf(0, 1, 2, 3, 3, 3, 2, 1)
+private val Z_HILL_PATH = Path()
+private val Z_SPIKE_PATH = Path()
+private val Z_FLAG_PATH = Path()
+private val Z_MED_PATH = Path()
+private val Z_SPIKE_SHADE_PATH = Path()
+private val Z_SHOCK_PATH = Path()
+private val Z_STAR_PATH = Path()
+
 private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireSheet, fb: FireSheet, wings: FireSheet, water: FireSheet, helper: ZHelperGfx? = null, bio: ZBiomeGfx? = null) {
     val camX = w.camX
     val camY = w.camY
@@ -2125,7 +2143,7 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
         drawBiomeBackdrop(bio, biomeOfLevel(w.level), camX, camY, z, GROUND_Y, t)
     } else {
     // небо
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF4FC3F7), Color(0xFFB3E5FC), Color(0xFFFFF9C4))), size = Size(sw, sh))
+    drawRect(Z_SKY_BRUSH, size = Size(sw, sh))
     // солнце
     drawCircle(Color(0xFFFFEB3B).copy(alpha = 0.9f), 46f * z, Offset(sw * 0.82f, sh * 0.14f))
     // облака (параллакс)
@@ -2140,7 +2158,8 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
     for (layer in 0 until 2) {
         val factor = 0.25f + layer * 0.2f
         val baseY = (GROUND_Y - camY) * z - (110f - layer * 50f) * z
-        val path = Path()
+        val path = Z_HILL_PATH
+        path.reset()
         path.moveTo(0f, sh)
         var x = 0f
         while (x <= sw + 40f) {
@@ -2199,8 +2218,12 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
             drawRect(dark, Offset(sp.x - 4f, GROUND_Y - 6f), Size(sp.w + 8f, 10f))
             var sx2 = sp.x
             while (sx2 < sp.x + sp.w - 4f) {
-                drawPath(Path().apply { moveTo(sx2, GROUND_Y - 4f); lineTo(sx2 + 13f, GROUND_Y - 34f); lineTo(sx2 + 26f, GROUND_Y - 4f); close() }, col)
-                drawPath(Path().apply { moveTo(sx2 + 13f, GROUND_Y - 34f); lineTo(sx2 + 26f, GROUND_Y - 4f); lineTo(sx2 + 15f, GROUND_Y - 4f); close() }, dark.copy(alpha = 0.55f))
+                Z_SPIKE_PATH.reset()
+                Z_SPIKE_PATH.moveTo(sx2, GROUND_Y - 4f); Z_SPIKE_PATH.lineTo(sx2 + 13f, GROUND_Y - 34f); Z_SPIKE_PATH.lineTo(sx2 + 26f, GROUND_Y - 4f); Z_SPIKE_PATH.close()
+                drawPath(Z_SPIKE_PATH, col)
+                Z_SPIKE_SHADE_PATH.reset()
+                Z_SPIKE_SHADE_PATH.moveTo(sx2 + 13f, GROUND_Y - 34f); Z_SPIKE_SHADE_PATH.lineTo(sx2 + 26f, GROUND_Y - 4f); Z_SPIKE_SHADE_PATH.lineTo(sx2 + 15f, GROUND_Y - 4f); Z_SPIKE_SHADE_PATH.close()
+                drawPath(Z_SPIKE_SHADE_PATH, dark.copy(alpha = 0.55f))
                 sx2 += 26f
             }
         }
@@ -2222,7 +2245,7 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
             val right1 = sh.dir > 0f
             val row = if (sh.walking) (if (right1) 2 else 3) else (if (right1) 0 else 1)
             val fr = if (sh.walking) (sh.clock / 8) % 4
-                else intArrayOf(0, 1, 2, 3, 3, 3, 2, 1)[(sh.clock / 18) % 8]
+                else Z_SHEEP_IDLE_FRAMES[(sh.clock / 18) % 8]
             val dw = (SHEEP_W * 1.35f).toInt(); val dh = (SHEEP_H * 1.35f).toInt()
             drawImage(f.sheep, srcOffset = IntOffset(fr * SHEEP_W, row * SHEEP_H), srcSize = IntSize(SHEEP_W, SHEEP_H),
                 dstOffset = IntOffset((sh.x - dw / 2f).toInt(), GROUND_Y.toInt() + 6 - dh), dstSize = IntSize(dw, dh),
@@ -2233,7 +2256,9 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
             val ax = w.arenaLeft
             if (ax in left..right) {
                 drawLine(Color(0xFF5D4037), Offset(ax, GROUND_Y), Offset(ax, GROUND_Y - 120f), 6f)
-                val flag = Path().apply { moveTo(ax, GROUND_Y - 120f); lineTo(ax + 50f, GROUND_Y - 100f); lineTo(ax, GROUND_Y - 80f); close() }
+                val flag = Z_FLAG_PATH
+                flag.reset()
+                flag.moveTo(ax, GROUND_Y - 120f); flag.lineTo(ax + 50f, GROUND_Y - 100f); flag.lineTo(ax, GROUND_Y - 80f); flag.close()
                 drawPath(flag, Color(0xFFE53935))
             }
         }
@@ -2260,7 +2285,9 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
             drawRoundRect(Color(0xFFE53935), Offset(m.x - 18f, by - 18f), Size(36f, 36f), CornerRadius(8f), style = Stroke(3f))
             drawCircle(Color(0xFFE53935), 7f, Offset(m.x - 6f, by - 4f))
             drawCircle(Color(0xFFE53935), 7f, Offset(m.x + 6f, by - 4f))
-            val tri = Path().apply { moveTo(m.x - 13f, by); lineTo(m.x + 13f, by); lineTo(m.x, by + 14f); close() }
+            val tri = Z_MED_PATH
+            tri.reset()
+            tri.moveTo(m.x - 13f, by); tri.lineTo(m.x + 13f, by); tri.lineTo(m.x, by + 14f); tri.close()
             drawPath(tri, Color(0xFFE53935))
         }
         // патроны-звёзды
@@ -2326,12 +2353,12 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
         // ударные волны босса
         for (sh in w.shocks) {
             val h = 46f + 10f * sin(sh.life * 0.4f)
-            val path = Path().apply {
-                moveTo(sh.x - 22f, GROUND_Y)
-                lineTo(sh.x, GROUND_Y - h)
-                lineTo(sh.x + 22f, GROUND_Y)
-                close()
-            }
+            val path = Z_SHOCK_PATH
+            path.reset()
+            path.moveTo(sh.x - 22f, GROUND_Y)
+            path.lineTo(sh.x, GROUND_Y - h)
+            path.lineTo(sh.x + 22f, GROUND_Y)
+            path.close()
             drawPath(path, Color(0xFFFF7043))
             drawPath(path, Color(0xFFFFEB3B), style = Stroke(4f))
         }
@@ -2369,7 +2396,8 @@ private fun DrawScope.drawWorld(w: ZelikWorld, f: ZFrames, z: Float, fa: FireShe
 }
 
 private fun DrawScope.drawStar(c: Offset, r: Float, color: Color) {
-    val path = Path()
+    val path = Z_STAR_PATH
+    path.reset()
     for (i in 0 until 10) {
         val a = i * PI.toFloat() / 5f - PI.toFloat() / 2f
         val rr = if (i % 2 == 0) r else r * 0.45f

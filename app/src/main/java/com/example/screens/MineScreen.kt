@@ -3,6 +3,7 @@ package com.example.screens
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,11 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,12 +82,12 @@ fun MineScreen(
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MineStat("🪙", wallet.toString(), "монетки", ColorYellow, Modifier.weight(1f))
-                    MineStat("🏆", "$best м", "рекорд забега", ColorOrange, Modifier.weight(1f))
-                    MineStat("🏅", "${stickers.count { it.isUnlocked }}/${stickers.size}", "стикеры", ColorPink, Modifier.weight(1f))
+                    MineStat(TablerIcons.Coin, wallet.toString(), "монетки", ColorYellow, Modifier.weight(1f))
+                    MineStat(TablerIcons.Trophy, "$best м", "рекорд забега", ColorOrange, Modifier.weight(1f))
+                    MineStat(TablerIcons.Star, "${stickers.count { it.isUnlocked }}/${stickers.size}", "стикеры", ColorPink, Modifier.weight(1f))
                 }
 
-                MineSection("👽 Пузик в костюмах", IslandTeal) {
+                MineSection("Пузик в костюмах", TablerIcons.Alien, IslandTeal) {
                     Box(
                         Modifier.fillMaxWidth().height(150.dp)
                             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
@@ -111,7 +116,10 @@ fun MineScreen(
                                             soundManager.play("tap")
                                         }
                                     }
-                            ) { Text(if (open) c.icon else "🔒", fontSize = 26.sp) }
+                            ) {
+                                if (open) PuzikCostumeIcon(c, 44.dp)
+                                else Icon(TablerIcons.Lock, contentDescription = null, tint = ColorInk.copy(alpha = 0.55f), modifier = Modifier.size(24.dp))
+                            }
                         }
                     }
                     Text(
@@ -121,14 +129,14 @@ fun MineScreen(
                     )
                 }
 
-                MineSection("👾 Мои монстрики", ColorGreen) {
+                MineSection("Мои монстрики", TablerIcons.Ghost, ColorGreen) {
                     if (house.isEmpty()) {
                         Text(
                             "Домик пока пуст. Собери первого монстрика на фабрике!",
                             fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                         )
-                        MineGoButton("🏭 На фабрику", ColorGreen, soundManager, haptics) { onOpenGame(32, "Монстрики и забег") }
+                        MineGoButton("На фабрику", TablerIcons.Settings, ColorGreen, soundManager, haptics) { onOpenGame(32, "Монстрики и забег") }
                     } else {
                         house.chunked(4).forEach { row ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,11 +155,11 @@ fun MineScreen(
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        MineGoButton("🏭 Собрать нового", ColorGreen, soundManager, haptics) { onOpenGame(32, "Монстрики и забег") }
+                        MineGoButton("Собрать нового", TablerIcons.Settings, ColorGreen, soundManager, haptics) { onOpenGame(32, "Монстрики и забег") }
                     }
                 }
 
-                MineSection("🏅 Стикеры-награды", ColorPink) {
+                MineSection("Стикеры-награды", TablerIcons.Star, ColorPink) {
                     if (stickers.isEmpty()) {
                         Text("Стикеры появятся, когда пробежишь первые метры в «Бешеном Дамплинге».", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center)
                     } else {
@@ -163,7 +171,10 @@ fun MineScreen(
                                         modifier = Modifier.weight(1f).height(56.dp)
                                             .background(if (st.isUnlocked) Color.White else Color(0x33000000), RoundedCornerShape(16.dp))
                                             .border(BorderStroke(2.dp, ColorInk.copy(alpha = if (st.isUnlocked) 1f else 0.35f)), RoundedCornerShape(16.dp))
-                                    ) { Text(if (st.isUnlocked) st.emoji else "❔", fontSize = 28.sp) }
+                                    ) {
+                                        if (st.isUnlocked) ToyStickerIcon(st.id, Modifier.size(40.dp))
+                                        else Icon(TablerIcons.Lock, contentDescription = null, tint = ColorInk.copy(alpha = 0.45f), modifier = Modifier.size(26.dp))
+                                    }
                                 }
                                 repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
@@ -171,7 +182,7 @@ fun MineScreen(
                     }
                 }
 
-                MineSection("🧸 Плюшевая коллекция", ColorPurple) {
+                MineSection("Плюшевая коллекция", TablerIcons.Gift, ColorPurple) {
                     if (album.plushes.isEmpty()) {
                         Text("Выигрывай игрушки в Хваталке — они попадут в альбом.", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ColorInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                     } else {
@@ -184,13 +195,13 @@ fun MineScreen(
                                             .background(Color.White, RoundedCornerShape(16.dp))
                                             .border(BorderStroke(2.dp, ColorInk), RoundedCornerShape(16.dp)),
                                         contentAlignment = Alignment.Center
-                                    ) { Text(pl.emoji, fontSize = 28.sp) }
+                                    ) { ToyPhoneAnimal(pl.id, Modifier.size(44.dp)) }
                                 }
                                 repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
-                    MineGoButton("🕹️ В Хваталку", ColorPurple, soundManager, haptics) { onOpenGame(49, "Хваталка") }
+                    MineGoButton("В Хваталку", TablerIcons.Gift, ColorPurple, soundManager, haptics) { onOpenGame(49, "Хваталка") }
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -199,7 +210,7 @@ fun MineScreen(
 }
 
 @Composable
-private fun MineStat(icon: String, value: String, label: String, color: Color, modifier: Modifier) {
+private fun MineStat(icon: ImageVector, value: String, label: String, color: Color, modifier: Modifier) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -208,14 +219,14 @@ private fun MineStat(icon: String, value: String, label: String, color: Color, m
             .border(BorderStroke(2.5.dp, ColorInk), shape)
             .padding(vertical = 8.dp, horizontal = 4.dp)
     ) {
-        Text(icon, fontSize = 24.sp)
+        Icon(icon, contentDescription = null, tint = ColorInk, modifier = Modifier.size(26.dp))
         Text(value, fontSize = 18.sp, fontWeight = FontWeight.Black, color = ColorInk, maxLines = 1)
         Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ColorInk.copy(alpha = 0.7f), maxLines = 1)
     }
 }
 
 @Composable
-private fun MineSection(title: String, color: Color, content: @Composable ColumnScope.() -> Unit) {
+private fun MineSection(title: String, icon: ImageVector, color: Color, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier = Modifier
@@ -224,20 +235,26 @@ private fun MineSection(title: String, color: Color, content: @Composable Column
             .border(BorderStroke(3.dp, ColorInk), shape)
             .padding(12.dp)
     ) {
-        Text(
-            title, fontSize = 17.sp, fontWeight = FontWeight.Black, color = ColorInk,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .background(color, RoundedCornerShape(16.dp))
                 .border(BorderStroke(2.dp, ColorInk), RoundedCornerShape(16.dp))
-                .padding(horizontal = 12.dp, vertical = 3.dp)
-        )
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = ColorInk, modifier = Modifier.size(18.dp))
+            Text(
+                title, fontSize = 17.sp, fontWeight = FontWeight.Black, color = ColorInk,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
         Spacer(Modifier.height(10.dp))
         content()
     }
 }
 
 @Composable
-private fun MineGoButton(text: String, color: Color, soundManager: SoundManager, haptics: Haptics, onClick: () -> Unit) {
+private fun MineGoButton(text: String, icon: ImageVector, color: Color, soundManager: SoundManager, haptics: Haptics, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Box(
         contentAlignment = Alignment.Center,
@@ -247,7 +264,27 @@ private fun MineGoButton(text: String, color: Color, soundManager: SoundManager,
             .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.45f), color)), shape)
             .border(BorderStroke(3.dp, ColorInk), shape)
             .plasticineClickable(haptics = haptics) { soundManager.play("pop"); onClick() }
-    ) { Text(text, fontSize = 17.sp, fontWeight = FontWeight.Black, color = ColorInk) }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = ColorInk, modifier = Modifier.size(22.dp))
+            Text(text, fontSize = 17.sp, fontWeight = FontWeight.Black, color = ColorInk, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/** Мини-превью костюма: тот же рисунок, что надевается на Пузика, но вписанный в квадрат [size]. */
+@Composable
+private fun PuzikCostumeIcon(costume: PuzikCostume, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val k = this.size.minDimension / 256f
+        val s2 = 1.55f
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        withTransform({
+            translate(cx - 128f * k * s2, cy - 90f * k * s2)
+            scale(s2, s2, Offset.Zero)
+        }) { drawPuzikCostume(costume, 256f * k) }
+    }
 }
 
 /** Карточка монстрика из домика: нарисован настоящими деталями фабрики, при касании подпрыгивает. */

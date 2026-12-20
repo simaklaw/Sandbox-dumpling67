@@ -9,6 +9,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,8 +22,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.window.Dialog
@@ -32,10 +37,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.geometry.Offset
+
+import androidx.compose.ui.geometry.CornerRadius
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.shared.TablerIcons
+import com.example.shared.ColorInk
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,8 +70,56 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 
+/** Рисованный воздушный шарик с ниточкой. */
+@Composable
+private fun FunBalloon(modifier: Modifier = Modifier.size(56.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val body = Color(0xFFFF5B8F)
+        drawOval(body, Offset(w * 0.18f, h * 0.06f), Size(w * 0.64f, h * 0.62f))
+        drawOval(Color.White.copy(alpha = 0.45f), Offset(w * 0.30f, h * 0.14f), Size(w * 0.16f, h * 0.20f))
+        val knot = Path().apply {
+            moveTo(w * 0.44f, h * 0.68f); lineTo(w * 0.56f, h * 0.68f); lineTo(w * 0.50f, h * 0.78f); close()
+        }
+        drawPath(knot, body)
+        drawArc(ColorInk.copy(alpha = 0.6f), 100f, 160f, false, Offset(w * 0.38f, h * 0.74f), Size(w * 0.24f, h * 0.24f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.04f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+}
+
+/** Рисованный геймпад для кнопки «играть дальше». */
+@Composable
+private fun FunGamepad(modifier: Modifier = Modifier.size(26.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(Color.White, Offset(w * 0.04f, h * 0.28f), Size(w * 0.92f, h * 0.44f), CornerRadius(w * 0.20f))
+        drawRoundRect(Color(0xFF1B5E20), Offset(w * 0.04f, h * 0.28f), Size(w * 0.92f, h * 0.44f), CornerRadius(w * 0.20f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f))
+        drawLine(Color(0xFF1B5E20), Offset(w * 0.28f, h * 0.40f), Offset(w * 0.28f, h * 0.60f), w * 0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFF1B5E20), Offset(w * 0.20f, h * 0.50f), Offset(w * 0.36f, h * 0.50f), w * 0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(Color(0xFF1B5E20), w * 0.06f, Offset(w * 0.72f, h * 0.42f))
+        drawCircle(Color(0xFF1B5E20), w * 0.06f, Offset(w * 0.82f, h * 0.56f))
+    }
+}
+
+/** Рисованные песочные часы — «держим и ждём». */
+@Composable
+private fun FunHourglass(modifier: Modifier = Modifier.size(15.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val ink = Color(0xFFE65100)
+        drawLine(ink, Offset(w * 0.16f, h * 0.08f), Offset(w * 0.84f, h * 0.08f), w * 0.12f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(ink, Offset(w * 0.16f, h * 0.92f), Offset(w * 0.84f, h * 0.92f), w * 0.12f, androidx.compose.ui.graphics.StrokeCap.Round)
+        val top = Path().apply { moveTo(w * 0.24f, h * 0.14f); lineTo(w * 0.76f, h * 0.14f); lineTo(w * 0.50f, h * 0.50f); close() }
+        val bottom = Path().apply { moveTo(w * 0.50f, h * 0.52f); lineTo(w * 0.76f, h * 0.86f); lineTo(w * 0.24f, h * 0.86f); close() }
+        drawPath(top, Color(0xFFFFB300))
+        drawPath(bottom, Color(0xFFFFB300))
+    }
+}
+
 /**
- * 🍬 Toddler Tactile Press Bounce Modifier.
+ * Toddler Tactile Press Bounce Modifier.
  * Shrinks button to 0.88f on physical press and springs back on release,
  * triggering subtle HapticFeedbackConstants vibration on press and click.
  */
@@ -122,7 +186,7 @@ fun ToddlerExitProtectionDialog(
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("🎈", fontSize = 56.sp)
+                FunBalloon()
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Ты в игре! Играем дальше?",
@@ -137,14 +201,20 @@ fun ToddlerExitProtectionDialog(
                     color = Color(0xFFE8F5E9),
                     border = BorderStroke(1.5.dp, Color(0xFF81C784))
                 ) {
-                    Text(
-                        text = "🔒 Детский щит: защита от случайного выхода активна",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2E7D32),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        textAlign = TextAlign.Center
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Icon(TablerIcons.ShieldLock, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(14.dp))
+                        Text(
+                            text = "Детский щит: защита от случайного выхода активна",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2E7D32),
+                            modifier = Modifier.padding(start = 5.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
@@ -177,14 +247,16 @@ fun ToddlerExitProtectionDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            Text("🎮", fontSize = 26.sp)
+                            FunGamepad()
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "ИГРАТЬ ДАЛЬШЕ! 🌈",
+                                text = "ИГРАТЬ ДАЛЬШЕ!",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color.White
                             )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(TablerIcons.Rainbow, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                         }
                     }
                 }
@@ -249,7 +321,7 @@ fun HoldToExitParentSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(if (isHolding) "⏳" else "🔒", fontSize = 15.sp)
+                if (isHolding) FunHourglass() else Icon(TablerIcons.Lock, contentDescription = null, tint = Color(0xFF616161), modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (isHolding) "Держите ещё немного..." else "Родителям: Удерживайте 3 сек для выхода",

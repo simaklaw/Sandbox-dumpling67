@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.example.shared.TablerIcons
+import com.example.shared.ColorInk
 
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight

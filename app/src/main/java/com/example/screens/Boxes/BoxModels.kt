@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 data class BoxSurprise(
     val id: String,
     val name: String,
-    val emoji: String,
     val soundKey: String
 )
 
@@ -18,16 +17,16 @@ data class BoxSurprise(
  */
 object BoxSurpriseCatalog {
     val ALL_SURPRISES = listOf(
-        BoxSurprise("duck", "Утёнок", "🦆", "animal_duck"),
-        BoxSurprise("dog", "Щенок", "🐶", "animal_dog"),
-        BoxSurprise("cat", "Котёнок", "🐱", "animal_cat"),
-        BoxSurprise("bear", "Мишка", "🧸", "decor_guest"),
-        BoxSurprise("piglet", "Поросёнок", "🐖", "animal_piglet"),
-        BoxSurprise("frog", "Лягушонок", "🐸", "animal_frog"),
-        BoxSurprise("chick", "Цыплёнок", "🐥", "chick_peep"),
-        BoxSurprise("elephant", "Слонёнок", "🐘", "elephant_toot"),
-        BoxSurprise("robot", "Робот", "🤖", "robot_beep"),
-        BoxSurprise("dino", "Динозаврик", "🦖", "dino_soft")
+        BoxSurprise("duck", "Утёнок", "animal_duck"),
+        BoxSurprise("dog", "Щенок", "animal_dog"),
+        BoxSurprise("cat", "Котёнок", "animal_cat"),
+        BoxSurprise("bear", "Мишка", "decor_guest"),
+        BoxSurprise("piglet", "Поросёнок", "animal_piglet"),
+        BoxSurprise("frog", "Лягушонок", "animal_frog"),
+        BoxSurprise("chick", "Цыплёнок", "chick_peep"),
+        BoxSurprise("elephant", "Слонёнок", "elephant_toot"),
+        BoxSurprise("robot", "Робот", "robot_beep"),
+        BoxSurprise("dino", "Динозаврик", "dino_soft")
     )
 }
 

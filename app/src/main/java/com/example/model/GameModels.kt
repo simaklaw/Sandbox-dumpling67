@@ -60,7 +60,6 @@ enum class BoxType(
 enum class RunnerLocation(
     val title: String,
     val subtitle: String,
-    val iconEmoji: String,
     val topColorHex: Long,
     val bottomColorHex: Long,
     val groundColorHex: Long
@@ -68,7 +67,6 @@ enum class RunnerLocation(
     KITCHEN(
         title = "Бабушкина Кухня",
         subtitle = "Тёплая деревянная столешница с маслом",
-        iconEmoji = "🍳",
         topColorHex = 0xFF81D4FA,
         bottomColorHex = 0xFFFFCC80,
         groundColorHex = 0xFFFFB74D
@@ -76,7 +74,6 @@ enum class RunnerLocation(
     SPACE(
         title = "Космический Бульон",
         subtitle = "Звёздная невесомость и кометы-пельмени",
-        iconEmoji = "🌌",
         topColorHex = 0xFF1A237E,
         bottomColorHex = 0xFF4A148C,
         groundColorHex = 0xFF311B92
@@ -84,7 +81,6 @@ enum class RunnerLocation(
     OHIO(
         title = "Огайо 67",
         subtitle = "Абсурдный мир с летающими цифрами 67",
-        iconEmoji = "🤪",
         topColorHex = 0xFFFF4081,
         bottomColorHex = 0xFFFFD54F,
         groundColorHex = 0xFFFF6D00

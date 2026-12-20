@@ -8,16 +8,15 @@ import androidx.compose.ui.graphics.Color
  */
 enum class SorterShapeKind(
     val title: String,
-    val emoji: String,
     val color: Color,
     val voiceSoundKey: String
 ) {
-    CIRCLE("Круг", "🔴", Color(0xFFFF6F61), "voice_shape_circle"),
-    SQUARE("Квадрат", "🟦", Color(0xFF4F7BFF), "voice_shape_square"),
-    TRIANGLE("Треугольник", "🔺", Color(0xFFFFD23F), "voice_shape_triangle"),
-    STAR("Звезда", "⭐", Color(0xFF4CD97B), "voice_shape_star"),
-    HEART("Сердце", "💖", Color(0xFFFF7AB6), "voice_shape_heart"),
-    OVAL("Овал", "🟣", Color(0xFFA66BFF), "voice_shape_oval")
+    CIRCLE("Круг", Color(0xFFFF6F61), "voice_shape_circle"),
+    SQUARE("Квадрат", Color(0xFF4F7BFF), "voice_shape_square"),
+    TRIANGLE("Треугольник", Color(0xFFFFD23F), "voice_shape_triangle"),
+    STAR("Звезда", Color(0xFF4CD97B), "voice_shape_star"),
+    HEART("Сердце", Color(0xFFFF7AB6), "voice_shape_heart"),
+    OVAL("Овал", Color(0xFFA66BFF), "voice_shape_oval")
 }
 
 /**

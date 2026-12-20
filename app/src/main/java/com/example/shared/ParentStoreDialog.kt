@@ -63,7 +63,13 @@ fun ParentStoreDialog(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var keyInput by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { controller.load() }
+    // Повторная проверка отложенного заказа и автоподстановка ключа, если сервер доступен и оплата уже прошла.
+    LaunchedEffect(Unit) {
+        controller.load()
+        if (controller.state.value.products is ProductsState.Loaded && controller.state.value.pendingOrderId != null) {
+            controller.checkPending()
+        }
+    }
     LaunchedEffect(state.readyKey) { state.readyKey?.let { keyInput = it } }
 
     Dialog(onDismissRequest = onDismiss) {

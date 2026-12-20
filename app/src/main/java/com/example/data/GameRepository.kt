@@ -376,7 +376,7 @@ class GameRepository(context: Context) {
 
         val chosenItem = candidateItems.random()
 
-        // 2. Save result to Room Local Database
+        // 2. Prepare Room reward entity
         val rewardEntity = BlindBoxRewardEntity(
             itemId = chosenItem.id,
             name = chosenItem.name,
@@ -390,9 +390,6 @@ class GameRepository(context: Context) {
             obtainedTimestamp = System.currentTimeMillis(),
             boxTypeOpened = boxType.title
         )
-        ioScope.launch {
-            blindBoxDao.insertReward(rewardEntity)
-        }
 
         // 3. Corresponding Companion/Character selection
         val charId = when (chosenItem.id) {
@@ -414,31 +411,34 @@ class GameRepository(context: Context) {
 
         val isDuplicate = current.unlockedCharacterIds.contains(matchingCharacter.id)
 
-        // Save / Update Pelmen Variant in Room Database
+        // Save reward and Pelmen Variant atomically in a single Room transaction
         ioScope.launch {
-            val existing = pelmenVariantDao.getVariantSync(matchingCharacter.id)
-            if (existing != null) {
-                pelmenVariantDao.incrementTimesOpened(matchingCharacter.id, System.currentTimeMillis())
-            } else {
-                pelmenVariantDao.insertOrUpdate(
-                    PelmenVariantEntity(
-                        variantId = matchingCharacter.id,
-                        displayName = matchingCharacter.name,
-                        rarity = chosenItem.rarity.displayName,
-                        description = matchingCharacter.description,
-                        quote = matchingCharacter.quote,
-                        emojiIcon = "🥟",
-                        primaryColorHex = matchingCharacter.baseColorHex,
-                        secondaryColorHex = matchingCharacter.accentColorHex,
-                        unlockedAt = System.currentTimeMillis(),
-                        timesOpened = 1,
-                        isEquipped = false,
-                        isFavorite = false,
-                        coinBonusPct = matchingCharacter.coinBonusPercent,
-                        speedBonusPct = matchingCharacter.speedBonusPercent,
-                        specialAbility = chosenItem.statBonus
+            database.withTransaction {
+                blindBoxDao.insertReward(rewardEntity)
+                val existing = pelmenVariantDao.getVariantSync(matchingCharacter.id)
+                if (existing != null) {
+                    pelmenVariantDao.incrementTimesOpened(matchingCharacter.id, System.currentTimeMillis())
+                } else {
+                    pelmenVariantDao.insertOrUpdate(
+                        PelmenVariantEntity(
+                            variantId = matchingCharacter.id,
+                            displayName = matchingCharacter.name,
+                            rarity = chosenItem.rarity.displayName,
+                            description = matchingCharacter.description,
+                            quote = matchingCharacter.quote,
+                            emojiIcon = "🥟",
+                            primaryColorHex = matchingCharacter.baseColorHex,
+                            secondaryColorHex = matchingCharacter.accentColorHex,
+                            unlockedAt = System.currentTimeMillis(),
+                            timesOpened = 1,
+                            isEquipped = false,
+                            isFavorite = false,
+                            coinBonusPct = matchingCharacter.coinBonusPercent,
+                            speedBonusPct = matchingCharacter.speedBonusPercent,
+                            specialAbility = chosenItem.statBonus
+                        )
                     )
-                )
+                }
             }
         }
 

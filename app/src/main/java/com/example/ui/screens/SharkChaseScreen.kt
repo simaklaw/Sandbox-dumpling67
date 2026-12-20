@@ -534,7 +534,6 @@ private enum class SkScreen { MENU, PLAY, OVER }
 private fun skPrefs(ctx: Context) = ctx.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE)
 
 @Composable
-@Composable
 private fun SkChipIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, chipText: String? = null, chipColor: Color = Color.White) {
     Row(
         Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 4.dp),

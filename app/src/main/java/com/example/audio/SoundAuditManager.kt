@@ -121,7 +121,7 @@ object SoundAuditManager {
     private fun logReport(report: SoundAuditReport) {
         val sb = StringBuilder()
         sb.appendLine("==================================================")
-        sb.appendLine("📊 SOUND ENGINE AUDIT REPORT (Step 9)")
+        sb.appendLine("=== SOUND ENGINE AUDIT REPORT (Step 9) ===")
         sb.appendLine("==================================================")
         sb.appendLine("Catalog Sounds: ${report.totalSoundsInCatalog}")
         sb.appendLine("Expected Audio Files: ${report.totalFilesExpected}")
@@ -131,26 +131,26 @@ object SoundAuditManager {
         sb.appendLine("--------------------------------------------------")
 
         if (report.missingP1.isNotEmpty()) {
-            sb.appendLine("🔴 CRITICAL MISSING (P1 - Priority 1): ${report.missingP1.size} files")
+            sb.appendLine("[P1] CRITICAL MISSING: ${report.missingP1.size} files")
             report.missingP1.forEach { sb.appendLine("   - $it") }
         } else {
             sb.appendLine("✅ All P1 Critical sounds are present!")
         }
 
         if (report.missingP2.isNotEmpty()) {
-            sb.appendLine("🟡 IMPORTANT MISSING (P2 - Priority 2): ${report.missingP2.size} files")
+            sb.appendLine("[P2] IMPORTANT MISSING: ${report.missingP2.size} files")
             report.missingP2.forEach { sb.appendLine("   - $it") }
         } else {
             sb.appendLine("✅ All P2 Important sounds are present!")
         }
 
         if (report.missingP3.isNotEmpty()) {
-            sb.appendLine("🟢 DESIRABLE MISSING (P3 - Priority 3): ${report.missingP3.size} files")
+            sb.appendLine("[P3] DESIRABLE MISSING: ${report.missingP3.size} files")
             report.missingP3.forEach { sb.appendLine("   - $it") }
         }
 
         if (report.longFilesOver3s.isNotEmpty()) {
-            sb.appendLine("⚠️ FILES LONGER THAN 3 SECONDS (>3s):")
+            sb.appendLine("[WARN] FILES LONGER THAN 3 SECONDS (>3s):")
             report.longFilesOver3s.forEach {
                 sb.appendLine("   - ${it.fileName}.ogg (${it.durationMs}ms)")
             }

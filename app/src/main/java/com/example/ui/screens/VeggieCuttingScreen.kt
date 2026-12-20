@@ -45,16 +45,16 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 private class VcType(
-    val name: String, val emoji: String, val skin: Color, val skinDark: Color, val inner: Color, val detail: Color,
+    val name: String, val skin: Color, val skinDark: Color, val inner: Color, val detail: Color,
     val round: Boolean, val tapered: Boolean, val sound: String
 )
 
 private val VC_TYPES = listOf(
-    VcType("Морковка", "🥕", Color(0xFFFF8F00), Color(0xFFE65100), Color(0xFFFFB74D), Color(0xFFFFE0B2), false, true, "carrot"),
-    VcType("Огурец", "🥒", Color(0xFF43A047), Color(0xFF1B5E20), Color(0xFFDCEDC8), Color(0xFFAED581), false, false, "cucumber"),
-    VcType("Помидор", "🍅", Color(0xFFE53935), Color(0xFFB71C1C), Color(0xFFFF8A80), Color(0xFFFFCDD2), true, false, "tomato"),
-    VcType("Редиска", "🌸", Color(0xFFD81B60), Color(0xFF880E4F), Color(0xFFFFF3F8), Color(0xFFF8BBD0), true, false, "hard"),
-    VcType("Картошка", "🥔", Color(0xFFBCAAA4), Color(0xFF6D4C41), Color(0xFFFFF9C4), Color(0xFFFFF176), true, false, "hard")
+    VcType("Морковка", Color(0xFFFF8F00), Color(0xFFE65100), Color(0xFFFFB74D), Color(0xFFFFE0B2), false, true, "carrot"),
+    VcType("Огурец", Color(0xFF43A047), Color(0xFF1B5E20), Color(0xFFDCEDC8), Color(0xFFAED581), false, false, "cucumber"),
+    VcType("Помидор", Color(0xFFE53935), Color(0xFFB71C1C), Color(0xFFFF8A80), Color(0xFFFFCDD2), true, false, "tomato"),
+    VcType("Редиска", Color(0xFFD81B60), Color(0xFF880E4F), Color(0xFFFFF3F8), Color(0xFFF8BBD0), true, false, "hard"),
+    VcType("Картошка", Color(0xFFBCAAA4), Color(0xFF6D4C41), Color(0xFFFFF9C4), Color(0xFFFFF176), true, false, "hard")
 )
 
 private class VcSlice(var x: Float, var y: Float, val tx: Float, val ty: Float, var vx: Float, var vy: Float, val d: Float, val type: Int, var rot: Float, val vrot: Float, var landed: Boolean = false)
@@ -193,7 +193,7 @@ fun VeggieCuttingScreen(
                                 salads++
                                 sm.play("kit_done", volume = 1f)
                                 haptics.vibrateSquish()
-                                banner = "Салат готов! 🥗"
+                                banner = "Салат готов!"
                                 m.bannerUntil = m.clock + 2f
                                 m.bowlClearAt = m.clock + 0.9f
                                 repeat(30) {
@@ -241,7 +241,7 @@ fun VeggieCuttingScreen(
         }
         if (cuts == 0) {
             Text(
-                "Тапай по экрану — нож режет! 🔪", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4E342E),
+                "Тапай по экрану — нож режет!", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4E342E),
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp)
                     .background(Color.White.copy(alpha = 0.85f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
             )

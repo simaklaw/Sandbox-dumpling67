@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
+import com.example.shared.IconText
+import com.example.shared.TablerIcons
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -71,7 +74,7 @@ import kotlin.random.Random
 
 /**
  * «Жадная акула» — подводный раннер. Жадная акула гонится за твоим монстриком.
- * Тяни пальцем вверх-вниз — плыви; 🚀 — рывок. Препятствия замедляют, а каждое замедление —
+ * Тяни пальцем вверх-вниз — плыви; кнопка с ракетой — рывок. Препятствия замедляют, а каждое замедление —
  * шаг к пасти. Вблизи акула кусает: успей уйти по глубине. Акула сжирает всё на пути —
  * заманивай её в стайки рыбок, лови золотые кольца и жемчуг.
  */
@@ -531,6 +534,44 @@ private enum class SkScreen { MENU, PLAY, OVER }
 private fun skPrefs(ctx: Context) = ctx.getSharedPreferences("playground_prefs", Context.MODE_PRIVATE)
 
 @Composable
+private fun SkChipIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, chipText: String? = null, chipColor: Color = Color.White) {
+    Row(
+        Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Color(0xFFFFD54F), modifier = Modifier.size(16.dp))
+        Text((chipText?.let { "$it " } ?: "") + text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = chipColor, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/** Рисованная ракушка для счётчика ракушек. */
+@Composable
+private fun SkShellIcon(modifier: Modifier = Modifier.size(16.dp), color: Color = Color(0xFFFFD7B0)) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height; val c = Offset(w*0.5f, h*0.5f)
+        for (i in 0..4) {
+            val a = (-150f + i*30f) * (3.14159265f/180f)
+            drawLine(color, Offset(w*0.5f, h*0.82f), Offset(w*0.5f + kotlin.math.cos(a)*w*0.38f, h*0.82f + kotlin.math.sin(a)*h*0.55f), w*0.09f, androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        drawArc(color, 180f, 180f, true, Offset(w*0.12f, h*0.10f), androidx.compose.ui.geometry.Size(w*0.76f, h*0.72f))
+        drawCircle(color, w*0.10f, Offset(w*0.5f, h*0.82f))
+    }
+}
+
+/** Предупреждающий треугольник для баннера «БЕШЕНАЯ АКУЛА». */
+@Composable
+private fun SkWarnIcon(modifier: Modifier = Modifier.size(30.dp)) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val tri = androidx.compose.ui.graphics.Path().apply { moveTo(w*0.5f, h*0.08f); lineTo(w*0.94f, h*0.88f); lineTo(w*0.06f, h*0.88f); close() }
+        drawPath(tri, Color(0xFFFFEB3B))
+        drawPath(tri, Color(0xFFB71C1C), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.08f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawLine(Color(0xFFB71C1C), Offset(w*0.5f, h*0.36f), Offset(w*0.5f, h*0.62f), w*0.10f, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(Color(0xFFB71C1C), w*0.06f, Offset(w*0.5f, h*0.76f))
+    }
+}
+
+@Composable
 private fun SkChip(text: String) {
     Box(
         Modifier
@@ -676,8 +717,8 @@ fun SharkChaseScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SkChip("🐚 $hudP")
-                SkChip("📏 $hudM м")
+                Row(Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { SkShellIcon(); Text("$hudP", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp)) }
+                SkChipIcon(TablerIcons.Ruler, "$hudM м")
             }
             // дистанция до акулы
             Row(
@@ -698,10 +739,14 @@ fun SharkChaseScreen(
                 androidx.compose.material3.Icon(com.example.shared.TablerIcons.Ghost, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF7E57C2), modifier = Modifier.size(26.dp))
             }
             if (hudWarn) {
-                Text(
-                    "⚠️ БЕШЕНАЯ АКУЛА!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Color(0xFFFFEB3B),
-                    modifier = Modifier.align(Alignment.Center).padding(bottom = 90.dp)
-                )
+                Row(
+                    Modifier.align(Alignment.Center).padding(bottom = 90.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SkWarnIcon()
+                    Text("БЕШЕНАЯ АКУЛА!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Color(0xFFFFEB3B))
+                }
             }
             // рывок
             Column(
@@ -741,14 +786,14 @@ fun SharkChaseScreen(
             ) {
                 KitWindow(width = 330.dp, title = "Жадная акула") {
                     Text(
-                        "Жадная акула хочет тебя съесть — не дай себя поймать!\nТяни пальцем вверх-вниз — плыви.\n🚀 — рывок. Лови 🐚, ныряй в золотые кольца.\nЗаманивай акулу в стайки рыбок и на мины 💣!\nКотик 🐱 в пузыре — защитный щит.",
+                        "Жадная акула хочет тебя съесть — не дай себя поймать!\nТяни пальцем вверх-вниз — плыви.\nКрасная кнопка с ракетой — рывок. Собирай ракушки, ныряй в золотые кольца.\nЗаманивай акулу в стайки рыбок и на мины!\nКотик в пузыре — защитный щит.",
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
                     )
                 }
                 Spacer(Modifier.height(6.dp))
                 KitLongButton(
                     R.drawable.ui_btn_long_blue,
-                    if (houseList.isEmpty()) "Нужен монстрик 👾" else "Другой монстрик (${heroIdx + 1}/${houseList.size})",
+                    if (houseList.isEmpty()) "Нужен монстрик" else "Другой монстрик (${heroIdx + 1}/${houseList.size})",
                     230.dp, 12.sp
                 ) {
                     if (houseList.isNotEmpty()) {
@@ -759,10 +804,10 @@ fun SharkChaseScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 KitLongButton(R.drawable.ui_btn_long_green, "ПЛЫТЬ ▶", 210.dp, 22.sp) { begin() }
-                SkChip("🪙 в кошельке: $walletNow")
+                SkChipIcon(TablerIcons.Coin, "$walletNow", "в кошельке:")
                 if (best > 0) {
                     Spacer(Modifier.height(4.dp))
-                    SkChip("🏆 рекорд: $best м")
+                    SkChipIcon(TablerIcons.Trophy, "$best м", "рекорд:")
                 }
             }
         }
@@ -770,7 +815,11 @@ fun SharkChaseScreen(
         if (screen == SkScreen.OVER) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 330.dp, title = if (newBest) "Рекорд!" else "Жадина съела!") {
-                    Text("📏 $resultM м   🐚 $resultP", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconText(TablerIcons.Ruler, "$resultM м", 20.sp, Color(0xFF6A1B4D))
+                        SkShellIcon(Modifier.size(22.dp), Color(0xFF6A1B4D))
+                        Text("$resultP", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                    }
                     Spacer(Modifier.height(8.dp))
                     KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 15.sp) { begin() }
                     KitLongButton(R.drawable.ui_btn_long_blue, "В меню", 170.dp, 15.sp) { screen = SkScreen.MENU }

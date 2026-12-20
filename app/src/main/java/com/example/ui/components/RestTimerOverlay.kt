@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -15,10 +17,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,6 +35,40 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shared.*
 import kotlinx.coroutines.delay
+
+/** Рисованная луна с кратерами. */
+@Composable
+private fun RestMoon(modifier: Modifier = Modifier.size(52.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawCircle(Color(0xFFFFE082), w * 0.38f, Offset(w * 0.46f, h * 0.52f))
+        drawCircle(Color(0xFF1E1C2E), w * 0.34f, Offset(w * 0.62f, h * 0.42f))
+        drawCircle(Color(0xFFF0C96A), w * 0.07f, Offset(w * 0.34f, h * 0.46f))
+        drawCircle(Color(0xFFF0C96A), w * 0.05f, Offset(w * 0.40f, h * 0.66f))
+    }
+}
+
+/** Рисованное солнышко для кнопки-разблокировки. */
+@Composable
+private fun RestSun(modifier: Modifier = Modifier.size(46.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val c = Offset(w * 0.5f, h * 0.5f)
+        drawCircle(Color(0xFFFFC107), w * 0.26f, c)
+        for (i in 0 until 8) {
+            val a = i * 45f * (Math.PI / 180.0)
+            drawLine(
+                Color(0xFFFF9800),
+                Offset(c.x + (w * 0.34f * kotlin.math.cos(a)).toFloat(), c.y + (h * 0.34f * kotlin.math.sin(a)).toFloat()),
+                Offset(c.x + (w * 0.46f * kotlin.math.cos(a)).toFloat(), c.y + (h * 0.46f * kotlin.math.sin(a)).toFloat()),
+                w * 0.07f,
+                androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        }
+    }
+}
 
 @Composable
 fun RestTimerOverlay(
@@ -78,18 +118,29 @@ fun RestTimerOverlay(
                 modifier = Modifier.padding(24.dp)
             ) {
                 // Moon and Stars
-                Text(
-                    text = "🌙 ✨",
-                    fontSize = 48.sp,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(bottom = 12.dp)
-                )
+                ) {
+                    RestMoon()
+                    Spacer(Modifier.width(8.dp))
+                    Icon(TablerIcons.Sparkles, contentDescription = null, tint = Color(0xFFFFE082), modifier = Modifier.size(30.dp))
+                }
 
                 // Sleeping Hero
-                Text(
-                    text = "🥟💤",
-                    fontSize = 80.sp,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(bottom = 16.dp)
-                )
+                ) {
+                    ToyStickerIcon("stk_first_step", Modifier.size(92.dp))
+                    Text(
+                        text = "Z-z-z",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
 
                 Text(
                     text = "Время отдохнуть!",
@@ -103,7 +154,7 @@ fun RestTimerOverlay(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Глазки отдыхают.\nУдерживайте ☀️ 3 секунды, чтобы продолжить.",
+                    text = "Глазки отдыхают.\nУдерживайте солнышко 3 секунды, чтобы продолжить.",
                     style = PlayTypography.bodyLarge,
                     fontSize = 16.sp,
                     color = Color.White.copy(alpha = 0.7f),
@@ -112,7 +163,7 @@ fun RestTimerOverlay(
 
                 Spacer(modifier = Modifier.height(36.dp))
 
-                // ☀️ 3-second hold Sun button for parent
+                // Кнопка-солнышко: удержание 3 секунды для родителя
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -131,10 +182,7 @@ fun RestTimerOverlay(
                         }
                         .testTag("rest_timer_unlock_sun")
                 ) {
-                    Text(
-                        text = "☀️",
-                        fontSize = 42.sp
-                    )
+                    RestSun()
 
                     if (isSunPressed) {
                         CircularProgressIndicator(

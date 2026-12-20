@@ -634,8 +634,11 @@ class World {
             val pz = a.pos.z - pl.n.z * a.radius
             if (gap <= 0f) {
                 out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, -gap))
-                impact(a, a.vel.len(), px, py, pz)
-            } else out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, 0f, gap, true))
+                impact(a, -vn, px, py, pz)   // vn < 0 — шар движется к плоскости
+            } else {
+                out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, 0f, gap, true))
+                if (vn < 0f && -vn * dt >= gap) impact(a, -vn, px, py, pz)
+            }
             return
         }
         val start = out.size
@@ -647,8 +650,17 @@ class World {
         if (out.size > start) {
             var deepest = start
             for (i in start until out.size) if (out[i].depth > out[deepest].depth) deepest = i
-            if (out[deepest].depth > 0f)
-                impact(a, a.vel.len(), out[deepest].p.x, out[deepest].p.y, out[deepest].p.z)
+            if (out[deepest].depth > 0f) {
+                // Скорость сближения вдоль нормали в точке контакта, а не полная
+                // скорость тела: иначе кубик, который просто скользит или катится
+                // по полу, звучит как удар на каждом кадре.
+                val p = out[deepest].p
+                val rx = p.x - a.pos.x; val ry = p.y - a.pos.y; val rz = p.z - a.pos.z
+                val cvx = a.vel.x + a.ang.y * rz - a.ang.z * ry
+                val cvy = a.vel.y + a.ang.z * rx - a.ang.x * rz
+                val cvz = a.vel.z + a.ang.x * ry - a.ang.y * rx
+                impact(a, -(cvx * pl.n.x + cvy * pl.n.y + cvz * pl.n.z), p.x, p.y, p.z)
+            }
             reduce(out, start, 4)
         }
     }
@@ -685,8 +697,11 @@ class World {
         if (a.hull == null && b.hull == null) {
             tA.set(b.pos).sub(a.pos)
             val d = tA.len(); val r = a.radius + b.radius
-            if (d < 1e-6f) return
-            tA.scl(1f / d)
+            if (d < 1e-6f) {
+                // Совпавшие центры: детерминированное направление по id, иначе
+                // пара сфер остаётся «склеенной» навсегда.
+                tA.set(if (a.id < b.id) 1f else -1f, 0f, 0f)
+            } else tA.scl(1f / d)
             val rel = tB.set(a.vel).sub(b.vel).dot(tA)
             val margin = if (rel > 0f) rel * dt + 0.01f else 0.01f   // rel > 0 — тела сближаются
             val gap = d - r
@@ -696,8 +711,11 @@ class World {
             val pz = a.pos.z + tA.z * a.radius
             if (gap <= 0f) {
                 out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, -gap))
-                impact(a, abs(rel), px, py, pz)
-            } else out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, 0f, gap, true))
+                impact(a, rel, px, py, pz)   // rel > 0 — шары сближаются
+            } else {
+                out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, 0f, gap, true))
+                if (rel > 0f && rel * dt >= gap) impact(a, rel, px, py, pz)
+            }
             return
         }
         if (a.hull == null) { sphereHull(a, b, out, false); return }
@@ -749,9 +767,26 @@ class World {
                                  nx: Float, ny: Float, nz: Float, depth: Float) {
         val a = if (flip) h else s
         val b = if (flip) s else h
-        val sg = if (flip) 1f else -1f
+        // Решатель (solveVelocity) применяет +c.n к телу a и -c.n к телу b,
+        // поэтому нормаль контакта обязана быть направлена от b к a.
+        // Входная нормаль поверхности (nx, ny, nz) направлена от hull к sphere:
+        //   flip = false -> a = sphere, b = hull  -> нужна +n
+        //   flip = true  -> a = hull,   b = sphere -> нужна -n
+        val sg = if (flip) -1f else 1f
         out.add(newContact(a, b, px, py, pz, nx * sg, ny * sg, nz * sg, depth))
-        impact(s, s.vel.len(), px, py, pz)
+        // Относительная скорость сближения вдоль нормали (hull -> sphere):
+        // abs(vel.len()) давала бы звук даже от спокойного качения.
+        val rsx = px - s.pos.x; val rsy = py - s.pos.y; val rsz = pz - s.pos.z
+        val rhx = px - h.pos.x; val rhy = py - h.pos.y; val rhz = pz - h.pos.z
+        val vsx = s.vel.x + s.ang.y * rsz - s.ang.z * rsy
+        val vsy = s.vel.y + s.ang.z * rsx - s.ang.x * rsz
+        val vsz = s.vel.z + s.ang.x * rsy - s.ang.y * rsx
+        val vhx = h.vel.x + h.ang.y * rhz - h.ang.z * rhy
+        val vhy = h.vel.y + h.ang.z * rhx - h.ang.x * rhz
+        val vhz = h.vel.z + h.ang.x * rhy - h.ang.y * rhx
+        val approach =
+            -((vsx - vhx) * nx + (vsy - vhy) * ny + (vsz - vhz) * nz)
+        impact(s, approach, px, py, pz)
     }
 
     private fun closestOnSegment(p: V3, a: V3, b: V3, out: V3) {

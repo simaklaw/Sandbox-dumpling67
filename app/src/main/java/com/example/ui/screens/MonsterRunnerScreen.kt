@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.shared.i18n.Text
@@ -46,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.shared.TablerIcons
 import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
@@ -107,7 +111,8 @@ private class RunFoe(var x: Float, val kind: Int, val loc: Int, var sx: Float = 
 
 private val RUN_BOSS_NAMES = listOf("СКЕЛЕТ-ВОЖАК", "ЛЕСНОЙ ЛИХ", "КОРОЛЬ СКЕЛЕТОВ", "ВУЛКАННЫЙ ПОВЕЛИТЕЛЬ")
 private val RUN_BOSS_COL = longArrayOf(0xFFFFB74D, 0xFF9CCC65, 0xFFB388FF, 0xFFFF7043)
-private val RUN_BOSS_ICON = listOf("💀", "🌲", "👑", "🌋")
+// Значки боссов: Tabler вместо системных эмодзи (одинаковы на всех устройствах).
+private val RUN_BOSS_ICON = listOf(TablerIcons.Ghost, TablerIcons.Leaf, TablerIcons.Trophy, TablerIcons.Flame)
 
 private class RunWorld {
     var dist = 0f
@@ -555,10 +560,41 @@ private fun RunChip(text: String, modifier: Modifier = Modifier) {
     ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
+/** Чип со значком Tabler вместо ведущего эмодзи. */
 @Composable
-private fun RunStat(icon: String, value: String, label: String) {
+private fun RunChipIcon(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Сердечки жизней Tabler вместо повторяемых эмодзи. */
+@Composable
+private fun RunLivesChip(lives: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            repeat(max(0, lives)) {
+                Icon(TablerIcons.Heart, contentDescription = null, tint = Color(0xFFFF5252), modifier = Modifier.size(15.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RunStat(icon: ImageVector, value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(icon, fontSize = 20.sp)
+        Icon(icon, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(24.dp))
         Text(value, fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
         Text(label, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4A74))
     }
@@ -693,19 +729,19 @@ internal fun MonsterRunnerScreen(
             }
             "bossStart" -> {
                 soundManager.play("sw_rage", volume = 1f, rate = 0.8f)
-                banner = "⚠️ " + tr("БОСС") + ": " + tr(RUN_BOSS_NAMES[world.bossLap.coerceAtLeast(0) % 4]) + "!"
+                banner = tr("БОСС") + ": " + tr(RUN_BOSS_NAMES[world.bossLap.coerceAtLeast(0) % 4]) + "!"
             }
             "bossAtk" -> {
                 soundManager.play("sw_warn", volume = 0.7f, rate = 0.9f)
                 banner = when (world.bossAtk) {
-                    0 -> "ПРЫГАЙ! 🌊"
-                    1 -> "СБЕЙ ЗВЁЗДЫ! 🔥"
+                    0 -> "ПРЫГАЙ!"
+                    1 -> "СБЕЙ ЗВЁЗДЫ!"
                     2 -> "ПРЫГАЙ И ЖГИ!"
-                    else -> "СКЕЛЕТЫ ИДУТ! 👾"
+                    else -> "СКЕЛЕТЫ ИДУТ!"
                 }
             }
             "bossStrike" -> soundManager.play("sw_boom", volume = 0.7f, rate = 0.6f)
-            "bossOpen" -> { soundManager.play("zb_coin", volume = 0.8f, rate = 1.7f); banner = "🔥 ЩИТ СПАЛ — БЕЙ!" }
+            "bossOpen" -> { soundManager.play("zb_coin", volume = 0.8f, rate = 1.7f); banner = "ЩИТ СПАЛ — БЕЙ!" }
             "bossBlock" -> soundManager.play("sw_hit", volume = 0.7f, rate = 1.6f)
             "bossPhase" -> { soundManager.play("sw_rage", volume = 1f, rate = 1.0f); banner = "БОСС В ЯРОСТИ!" }
             "bossHit" -> { soundManager.play("zb_hurt", volume = 0.7f, rate = 0.7f); soundManager.play("fx_it_drp_${13 + Random.nextInt(4)}", volume = 0.6f) }
@@ -945,10 +981,10 @@ internal fun MonsterRunnerScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RunChip("🪙 $hudCoins")
-                    RunChip("📏 $hudDist м")
-                    RunChip("👾 $hudKills")
-                    RunChip("❤️".repeat(max(0, hudLives)))
+                    RunChipIcon(TablerIcons.Coin, "$hudCoins")
+                    RunChipIcon(TablerIcons.Ruler, "$hudDist м")
+                    RunChipIcon(TablerIcons.Alien, "$hudKills")
+                    RunLivesChip(hudLives)
                 }
                 // дорога до босса: где ты, какая локация, где босс
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -960,14 +996,19 @@ internal fun MonsterRunnerScreen(
                     ) {
                         Box(Modifier.size(width = (120f * hudProg.coerceIn(0.03f, 1f)).dp, height = 12.dp).background(Color(0xFF66BB6A), RoundedCornerShape(6.dp)))
                     }
-                    Text(RUN_BOSS_ICON[hudBossIdx], fontSize = 18.sp, modifier = Modifier.padding(start = 4.dp))
+                    Icon(RUN_BOSS_ICON[hudBossIdx], contentDescription = null, tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(20.dp))
                 }
             }
             RunRoundButton(
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 12.dp),
                 48.dp, Color.Black.copy(alpha = 0.45f),
                 { if (screen == RunScreen.PLAY) { soundPlayer.playPop(1.1f); screen = RunScreen.PAUSE } }
-            ) { Text("⏸", fontSize = 22.sp) }
+            ) {
+                Canvas(Modifier.size(20.dp)) {
+                    drawRect(Color.White, Offset(size.width * 0.20f, size.height * 0.18f), Size(size.width * 0.20f, size.height * 0.64f))
+                    drawRect(Color.White, Offset(size.width * 0.60f, size.height * 0.18f), Size(size.width * 0.20f, size.height * 0.64f))
+                }
+            }
 
             if (screen == RunScreen.PLAY) {
                 // кнопка огня с кольцом перезарядки
@@ -981,7 +1022,7 @@ internal fun MonsterRunnerScreen(
                         { if (screen == RunScreen.PLAY) world.fire() }
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("🔥", fontSize = 40.sp)
+                            Icon(TablerIcons.Flame, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
                             Text("ОГОНЬ", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color.White)
                         }
                     }
@@ -998,9 +1039,9 @@ internal fun MonsterRunnerScreen(
                         Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, end = 140.dp, bottom = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        RunChip("👆 Тап по экрану — прыжок (в воздухе — ещё раз)")
+                        RunChip("Тап по экрану — прыжок (в воздухе — ещё раз)")
                         Spacer(Modifier.height(4.dp))
-                        RunChip("🔥 Огонь или прыжок на голову — побеждай злодеев")
+                        RunChipIcon(TablerIcons.Flame, "Огонь или прыжок на голову — побеждай злодеев")
                     }
                 }
             }
@@ -1011,10 +1052,16 @@ internal fun MonsterRunnerScreen(
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 78.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        RUN_BOSS_ICON[hudBossIdx] + " " + tr(RUN_BOSS_NAMES[hudBossIdx]), fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 2.dp)
-                    )
+                    ) {
+                        Icon(RUN_BOSS_ICON[hudBossIdx], contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Text(
+                            tr(RUN_BOSS_NAMES[hudBossIdx]), fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White
+                        )
+                    }
                     Spacer(Modifier.height(3.dp))
                     Box(
                         Modifier.size(width = 220.dp, height = 16.dp)
@@ -1023,14 +1070,14 @@ internal fun MonsterRunnerScreen(
                         Box(Modifier.size(width = (220f * hudBossHp.coerceIn(0f, 1f)).dp, height = 16.dp).background(bCol, RoundedCornerShape(8.dp)))
                     }
                     Spacer(Modifier.height(3.dp))
-                    val st = when {
-                        hudBossState == 1 -> "⚠️ Приближается…"
-                        hudBossState == 3 -> "💥 Побеждён!"
-                        hudBossMode == 3 -> "🔥 ЩИТ СПАЛ — БЕЙ!"
-                        hudBossMode == 1 -> "⚠️ Готовит удар"
-                        else -> "🛡 Щит — жди, пока спадёт"
+                    val (stIcon, st) = when {
+                        hudBossState == 1 -> TablerIcons.Sparkles to "Приближается…"
+                        hudBossState == 3 -> TablerIcons.Bomb to "Побеждён!"
+                        hudBossMode == 3 -> TablerIcons.Flame to "ЩИТ СПАЛ — БЕЙ!"
+                        hudBossMode == 1 -> TablerIcons.Sparkles to "Готовит удар"
+                        else -> TablerIcons.Shield to "Щит — жди, пока спадёт"
                     }
-                    RunChip(st + "  " + "●".repeat(3 - hudBossPhase) + "○".repeat(hudBossPhase))
+                    RunChipIcon(stIcon, st + "  " + "●".repeat(3 - hudBossPhase) + "○".repeat(hudBossPhase))
                 }
             }
             if (banner.isNotEmpty() && screen == RunScreen.PLAY) {
@@ -1045,7 +1092,15 @@ internal fun MonsterRunnerScreen(
         if (screen == RunScreen.PAUSE) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 300.dp, title = "Пауза") {
-                    Text("$hudDist м   🪙 $hudCoins   👾 $hudKills", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("$hudDist м", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                        Spacer(Modifier.width(8.dp))
+                        Icon(TablerIcons.Coin, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(17.dp))
+                        Text("$hudCoins", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                        Spacer(Modifier.width(8.dp))
+                        Icon(TablerIcons.Alien, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(17.dp))
+                        Text("$hudKills", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
+                    }
                     Spacer(Modifier.height(6.dp))
                     KitLongButton(R.drawable.ui_btn_long_green, "Продолжить ▶", 180.dp, 15.sp) { soundPlayer.playPop(1.2f); screen = RunScreen.PLAY }
                     KitLongButton(R.drawable.ui_btn_long_blue, "Заново ↻", 150.dp, 13.sp) { soundPlayer.playPop(1.0f); begin() }
@@ -1061,10 +1116,20 @@ internal fun MonsterRunnerScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 KitWindow(width = 330.dp, title = "Забег") {
-                    Text(
-                        "👆 Тап — прыжок (в воздухе — двойной)\n🔥 Огонь или прыжок на голову бьёт злодеев\n💀 В конце круга — БОСС: бей, когда щит спадёт",
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(TablerIcons.Run, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(14.dp))
+                            Text("Тап — прыжок (в воздухе — двойной)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(TablerIcons.Flame, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(14.dp))
+                            Text("Огонь или прыжок на голову бьёт злодеев", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(TablerIcons.Ghost, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(14.dp))
+                            Text("В конце круга — БОСС: бей, когда щит спадёт", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center)
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text("С какого места бежать:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4A74))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1092,14 +1157,14 @@ internal fun MonsterRunnerScreen(
                             try { runPrefs(context).edit().putString("mw_last", heroSpecState.encode()).apply() } catch (e: Exception) { }
                         }
                     }
-                    KitLongButton(R.drawable.ui_btn_long_blue, "🎲 Случайный", 105.dp, 10.sp) {
+                    KitLongButton(R.drawable.ui_btn_long_blue, "Случайный", 105.dp, 10.sp) {
                         heroSpecState = randomFree(loadUnlocked(context))
                         heroAnim.squash = 0.8f
                         soundPlayer.playMagicSparkle()
                         try { runPrefs(context).edit().putString("mw_last", heroSpecState.encode()).apply() } catch (e: Exception) { }
                     }
                     if (onEdit != null) {
-                        KitLongButton(R.drawable.ui_btn_long_red, "🛠 Изменить", 105.dp, 10.sp) {
+                        KitLongButton(R.drawable.ui_btn_long_red, "Изменить", 105.dp, 10.sp) {
                             soundPlayer.playPop(1.3f); onEdit(heroSpecState)
                         }
                     }
@@ -1107,8 +1172,8 @@ internal fun MonsterRunnerScreen(
                 Spacer(Modifier.height(6.dp))
                 KitLongButton(R.drawable.ui_btn_long_green, "БЕЖАТЬ ▶", 220.dp, 22.sp) { begin() }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RunChip("🪙 $walletNow")
-                    if (best > 0) RunChip("🏆 рекорд: $best м")
+                    RunChipIcon(TablerIcons.Coin, "$walletNow")
+                    if (best > 0) RunChipIcon(TablerIcons.Trophy, "рекорд: $best м")
                 }
             }
         }
@@ -1116,16 +1181,20 @@ internal fun MonsterRunnerScreen(
         if (screen == RunScreen.WIN) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 330.dp, title = "Босс побеждён!") {
-                    Text(
-                        RUN_BOSS_ICON[hudBossIdx] + " " + tr(RUN_BOSS_NAMES[hudBossIdx]) + " " + tr("повержен!") + "   +40 🪙",
-                        fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(RUN_BOSS_ICON[hudBossIdx], contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(16.dp))
+                        Text(
+                            tr(RUN_BOSS_NAMES[hudBossIdx]) + " " + tr("повержен!") + "   +40",
+                            fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
+                        )
+                        Icon(TablerIcons.Coin, contentDescription = null, tint = Color(0xFF6A1B4D), modifier = Modifier.size(16.dp))
+                    }
                     Spacer(Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        RunStat("📏", "$resultDist", "метров")
-                        RunStat("🪙", "$resultCoins", "монет")
-                        RunStat("👾", "$resultKills", "злодеев")
-                        RunStat("💀", "$resultBosses", "боссов")
+                        RunStat(TablerIcons.Ruler, "$resultDist", "метров")
+                        RunStat(TablerIcons.Coin, "$resultCoins", "монет")
+                        RunStat(TablerIcons.Alien, "$resultKills", "злодеев")
+                        RunStat(TablerIcons.Ghost, "$resultBosses", "боссов")
                     }
                     Spacer(Modifier.height(4.dp))
                     KitLongButton(R.drawable.ui_btn_long_green, "Бежать дальше ▶", 190.dp, 15.sp) {
@@ -1143,17 +1212,22 @@ internal fun MonsterRunnerScreen(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 330.dp, title = if (newBest) "Рекорд!" else "Конец забега") {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        RunStat("📏", "$resultDist", "метров")
-                        RunStat("🪙", "$resultCoins", "монет")
-                        RunStat("👾", "$resultKills", "злодеев")
-                        RunStat("💀", "$resultBosses", "боссов")
+                        RunStat(TablerIcons.Ruler, "$resultDist", "метров")
+                        RunStat(TablerIcons.Coin, "$resultCoins", "монет")
+                        RunStat(TablerIcons.Alien, "$resultKills", "злодеев")
+                        RunStat(TablerIcons.Ghost, "$resultBosses", "боссов")
                     }
-                    if (!newBest && best > 0) Text("🏆 рекорд: $best м", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4A74))
+                    if (!newBest && best > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(TablerIcons.Trophy, contentDescription = null, tint = Color(0xFF8E4A74), modifier = Modifier.size(14.dp))
+                            Text("рекорд: $best м", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4A74))
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 15.sp) { begin() }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         KitLongButton(R.drawable.ui_btn_long_blue, "В меню", 100.dp, 11.sp) { screen = RunScreen.MENU }
-                        if (onEdit != null) KitLongButton(R.drawable.ui_btn_long_red, "🛠 Изменить", 100.dp, 11.sp) { onEdit(heroSpecState) }
+                        if (onEdit != null) KitLongButton(R.drawable.ui_btn_long_red, "Изменить", 100.dp, 11.sp) { onEdit(heroSpecState) }
                     }
                 }
             }

@@ -320,9 +320,9 @@ fun DecorLayer(
                         .then(tapModifier)
                         .testTag("decor_item_${spec.kind.name.lowercase()}")
                 ) {
-                    Text(
-                        text = spec.kind.defaultEmoji,
-                        fontSize = (displaySizeDp * 0.72f).sp
+                    DecorIcon(
+                        kind = spec.kind,
+                        modifier = Modifier.fillMaxSize().padding(2.dp)
                     )
                 }
             }

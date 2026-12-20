@@ -571,6 +571,7 @@ private fun SkWarnIcon(modifier: Modifier = Modifier.size(30.dp)) {
     }
 }
 
+@Composable
 private fun SkChip(text: String) {
     Box(
         Modifier

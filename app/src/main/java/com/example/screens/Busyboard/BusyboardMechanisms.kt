@@ -59,7 +59,6 @@ private class LatchState {
 @Composable
 internal fun BbLatch(ctx: BbCtx, modifier: Modifier = Modifier) {
     val st = remember { LatchState() }
-    val paint = remember { bbEmojiPaint() }
     val dens = LocalDensity.current.density
 
     val afterMove = remember {
@@ -134,7 +133,7 @@ internal fun BbLatch(ctx: BbCtx, modifier: Modifier = Modifier) {
         drawRoundRect(Color(0xFF3B2A4A), Offset(fx0, fy0), Size(fx1 - fx0, fy1 - fy0), CornerRadius(10 * d, 10 * d))
         val ecx = (fx0 + fx1) / 2f
         val ecy = (fy0 + fy1) / 2f + (1f - st.pop) * h * 0.05f
-        bbEmoji("🐥", ecx, ecy, min(fx1 - fx0, fy1 - fy0) * 0.7f * (0.4f + 0.6f * st.pop), paint, st.pop)
+        bbSymbol(BbSymbol.CHICK, ecx, ecy, min(fx1 - fx0, fy1 - fy0) * 0.7f * (0.4f + 0.6f * st.pop), st.pop)
         val leafW = (fx1 - fx0) * (1f - 0.88f * x)
         drawRoundRect(WoodLight, Offset(fx0, fy0), Size(leafW, fy1 - fy0), CornerRadius(10 * d, 10 * d))
         drawRoundRect(ColorInk, Offset(fx0, fy0), Size(leafW, fy1 - fy0), CornerRadius(10 * d, 10 * d), style = Stroke(3 * d))
@@ -306,7 +305,7 @@ internal fun BbSwitch(ctx: BbCtx, modifier: Modifier = Modifier) {
 
 // ═════════════════════════════ 3. МОЛНИЯ С СЮРПРИЗОМ ═════════════════════════════
 
-private val ZIP_TOYS = listOf("🧸", "🦆", "🐙", "🚗", "🦄", "🐶")
+private val ZIP_TOYS = listOf(BbSymbol.BEAR, BbSymbol.DUCK, BbSymbol.OCTOPUS, BbSymbol.CAR, BbSymbol.UNICORN, BbSymbol.DOG)
 
 private class ZipperState {
     var p = 0f
@@ -323,7 +322,6 @@ private class ZipperState {
 @Composable
 internal fun BbZipper(ctx: BbCtx, modifier: Modifier = Modifier) {
     val st = remember { ZipperState() }
-    val paint = remember { bbEmojiPaint() }
     val dens = LocalDensity.current.density
 
     val tick = rememberBbTick { dt ->
@@ -407,7 +405,7 @@ internal fun BbZipper(ctx: BbCtx, modifier: Modifier = Modifier) {
             drawRect(Color(0xFF3B2A4A))
             val toyY = ys - (ys - y0) * 0.45f - (1f - st.toyPop) * 14 * d
             val toySize = min(gmax * 1.5f, (ys - y0) * 0.9f) * (0.3f + 0.7f * st.toyPop)
-            if (st.toyPop > 0.02f) bbEmoji(ZIP_TOYS[(max(st.opens, 1) - 1) % ZIP_TOYS.size], cx, toyY, toySize, paint, st.toyPop)
+            if (st.toyPop > 0.02f) bbSymbol(ZIP_TOYS[(max(st.opens, 1) - 1) % ZIP_TOYS.size], cx, toyY, toySize, st.toyPop)
         }
 
         // зубчики: раздвинуты над замочком, сцеплены под ним
@@ -448,7 +446,7 @@ internal fun BbZipper(ctx: BbCtx, modifier: Modifier = Modifier) {
 
 // ═════════════════════════════ 4. ЗАМОК И КЛЮЧ ═════════════════════════════
 
-private val PRIZES = listOf("🍬", "🌟", "🎁", "🍓", "🎈")
+private val PRIZES = listOf(BbSymbol.CANDY, BbSymbol.STAR, BbSymbol.GIFT, BbSymbol.STRAWBERRY, BbSymbol.BALLOON)
 
 private class KeyLockState {
     var phase = 0              // 0 — ключ свободен, 1 — поворачивается, 2 — открыто
@@ -470,7 +468,6 @@ private class KeyLockState {
 @Composable
 internal fun BbKeyLock(ctx: BbCtx, modifier: Modifier = Modifier) {
     val st = remember { KeyLockState() }
-    val paint = remember { bbEmojiPaint() }
     val dens = LocalDensity.current.density
 
     fun homeX() = st.w * 0.22f
@@ -575,7 +572,7 @@ internal fun BbKeyLock(ctx: BbCtx, modifier: Modifier = Modifier) {
         val pop = st.lid
         if (pop > 0.05f) {
             val py = by0 - (h * 0.04f + pop * h * 0.10f)
-            bbEmoji(PRIZES[(max(st.opens, 1) - 1) % PRIZES.size], cx, py, min(w, h) * 0.30f * (0.4f + 0.6f * pop), paint, pop)
+            bbSymbol(PRIZES[(max(st.opens, 1) - 1) % PRIZES.size], cx, py, min(w, h) * 0.30f * (0.4f + 0.6f * pop), pop)
         }
         bbPlate(Offset(bx0, by0), Size(bx1 - bx0, by1 - by0), 12 * d, WoodLight, 3 * d)
         for (i in 1..3) drawLine(WoodDark.copy(alpha = 0.5f), Offset(bx0 + (bx1 - bx0) * i / 4f, by0 + 6 * d), Offset(bx0 + (bx1 - bx0) * i / 4f, by1 - 6 * d), strokeWidth = 3 * d)

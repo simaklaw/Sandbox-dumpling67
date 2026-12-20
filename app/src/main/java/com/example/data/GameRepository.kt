@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.room.withTransaction
 import com.example.data.local.AppDatabase
 import com.example.data.local.BlindBoxRewardDao
 import com.example.data.local.BlindBoxRewardEntity
@@ -551,17 +552,19 @@ class GameRepository(context: Context) {
                 selectedLocation = RunnerLocation.KITCHEN
             )
         )
-        // 3. Room: рекорды, награды, коллекции, инвентарь; стартовые записи возвращаем.
+        // 3. Room: атомарная транзакция — либо очищается всё и возвращаются стартовые записи, либо ничего.
         ioScope.launch {
             try {
-                dao.clearScores()
-                blindBoxDao.clearAllRewards()
-                playerInventoryDao.clearAll()
-                pelmenVariantDao.clearAll()
-                unlockedSkinDao.clearAll()
-                stickerDao.relockAll()
-                gameSaveDao.deleteSave("active_slot")
-                ensureDefaults()
+                database.withTransaction {
+                    dao.clearScores()
+                    blindBoxDao.clearAllRewards()
+                    playerInventoryDao.clearAll()
+                    pelmenVariantDao.clearAll()
+                    unlockedSkinDao.clearAll()
+                    stickerDao.relockAll()
+                    gameSaveDao.deleteSave("active_slot")
+                    ensureDefaults()
+                }
             } catch (e: Exception) {
                 android.util.Log.e("GameRepository", "resetProgress db error: ${e.message}", e)
             }

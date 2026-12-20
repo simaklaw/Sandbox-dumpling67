@@ -8,6 +8,7 @@ import com.example.data.local.RunnerHighScoreEntity
 import com.example.data.local.UnlockedSkinEntity
 import com.example.model.GameState
 import com.example.data.GameRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,13 +95,18 @@ class ProgressResetTest {
 
         repo.resetProgress()
 
-        // Room-очистка идёт в ioScope — ждём, пока состояние сойдётся
+        // Room-очистка идёт в ioScope — ждём, пока всё очистится и заново посеются стартовые записи
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
             val scores = db.runnerHighScoreDao().getTopScores().firstSync()
             val stickers = db.stickerDao().getAllStickersList()
-            val skins = db.unlockedSkinDao().getSkinById("extra_skin")
-            if (scores.isEmpty() && stickers.none { it.isUnlocked } && skins == null) break
+            val extraSkin = db.unlockedSkinDao().getSkinById("extra_skin")
+            val starterSkin = db.unlockedSkinDao().getSkinById("pelmen_skin_01")
+            val starterVariant = db.pelmenVariantDao().getVariantSync("pelmen_six")
+            val item = db.playerInventoryDao().getItemById("item_1")
+            if (scores.isEmpty() && stickers.none { it.isUnlocked } && extraSkin == null &&
+                starterSkin != null && starterVariant != null && item == null
+            ) break
             Thread.sleep(50)
         }
 
@@ -120,4 +126,4 @@ class ProgressResetTest {
 
 /** Первое значение Flow синхронно (для проверок в тесте). */
 private fun <T> kotlinx.coroutines.flow.Flow<T>.firstSync(): T =
-    kotlinx.coroutines.runBlocking { kotlinx.coroutines.flow.first(this@firstSync) }
+    kotlinx.coroutines.runBlocking { first() }

@@ -36,18 +36,17 @@ enum class CatapultZone(
  * 🎯 Interactive flight bonus / obstacle kinds
  */
 enum class CatapultBonusKind(
-    val defaultEmoji: String,
     val soundName: String,
     val radiusDp: Float
 ) {
-    STAR("⭐", "star_collect", 26f),
-    CLOUD_TRAMPOLINE("☁️", "cloud_bounce", 48f),
-    BALLOON_BUNDLE("🎈", "balloon_boost", 40f),
-    BIRD("🐦", "bird_tweet", 32f),
-    KITE("🪁", "kite_swoosh", 42f),
-    RAINBOW("🌈", "rainbow_slide", 58f),
-    UFO("🛸", "ufo_hello", 44f),
-    MOON_FACE("🌝", "chime", 50f)
+    STAR("star_collect", 26f),
+    CLOUD_TRAMPOLINE("cloud_bounce", 48f),
+    BALLOON_BUNDLE("balloon_boost", 40f),
+    BIRD("bird_tweet", 32f),
+    KITE("kite_swoosh", 42f),
+    RAINBOW("rainbow_slide", 58f),
+    UFO("ufo_hello", 44f),
+    MOON_FACE("chime", 50f)
 }
 
 /**

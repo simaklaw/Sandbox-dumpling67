@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.Color
 enum class HeroSkin(
     val id: String,
     val title: String,
-    val iconEmoji: String,
     val baseColor: Color,
     val shadeColor: Color,
     val highlightColor: Color
@@ -20,7 +19,6 @@ enum class HeroSkin(
     PELMEN(
         id = "skin_pelmen",
         title = "Пельмешек",
-        iconEmoji = "🥟",
         baseColor = Color(0xFFFFD27A),
         shadeColor = Color(0xFFE6A833),
         highlightColor = Color(0xFFFFE8B3)
@@ -28,7 +26,6 @@ enum class HeroSkin(
     KOLOBOK(
         id = "skin_kolobok",
         title = "Колобок",
-        iconEmoji = "🍞",
         baseColor = Color(0xFFFFB92E),
         shadeColor = Color(0xFFD99300),
         highlightColor = Color(0xFFFFE082)
@@ -36,7 +33,6 @@ enum class HeroSkin(
     ZEFIR(
         id = "skin_zefir",
         title = "Зефир",
-        iconEmoji = "🍬",
         baseColor = Color(0xFFFF9EBB),
         shadeColor = Color(0xFFD96B8C),
         highlightColor = Color(0xFFFFCCE0)
@@ -44,7 +40,6 @@ enum class HeroSkin(
     FACE(
         id = "skin_face",
         title = "Рожица",
-        iconEmoji = "🙂",
         baseColor = Color(0xFFFFE14D),
         shadeColor = Color(0xFFD9BB00),
         highlightColor = Color(0xFFFFF299)
@@ -70,10 +65,10 @@ enum class HeroExpression(val priority: Int, val durationMs: Long = 0L) {
 /**
  * Wardrobe Slots: Head, Face, Neck.
  */
-enum class WardrobeSlot(val title: String, val emoji: String) {
-    HEAD("Шапки", "🎩"),
-    FACE("Лицо", "👓"),
-    NECK("Шея", "🎀")
+enum class WardrobeSlot(val title: String) {
+    HEAD("Шапки"),
+    FACE("Лицо"),
+    NECK("Шея")
 }
 
 /**
@@ -83,7 +78,6 @@ data class WardrobeItem(
     val id: String,
     val slot: WardrobeSlot,
     val name: String,
-    val iconEmoji: String,
     val isDefaultUnlocked: Boolean = false
 )
 
@@ -93,24 +87,24 @@ data class WardrobeItem(
 object SquishCatalog {
     val ALL_ITEMS = listOf(
         // HEAD (Hats & Flowers)
-        WardrobeItem("hat_party", WardrobeSlot.HEAD, "Колпачок", "🎉", isDefaultUnlocked = true),
-        WardrobeItem("hat_crown", WardrobeSlot.HEAD, "Корона", "👑"),
-        WardrobeItem("hat_chef", WardrobeSlot.HEAD, "Повар", "👨‍🍳"),
-        WardrobeItem("hat_flower", WardrobeSlot.HEAD, "Цветочек", "🌸"),
-        WardrobeItem("hat_cap", WardrobeSlot.HEAD, "Кепка", "🧢"),
+        WardrobeItem("hat_party", WardrobeSlot.HEAD, "Колпачок", isDefaultUnlocked = true),
+        WardrobeItem("hat_crown", WardrobeSlot.HEAD, "Корона"),
+        WardrobeItem("hat_chef", WardrobeSlot.HEAD, "Повар"),
+        WardrobeItem("hat_flower", WardrobeSlot.HEAD, "Цветочек"),
+        WardrobeItem("hat_cap", WardrobeSlot.HEAD, "Кепка"),
 
         // FACE (Glasses & Mustache)
-        WardrobeItem("face_sunglasses", WardrobeSlot.FACE, "Очки", "🕶️", isDefaultUnlocked = true),
-        WardrobeItem("face_nerd_glasses", WardrobeSlot.FACE, "Умные очки", "👓"),
-        WardrobeItem("face_mustache", WardrobeSlot.FACE, "Усы", "🥸"),
-        WardrobeItem("face_star_mask", WardrobeSlot.FACE, "Звёздные очки", "⭐"),
-        WardrobeItem("face_blush", WardrobeSlot.FACE, "Румянец", "💖"),
+        WardrobeItem("face_sunglasses", WardrobeSlot.FACE, "Очки", isDefaultUnlocked = true),
+        WardrobeItem("face_nerd_glasses", WardrobeSlot.FACE, "Умные очки"),
+        WardrobeItem("face_mustache", WardrobeSlot.FACE, "Усы"),
+        WardrobeItem("face_star_mask", WardrobeSlot.FACE, "Звёздные очки"),
+        WardrobeItem("face_blush", WardrobeSlot.FACE, "Румянец"),
 
         // NECK (Bowties, Medals, Ribbons)
-        WardrobeItem("neck_bowtie", WardrobeSlot.NECK, "Бабочка", "🎀", isDefaultUnlocked = true),
-        WardrobeItem("neck_medal", WardrobeSlot.NECK, "Медаль", "🥇"),
-        WardrobeItem("neck_bell", WardrobeSlot.NECK, "Бубенчик", "🔔"),
-        WardrobeItem("neck_scarf", WardrobeSlot.NECK, "Шарфик", "🧣")
+        WardrobeItem("neck_bowtie", WardrobeSlot.NECK, "Бабочка", isDefaultUnlocked = true),
+        WardrobeItem("neck_medal", WardrobeSlot.NECK, "Медаль"),
+        WardrobeItem("neck_bell", WardrobeSlot.NECK, "Бубенчик"),
+        WardrobeItem("neck_scarf", WardrobeSlot.NECK, "Шарфик")
     )
 }
 

@@ -74,9 +74,9 @@ private const val ACT_PLATE = 3
 private const val ACT_TRASH = 4
 private const val ACT_GUEST = 5
 
-private class CkPart(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val size: Float, val color: Color, val text: String? = null, val g: Float = 200f)
+private class CkPart(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val size: Float, val color: Color, val glyph: CkGlyph? = null, val g: Float = 200f)
 private class CkFloat(val x: Float, var y: Float, val text: String, var life: Float, val color: Color)
-private class CkFly(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val text: String, var t: Float = 0f)
+private class CkFly(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val items: List<CFam>, var t: Float = 0f)
 private class CkAct(val kind: Int, val idx: Int)
 
 private class CkChef {
@@ -100,7 +100,7 @@ private class CkRef {
     val parts = ArrayList<CkPart>()
     val floats = ArrayList<CkFloat>()
     val flies = ArrayList<CkFly>()
-    var pendingFly: String? = null
+    var pendingFly: List<CFam>? = null
     var anim = 0f
     var idle = 0f
     var knife = 0f
@@ -131,6 +131,281 @@ private class CkLayout(val lw: Float, val lh: Float, val seatsN: Int, val panN: 
 
 private fun lerpC(a: Color, b: Color, t: Float) = lerp(a, b, t.coerceIn(0f, 1f))
 private val ckInk = Color(CK_INK)
+
+// Рисованные символы кухни вместо системных эмодзи: продукты, гости-зверята,
+// эмоции и служебные значки. Рисуются в боксе -50..50 и масштабируются.
+private enum class CkGlyph {
+    CARROT, MUSHROOM, CHEESE, SAUSAGE, APPLE,
+    BUNNY, BEAR, CAT, DOG, FOX, PANDA,
+    LOVED, LIKED, MEH, SAD,
+    STAR, PARTY, SPARKLE, SMOKE, PLATE, CHAIR, TRASH, FLOWER, KNIFE, PAN, FINGER,
+    HOURGLASS, MAGNET, BOOK, QUESTION
+}
+
+private val CFam.glyph: CkGlyph get() = when (this) {
+    CFam.VEG -> CkGlyph.CARROT; CFam.MUSH -> CkGlyph.MUSHROOM; CFam.CHEESE -> CkGlyph.CHEESE
+    CFam.SAUS -> CkGlyph.SAUSAGE; CFam.FRUIT -> CkGlyph.APPLE
+}
+private val CGuest.glyph: CkGlyph get() = when (this) {
+    CGuest.BUNNY -> CkGlyph.BUNNY; CGuest.BEAR -> CkGlyph.BEAR; CGuest.CAT -> CkGlyph.CAT
+    CGuest.DOG -> CkGlyph.DOG; CGuest.FOX -> CkGlyph.FOX; CGuest.PANDA -> CkGlyph.PANDA
+}
+private val CReact.glyph: CkGlyph get() = when (this) {
+    CReact.LOVED -> CkGlyph.LOVED; CReact.LIKED -> CkGlyph.LIKED; CReact.MEH -> CkGlyph.MEH; CReact.SAD -> CkGlyph.SAD
+}
+private val CMod.glyph: CkGlyph get() = when (this) {
+    CMod.GOLD -> CkGlyph.SPARKLE; CMod.PATIENCE -> CkGlyph.HOURGLASS; CMod.FAVS -> CkGlyph.MAGNET
+    CMod.STOVE -> CkGlyph.PAN; CMod.KNIFE -> CkGlyph.KNIFE
+}
+
+@Composable
+private fun CkGlyphIcon(kind: CkGlyph, modifier: Modifier = Modifier, dim: Boolean = false) {
+    Canvas(modifier) { drawGlyph(kind, size.width / 2f, size.height / 2f, size.minDimension, if (dim) 0.28f else 1f) }
+}
+
+private fun DrawScope.drawGlyph(kind: CkGlyph, cx: Float, cy: Float, sz: Float, alpha: Float = 1f, sc: Float = 1f) {
+    val a = alpha.coerceIn(0f, 1f)
+    fun c(col: Color) = col.copy(alpha = a * col.alpha)
+    val ink = ckInk.copy(alpha = a)
+    withTransform({ translate(cx, cy); scale(sz / 100f * sc, sz / 100f * sc, Offset.Zero) }) {
+        val sw = 5f
+        fun eye(x: Float, y: Float, r: Float = 4.5f) {
+            drawCircle(Color.White.copy(alpha = a), r * 1.5f, Offset(x, y)); drawCircle(ink, r, Offset(x, y))
+        }
+        fun smile(wd: Float = 20f, y: Float = 8f) =
+            drawArc(ink, 20f, 140f, false, Offset(-wd / 2f, y - wd / 2.4f), Size(wd, wd * 0.8f), style = Stroke(sw * 0.7f, cap = StrokeCap.Round))
+        when (kind) {
+            CkGlyph.CARROT -> {
+                drawLine(c(Color(0xFF66BB6A)), Offset(0f, -22f), Offset(-14f, -44f), 7f, StrokeCap.Round)
+                drawLine(c(Color(0xFF66BB6A)), Offset(2f, -24f), Offset(4f, -46f), 7f, StrokeCap.Round)
+                drawLine(c(Color(0xFF66BB6A)), Offset(4f, -22f), Offset(18f, -42f), 7f, StrokeCap.Round)
+                val body = Path().apply { moveTo(-17f, -24f); lineTo(17f, -24f); lineTo(3f, 44f); quadraticTo(0f, 50f, -3f, 44f); close() }
+                drawPath(body, c(Color(0xFFFF8A3D))); drawPath(body, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                drawLine(ink, Offset(-8f, -6f), Offset(4f, -6f), 3.5f, StrokeCap.Round)
+                drawLine(ink, Offset(-3f, 10f), Offset(8f, 10f), 3.5f, StrokeCap.Round)
+            }
+            CkGlyph.MUSHROOM -> {
+                drawRoundRect(c(Color(0xFFF3E2C7)), Offset(-12f, 2f), Size(24f, 36f), CornerRadius(9f))
+                drawRoundRect(ink, Offset(-12f, 2f), Size(24f, 36f), CornerRadius(9f), style = Stroke(sw))
+                drawArc(c(Color(0xFFE53935)), -180f, 180f, true, Offset(-44f, -40f), Size(88f, 80f))
+                drawArc(ink, -180f, 180f, true, Offset(-44f, -40f), Size(88f, 80f), style = Stroke(sw))
+                drawCircle(Color.White.copy(alpha = a), 8f, Offset(-20f, -22f)); drawCircle(Color.White.copy(alpha = a), 6f, Offset(14f, -14f)); drawCircle(Color.White.copy(alpha = a), 5f, Offset(2f, -30f))
+            }
+            CkGlyph.CHEESE -> {
+                val wedge = Path().apply { moveTo(-44f, 26f); lineTo(42f, 26f); lineTo(-44f, -24f); close() }
+                drawPath(wedge, c(Color(0xFFFFD54F))); drawPath(wedge, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                drawCircle(c(Color(0xFFFFB300)), 8f, Offset(-16f, 10f)); drawCircle(c(Color(0xFFFFB300)), 6f, Offset(10f, 14f)); drawCircle(c(Color(0xFFFFB300)), 5f, Offset(-26f, -6f))
+            }
+            CkGlyph.SAUSAGE -> {
+                drawRoundRect(c(Color(0xFFE5735F)), Offset(-42f, -14f), Size(84f, 28f), CornerRadius(14f))
+                drawRoundRect(ink, Offset(-42f, -14f), Size(84f, 28f), CornerRadius(14f), style = Stroke(sw))
+                drawLine(ink, Offset(-50f, 0f), Offset(-42f, 0f), 5f, StrokeCap.Round); drawLine(ink, Offset(42f, 0f), Offset(50f, 0f), 5f, StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = a * 0.75f), Offset(-26f, -5f), Offset(22f, -5f), 5f, StrokeCap.Round)
+            }
+            CkGlyph.APPLE -> {
+                drawLine(c(Color(0xFF795548)), Offset(0f, -18f), Offset(4f, -38f), 6f, StrokeCap.Round)
+                drawOval(c(Color(0xFF66BB6A)), Offset(4f, -46f), Size(28f, 15f))
+                drawCircle(c(Color(0xFFE53935)), 32f, Offset(-11f, 6f)); drawCircle(c(Color(0xFFE53935)), 32f, Offset(11f, 6f)); drawCircle(c(Color(0xFFE53935)), 30f, Offset(0f, -4f))
+                drawCircle(ink, 34f, Offset(0f, 2f), style = Stroke(sw))
+                drawOval(Color.White.copy(alpha = a * 0.8f), Offset(-22f, -14f), Size(13f, 20f))
+            }
+            CkGlyph.BUNNY -> {
+                for (k in -1..1 step 2) {
+                    drawOval(c(Color(0xFFF5F5F5)), Offset(k * 16f - 9f, -50f), Size(18f, 46f))
+                    drawOval(ink, Offset(k * 16f - 9f, -50f), Size(18f, 46f), style = Stroke(sw))
+                    drawOval(c(Color(0xFFF8BBD0)), Offset(k * 16f - 4.5f, -42f), Size(9f, 30f))
+                }
+                drawCircle(c(Color(0xFFF5F5F5)), 34f, Offset(0f, 10f)); drawCircle(ink, 34f, Offset(0f, 10f), style = Stroke(sw))
+                eye(-12f, 2f); eye(12f, 2f)
+                drawCircle(c(Color(0xFFFF8FB3)), 4.5f, Offset(0f, 13f)); smile(16f, 18f)
+                drawCircle(Color.White.copy(alpha = a), 5f, Offset(-2.5f, 26f)); drawRect(ink, Offset(-1f, 22f), Size(2f, 9f))
+            }
+            CkGlyph.BEAR -> {
+                for (k in -1..1 step 2) { drawCircle(c(Color(0xFFA87C50)), 14f, Offset(k * 26f, -24f)); drawCircle(ink, 14f, Offset(k * 26f, -24f), style = Stroke(sw)); drawCircle(c(Color(0xFFF3E2C7)), 7f, Offset(k * 26f, -24f)) }
+                drawCircle(c(Color(0xFFA87C50)), 36f, Offset(0f, 6f)); drawCircle(ink, 36f, Offset(0f, 6f), style = Stroke(sw))
+                drawOval(c(Color(0xFFF3E2C7)), Offset(-15f, 12f), Size(30f, 22f))
+                eye(-13f, -4f); eye(13f, -4f); drawOval(ink, Offset(-6f, 13f), Size(12f, 8f)); smile(16f, 24f)
+            }
+            CkGlyph.CAT -> {
+                for (k in -1..1 step 2) {
+                    val ear = Path().apply { moveTo(k * 30f - 12f, -16f); lineTo(k * 32f, -44f); lineTo(k * 10f, -28f); close() }
+                    drawPath(ear, c(Color(0xFFFFB74D))); drawPath(ear, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                }
+                drawCircle(c(Color(0xFFFFB74D)), 35f, Offset(0f, 8f)); drawCircle(ink, 35f, Offset(0f, 8f), style = Stroke(sw))
+                eye(-13f, 0f); eye(13f, 0f); drawCircle(c(Color(0xFFFF8FB3)), 4f, Offset(0f, 12f)); smile(15f, 17f)
+                for (k in -1..1 step 2) { drawLine(ink, Offset(k * 20f, 12f), Offset(k * 38f, 8f), 3f, StrokeCap.Round); drawLine(ink, Offset(k * 20f, 18f), Offset(k * 38f, 20f), 3f, StrokeCap.Round) }
+            }
+            CkGlyph.DOG -> {
+                for (k in -1..1 step 2) { drawOval(c(Color(0xFF8D6E63)), Offset(k * 34f - 11f, -26f), Size(22f, 40f)); drawOval(ink, Offset(k * 34f - 11f, -26f), Size(22f, 40f), style = Stroke(sw)) }
+                drawCircle(c(Color(0xFFF3E2C7)), 35f, Offset(0f, 8f)); drawCircle(ink, 35f, Offset(0f, 8f), style = Stroke(sw))
+                drawOval(Color.White.copy(alpha = a), Offset(-14f, 12f), Size(28f, 22f))
+                eye(-13f, -2f); eye(13f, -2f); drawOval(ink, Offset(-6f, 13f), Size(12f, 8f)); smile(16f, 24f)
+                drawRoundRect(c(Color(0xFFFF8FB3)), Offset(-5f, 27f), Size(10f, 12f), CornerRadius(5f))
+            }
+            CkGlyph.FOX -> {
+                for (k in -1..1 step 2) {
+                    val ear = Path().apply { moveTo(k * 32f - 13f, -14f); lineTo(k * 36f, -46f); lineTo(k * 9f, -26f); close() }
+                    drawPath(ear, c(Color(0xFFFF8A3D))); drawPath(ear, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                }
+                drawCircle(c(Color(0xFFFF8A3D)), 35f, Offset(0f, 6f)); drawCircle(ink, 35f, Offset(0f, 6f), style = Stroke(sw))
+                val muzzle = Path().apply { moveTo(-24f, 14f); quadraticTo(0f, 42f, 24f, 14f); quadraticTo(10f, 8f, 0f, 10f); quadraticTo(-10f, 8f, -24f, 14f); close() }
+                drawPath(muzzle, Color.White.copy(alpha = a))
+                eye(-13f, -4f); eye(13f, -4f); drawOval(ink, Offset(-5f, 16f), Size(10f, 7f)); smile(14f, 25f)
+            }
+            CkGlyph.PANDA -> {
+                for (k in -1..1 step 2) { drawCircle(ink, 15f, Offset(k * 27f, -24f)) }
+                drawCircle(Color.White.copy(alpha = a), 36f, Offset(0f, 6f)); drawCircle(ink, 36f, Offset(0f, 6f), style = Stroke(sw))
+                for (k in -1..1 step 2) drawOval(ink, Offset(k * 14f - 9f, -12f), Size(18f, 24f))
+                drawCircle(Color.White.copy(alpha = a), 3f, Offset(-14f, -3f)); drawCircle(Color.White.copy(alpha = a), 3f, Offset(14f, -3f))
+                drawOval(ink, Offset(-5f, 12f), Size(10f, 7f)); smile(15f, 22f)
+            }
+            CkGlyph.LOVED, CkGlyph.LIKED, CkGlyph.MEH, CkGlyph.SAD -> {
+                drawCircle(c(Color(0xFFFFD54F)), 38f, Offset(0f, 0f)); drawCircle(ink, 38f, Offset(0f, 0f), style = Stroke(sw))
+                when (kind) {
+                    CkGlyph.LOVED -> {
+                        for (k in -1..1 step 2) {
+                            val heart = Path().apply {
+                                moveTo(k * 15f, 2f)
+                                cubicTo(k * 15f - 14f, -14f, k * 15f - 3f, -20f, k * 15f, -10f)
+                                cubicTo(k * 15f + 3f, -20f, k * 15f + 14f, -14f, k * 15f, 2f)
+                            }
+                            drawPath(heart, c(Color(0xFFE53935)))
+                        }
+                        drawOval(c(Color(0xFF8E2434)), Offset(-10f, 12f), Size(20f, 14f))
+                    }
+                    CkGlyph.LIKED -> {
+                        for (k in -1..1 step 2) drawArc(ink, -190f, 160f, false, Offset(k * 15f - 8f, -18f), Size(16f, 14f), style = Stroke(4.5f, cap = StrokeCap.Round))
+                        drawOval(c(Color(0xFF8E2434)), Offset(-11f, 8f), Size(22f, 15f))
+                        drawRoundRect(c(Color(0xFFFF8FB3)), Offset(-6f, 17f), Size(16f, 9f), CornerRadius(4f))
+                    }
+                    CkGlyph.MEH -> { eye(-14f, -8f); eye(14f, -8f); smile(20f, 10f) }
+                    else -> {
+                        eye(-14f, -8f); eye(14f, -8f)
+                        drawArc(ink, 200f, 140f, false, Offset(-10f, 10f), Size(20f, 14f), style = Stroke(4.5f, cap = StrokeCap.Round))
+                    }
+                }
+            }
+            CkGlyph.STAR -> {
+                val star = Path()
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 0) 44f else 19f
+                    val ang = (-90 + i * 36) * (PI.toFloat() / 180f)
+                    val x = kotlin.math.cos(ang) * r; val y = kotlin.math.sin(ang) * r
+                    if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+                }
+                star.close()
+                drawPath(star, c(Color(0xFFFFD54F))); drawPath(star, ink, style = Stroke(sw, cap = StrokeCap.Round))
+            }
+            CkGlyph.PARTY -> {
+                val popper = Path().apply { moveTo(-34f, 40f); lineTo(-6f, 8f); lineTo(16f, 30f); close() }
+                drawPath(popper, c(Color(0xFFFF8BCB))); drawPath(popper, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                drawLine(ink, Offset(-24f, 18f), Offset(-4f, 28f), 4f, StrokeCap.Round)
+                val cols = listOf(Color(0xFFFFD54F), Color(0xFF6EC3FF), Color(0xFF8FE388), Color(0xFFFF8A3D))
+                val pts = listOf(Offset(-24f, -26f), Offset(-2f, -38f), Offset(20f, -28f), Offset(30f, -8f), Offset(-34f, -10f))
+                for ((i, p0) in pts.withIndex()) drawRoundRect(c(cols[i % cols.size]), Offset(p0.x - 6f, p0.y - 3f), Size(12f, 6f), CornerRadius(3f))
+            }
+            CkGlyph.SPARKLE -> {
+                fun spark(x: Float, y: Float, r: Float) {
+                    val sp = Path().apply {
+                        moveTo(x, y - r); quadraticTo(x, y, x + r, y); quadraticTo(x, y, x, y + r); quadraticTo(x, y, x - r, y); quadraticTo(x, y, x, y - r); close()
+                    }
+                    drawPath(sp, c(Color(0xFFFFD54F))); drawPath(sp, ink, style = Stroke(3.5f, cap = StrokeCap.Round))
+                }
+                spark(-8f, 6f, 34f); spark(26f, -22f, 18f); spark(28f, 26f, 13f)
+            }
+            CkGlyph.SMOKE -> {
+                val gray = c(Color(0xFFB0BEC5))
+                drawCircle(gray, 15f, Offset(-18f, 12f)); drawCircle(gray, 19f, Offset(0f, 4f)); drawCircle(gray, 14f, Offset(18f, 13f)); drawCircle(gray, 12f, Offset(4f, -14f))
+                drawArc(ink, -170f, 150f, false, Offset(-19f, -26f), Size(46f, 40f), style = Stroke(4f, cap = StrokeCap.Round))
+            }
+            CkGlyph.PLATE -> {
+                drawOval(Color.White.copy(alpha = a), Offset(-42f, -16f), Size(84f, 34f))
+                drawOval(ink, Offset(-42f, -16f), Size(84f, 34f), style = Stroke(sw))
+                drawOval(c(Color(0xFFECEFF1)), Offset(-26f, -9f), Size(52f, 20f))
+                drawOval(ink, Offset(-26f, -9f), Size(52f, 20f), style = Stroke(3f))
+                for (k in -1..1 step 2) {
+                    drawLine(ink, Offset(k * 36f, 24f), Offset(k * 36f, 40f), 4f, StrokeCap.Round)
+                    if (k < 0) { drawLine(ink, Offset(-41f, 24f), Offset(-41f, 32f), 3f, StrokeCap.Round); drawLine(ink, Offset(-31f, 24f), Offset(-31f, 32f), 3f, StrokeCap.Round) }
+                }
+            }
+            CkGlyph.CHAIR -> {
+                drawRoundRect(c(Color(0xFFB9835A)), Offset(-26f, -38f), Size(52f, 34f), CornerRadius(8f))
+                drawRoundRect(ink, Offset(-26f, -38f), Size(52f, 34f), CornerRadius(8f), style = Stroke(sw))
+                drawRoundRect(c(Color(0xFFB9835A)), Offset(-30f, -2f), Size(60f, 12f), CornerRadius(5f))
+                drawRoundRect(ink, Offset(-30f, -2f), Size(60f, 12f), CornerRadius(5f), style = Stroke(sw))
+                for (k in -1..1 step 2) drawLine(ink, Offset(k * 22f, 10f), Offset(k * 22f, 42f), 6f, StrokeCap.Round)
+            }
+            CkGlyph.TRASH -> {
+                drawLine(ink, Offset(-24f, -30f), Offset(24f, -30f), 6f, StrokeCap.Round)
+                drawLine(ink, Offset(-8f, -38f), Offset(8f, -38f), 5f, StrokeCap.Round)
+                val bin = Path().apply { moveTo(-20f, -24f); lineTo(20f, -24f); lineTo(14f, 38f); lineTo(-14f, 38f); close() }
+                drawPath(bin, c(Color(0xFF90A4AE))); drawPath(bin, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                drawLine(ink, Offset(-7f, -12f), Offset(-5f, 26f), 3.5f, StrokeCap.Round); drawLine(ink, Offset(7f, -12f), Offset(5f, 26f), 3.5f, StrokeCap.Round)
+            }
+            CkGlyph.FLOWER -> {
+                drawLine(c(Color(0xFF66BB6A)), Offset(0f, 8f), Offset(0f, 44f), 6f, StrokeCap.Round)
+                drawOval(c(Color(0xFF66BB6A)), Offset(0f, 22f), Size(24f, 12f))
+                for (i in 0 until 6) {
+                    val ang = i * 60 * (PI.toFloat() / 180f)
+                    drawCircle(Color.White.copy(alpha = a), 13f, Offset(kotlin.math.cos(ang) * 20f, -12f + kotlin.math.sin(ang) * 20f))
+                    drawCircle(ink, 13f, Offset(kotlin.math.cos(ang) * 20f, -12f + kotlin.math.sin(ang) * 20f), style = Stroke(3.5f))
+                }
+                drawCircle(c(Color(0xFFFFD54F)), 12f, Offset(0f, -12f)); drawCircle(ink, 12f, Offset(0f, -12f), style = Stroke(3.5f))
+            }
+            CkGlyph.KNIFE -> {
+                val blade = Path().apply { moveTo(-38f, 22f); lineTo(6f, -22f); quadraticTo(26f, -38f, 34f, -36f); quadraticTo(30f, -12f, 10f, 8f); lineTo(-14f, 30f); close() }
+                drawPath(blade, c(Color(0xFFECEFF1))); drawPath(blade, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                drawLine(c(Color(0xFF8D6E63)), Offset(-30f, 28f), Offset(-44f, 42f), 11f, StrokeCap.Round)
+                drawLine(ink, Offset(-30f, 28f), Offset(-44f, 42f), 3f, StrokeCap.Round)
+            }
+            CkGlyph.PAN -> {
+                drawCircle(c(Color(0xFF37474F)), 34f, Offset(-6f, 2f)); drawCircle(ink, 34f, Offset(-6f, 2f), style = Stroke(sw))
+                drawCircle(Color.White.copy(alpha = a), 20f, Offset(-8f, 0f)); drawCircle(Color.White.copy(alpha = a), 15f, Offset(4f, 8f))
+                drawCircle(c(Color(0xFFFFB300)), 11f, Offset(-4f, 2f)); drawCircle(ink, 11f, Offset(-4f, 2f), style = Stroke(3f))
+                drawRoundRect(c(Color(0xFF37474F)), Offset(24f, -5f), Size(26f, 10f), CornerRadius(5f))
+                drawRoundRect(ink, Offset(24f, -5f), Size(26f, 10f), CornerRadius(5f), style = Stroke(3.5f))
+            }
+            CkGlyph.FINGER -> {
+                drawCircle(c(Color(0xFFFFD7B0)), 13f, Offset(0f, -26f)); drawCircle(ink, 13f, Offset(0f, -26f), style = Stroke(sw))
+                drawRoundRect(c(Color(0xFFFFD7B0)), Offset(-20f, -16f), Size(40f, 44f), CornerRadius(16f))
+                drawRoundRect(ink, Offset(-20f, -16f), Size(40f, 44f), CornerRadius(16f), style = Stroke(sw))
+                for (x in listOf(-11f, 0f, 11f)) drawLine(ink, Offset(x, -14f), Offset(x, -2f), 3f, StrokeCap.Round)
+                drawCircle(c(Color(0xFFFFD54F)), 9f, Offset(26f, -36f)); drawCircle(ink, 9f, Offset(26f, -36f), style = Stroke(3f))
+            }
+            CkGlyph.HOURGLASS -> {
+                drawLine(ink, Offset(-24f, -38f), Offset(24f, -38f), 6f, StrokeCap.Round); drawLine(ink, Offset(-24f, 38f), Offset(24f, 38f), 6f, StrokeCap.Round)
+                val glass = Path().apply { moveTo(-20f, -34f); quadraticTo(-2f, -8f, -3f, 0f); quadraticTo(-2f, 8f, -20f, 34f); lineTo(20f, 34f); quadraticTo(2f, 8f, 3f, 0f); quadraticTo(2f, -8f, 20f, -34f); close() }
+                drawPath(glass, Color.White.copy(alpha = a * 0.85f)); drawPath(glass, ink, style = Stroke(sw, cap = StrokeCap.Round))
+                val sandTop = Path().apply { moveTo(-12f, -28f); lineTo(12f, -28f); quadraticTo(2f, -10f, 0f, -4f); quadraticTo(-2f, -10f, -12f, -28f); close() }
+                drawPath(sandTop, c(Color(0xFFFFD54F)))
+                val sandBot = Path().apply { moveTo(-12f, 30f); quadraticTo(0f, 12f, 12f, 30f); close() }
+                drawPath(sandBot, c(Color(0xFFFFD54F)))
+            }
+            CkGlyph.MAGNET -> {
+                drawArc(c(Color(0xFFE53935)), -180f, 180f, false, Offset(-30f, -34f), Size(60f, 68f), style = Stroke(17f))
+                drawArc(ink, -180f, 180f, false, Offset(-30f, -34f), Size(60f, 68f), style = Stroke(4f))
+                drawRect(c(Color(0xFFECEFF1)), Offset(-38.5f, 18f), Size(17f, 20f)); drawRect(c(Color(0xFFECEFF1)), Offset(21.5f, 18f), Size(17f, 20f))
+                drawRect(ink, Offset(-38.5f, 18f), Size(17f, 20f), style = Stroke(3.5f)); drawRect(ink, Offset(21.5f, 18f), Size(17f, 20f), style = Stroke(3.5f))
+                drawLine(ink, Offset(-30f, 0f), Offset(-30f, 18f), 4f); drawLine(ink, Offset(30f, 0f), Offset(30f, 18f), 4f)
+            }
+            CkGlyph.BOOK -> {
+                drawRoundRect(c(Color(0xFF6EC3FF)), Offset(-34f, -40f), Size(68f, 80f), CornerRadius(9f))
+                drawRoundRect(ink, Offset(-34f, -40f), Size(68f, 80f), CornerRadius(9f), style = Stroke(sw))
+                drawLine(ink, Offset(-22f, -40f), Offset(-22f, 40f), 4f)
+                drawLine(Color.White.copy(alpha = a), Offset(-10f, -22f), Offset(20f, -22f), 5f, StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = a), Offset(-10f, -6f), Offset(14f, -6f), 5f, StrokeCap.Round)
+                val mark = Path().apply { moveTo(16f, 40f); lineTo(16f, 18f); lineTo(23f, 25f); lineTo(30f, 18f); lineTo(30f, 40f); close() }
+                drawPath(mark, c(Color(0xFFE53935)))
+            }
+            CkGlyph.QUESTION -> {
+                drawCircle(c(Color(0xFFB0BEC5)), 36f, Offset(0f, 0f)); drawCircle(ink, 36f, Offset(0f, 0f), style = Stroke(sw))
+                drawArc(Color.White.copy(alpha = a), -200f, 230f, false, Offset(-13f, -26f), Size(26f, 26f), style = Stroke(8f, cap = StrokeCap.Round))
+                drawLine(Color.White.copy(alpha = a), Offset(0f, -2f), Offset(0f, 10f), 8f, StrokeCap.Round)
+                drawCircle(Color.White.copy(alpha = a), 5.5f, Offset(0f, 23f))
+            }
+        }
+    }
+}
 
 /** Куда должен встать повар, чтобы выполнить действие (null — цель пропала). */
 private fun ckSpot(L: CkLayout, s: CookSim, a: CkAct): Offset? = when (a.kind) {
@@ -256,12 +531,12 @@ fun CookScreen(
             ref.parts.add(CkPart(x, y, kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp - 30f, 1f, 3f + Random.nextFloat() * 4f, colors[Random.nextInt(colors.size)]))
         }
     }
-    fun emojiBurst(x: Float, y: Float, text: String, n: Int) {
+    fun symbolBurst(x: Float, y: Float, glyph: CkGlyph, n: Int) {
         for (i in 0 until n) {
             if (ref.parts.size > 260) break
             val a = -1.57f + (Random.nextFloat() - 0.5f) * 2.6f
             val sp = 90f + Random.nextFloat() * 110f
-            ref.parts.add(CkPart(x, y, kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp, 1.2f, 18f, Color.White, text))
+            ref.parts.add(CkPart(x, y, kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp, 1.2f, 18f, Color.White, glyph))
         }
     }
     fun floatText(x: Float, y: Float, t: String, c: Color) { ref.floats.add(CkFloat(x, y, t, 1.3f, c)) }
@@ -321,12 +596,12 @@ fun CookScreen(
                     val r = runCatching { CReact.valueOf(e.text) }.getOrDefault(CReact.MEH)
                     ref.pendingFly?.let { ref.flies.add(CkFly(ch.x, ch.y - 40f, x, y + 10f, it)); ref.pendingFly = null }
                     when (r) {
-                        CReact.LOVED -> { snd("kc_yum", 1f); snd("fx_sh_reward", 0.8f); haptics.vibratePop(); emojiBurst(x, y, "⭐", 8); burst(x, y, 20, listOf(Color(0xFFFFD54F), Color(0xFFFF8BCB), Color.White), 260f); ch.celebrate = 1.0f }
-                        CReact.LIKED -> { snd("fx_sh_yum", 0.9f); haptics.vibrateShort(); emojiBurst(x, y, "⭐", 5); ch.celebrate = 0.5f }
-                        CReact.MEH -> { snd("kc_munch1", 0.8f); emojiBurst(x, y, "⭐", 2) }
+                        CReact.LOVED -> { snd("kc_yum", 1f); snd("fx_sh_reward", 0.8f); haptics.vibratePop(); symbolBurst(x, y, CkGlyph.STAR, 8); burst(x, y, 20, listOf(Color(0xFFFFD54F), Color(0xFFFF8BCB), Color.White), 260f); ch.celebrate = 1.0f }
+                        CReact.LIKED -> { snd("fx_sh_yum", 0.9f); haptics.vibrateShort(); symbolBurst(x, y, CkGlyph.STAR, 5); ch.celebrate = 0.5f }
+                        CReact.MEH -> { snd("kc_munch1", 0.8f); symbolBurst(x, y, CkGlyph.STAR, 2) }
                         CReact.SAD -> { snd("kc_sigh", 0.5f); ch.sad = 1.2f }
                     }
-                    if (e.stars > 0) { snd("fx_sh_coin1", 0.7f); floatText(x, y - 96f, "+${e.stars}⭐", Color(0xFFFFD54F)) }
+                    if (e.stars > 0) { snd("fx_sh_coin1", 0.7f); floatText(x, y - 96f, "+${e.stars}", Color(0xFFFFD54F)) }
                     else floatText(x, y - 96f, "Ещё разок!", Color.White)
                 }
                 CEv.RECIPE -> { snd("kc_sparkle", 0.9f); say("Новый рецепт: ${e.text}!") }
@@ -336,7 +611,7 @@ fun CookScreen(
                     resRecipes = s.newRecipes.toList()
                     gifts = s.offerGifts()
                     ch.celebrate = 2f
-                    emojiBurst(ch.x, ch.y - 50f, "🎉", 10)
+                    symbolBurst(ch.x, ch.y - 50f, CkGlyph.PARTY, 10)
                     saveProfile()
                     phase = CK_CLEAR
                 }
@@ -356,7 +631,7 @@ fun CookScreen(
             ACT_PLATE -> s.tapPlate()
             ACT_TRASH -> s.tapTrash()
             else -> {
-                ref.pendingFly = (s.plate + listOfNotNull(s.hand)).joinToString("") { it.fam.emoji }.ifEmpty { null }
+                ref.pendingFly = (s.plate + listOfNotNull(s.hand)).map { it.fam }.ifEmpty { null }
                 if (!s.tapGuest(a.idx)) ref.pendingFly = null
             }
         }
@@ -509,9 +784,9 @@ fun CookScreen(
         if (phase == CK_PLAY) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CkPill("🍳 Смена ${profile.night}", Color(0xFFFFE082))
+                    CkPillIcon(CkGlyph.PAN, "Смена ${profile.night}", Color(0xFFFFE082))
                     Spacer(Modifier.weight(1f))
-                    CkPill("⭐ $starsUi", Color(0xFFFFF59D))
+                    CkPillIcon(CkGlyph.STAR, "$starsUi", Color(0xFFFFF59D))
                 }
                 Spacer(Modifier.height(6.dp))
                 val done = (totalUi - leftUi).coerceIn(0, totalUi)
@@ -528,7 +803,7 @@ fun CookScreen(
                     Spacer(Modifier.height(4.dp))
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(
-                            "👆 $hintUi", fontSize = 15.sp, fontWeight = FontWeight.Black, color = ckInk, textAlign = TextAlign.Center,
+                            "$hintUi", fontSize = 15.sp, fontWeight = FontWeight.Black, color = ckInk, textAlign = TextAlign.Center,
                             modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF2FFFFFF))
                                 .border(3.dp, ckInk, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
                         )
@@ -565,9 +840,9 @@ fun CookScreen(
                     Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFE0B2)).padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    for ((i, e) in listOf("🥕", "🔪", "🍳", "🍽️").withIndex()) {
+                    for ((i, e) in listOf(CkGlyph.CARROT, CkGlyph.KNIFE, CkGlyph.PAN, CkGlyph.PLATE).withIndex()) {
                         if (i > 0) Text("›", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFFA83C7B), modifier = Modifier.padding(horizontal = 6.dp))
-                        Text(e, fontSize = 30.sp)
+                        CkGlyphIcon(e, Modifier.size(34.dp))
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -579,16 +854,19 @@ fun CookScreen(
                 if (owned.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (m in owned) CkPill("${m.emoji}${profile.level(m)}", Color(0xFFFFF59D))
+                        for (m in owned) CkPillIcon(m.glyph, "${profile.level(m)}", Color(0xFFFFF59D))
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 CkButton(if (profile.night == 1 && profile.stars == 0) "Открыть кухню!" else "Начать смену!", Color(0xFFFF8BCB)) { startShift() }
                 Spacer(Modifier.height(8.dp))
-                CkButton("📖 Книга рецептов ${profile.recipes.size}/$COOK_RECIPES_TOTAL", Color(0xFFFFE082)) { showBook = true }
+                CkButton("Книга рецептов ${profile.recipes.size}/$COOK_RECIPES_TOTAL", Color(0xFFFFE082)) { showBook = true }
                 if (profile.stars > 0) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Всего звёзд: ${profile.stars} ⭐", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA83C7B))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("Всего звёзд: ${profile.stars}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA83C7B))
+                        CkGlyphIcon(CkGlyph.STAR, Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -596,12 +874,14 @@ fun CookScreen(
         // ── Итоги смены и подарок ──
         if (phase == CK_CLEAR) {
             CkCard {
-                Text("Смена окончена! 🎉", fontSize = 26.sp, fontWeight = FontWeight.Black, color = ckInk, textAlign = TextAlign.Center)
-                Text((1..3).joinToString(" ") { if (it <= resRating) "🌟" else "☆" }, fontSize = 36.sp)
+                Text("Смена окончена!", fontSize = 26.sp, fontWeight = FontWeight.Black, color = ckInk, textAlign = TextAlign.Center)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CkPill("⭐ $resStars", Color(0xFFFFF59D))
-                    CkPill("🍽️ $resServed", Color(0xFFFFE0B2))
-                    CkPill("😍 $resLoved", Color(0xFFF8BBD0))
+                    for (i in 1..3) CkGlyphIcon(CkGlyph.STAR, Modifier.size(38.dp), dim = i > resRating)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CkPillIcon(CkGlyph.STAR, "$resStars", Color(0xFFFFF59D))
+                    CkPillIcon(CkGlyph.PLATE, "$resServed", Color(0xFFFFE0B2))
+                    CkPillIcon(CkGlyph.LOVED, "$resLoved", Color(0xFFF8BBD0))
                 }
                 if (resGone > 0) Text("Ушли ждать: $resGone", fontSize = 13.sp, color = ckInk, modifier = Modifier.padding(top = 4.dp))
                 if (resRecipes.isNotEmpty()) {
@@ -621,7 +901,7 @@ fun CookScreen(
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(g.emoji, fontSize = 30.sp)
+                            CkGlyphIcon(g.glyph, Modifier.size(36.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(g.title, fontSize = 16.sp, fontWeight = FontWeight.Black, color = ckInk)
@@ -639,13 +919,16 @@ fun CookScreen(
         if (showBook) {
             meta.hashCode()
             CkCard {
-                Text("📖 Книга рецептов", fontSize = 24.sp, fontWeight = FontWeight.Black, color = ckInk)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CkGlyphIcon(CkGlyph.BOOK, Modifier.size(28.dp))
+                    Text("Книга рецептов", fontSize = 24.sp, fontWeight = FontWeight.Black, color = ckInk)
+                }
                 Text("${profile.recipes.size} из $COOK_RECIPES_TOTAL. Рецепт открывается, когда зверёк обожает блюдо.", fontSize = 13.sp, color = ckInk, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     for (row in ckAllRecipes().chunked(2)) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((key, name, icons) in row) {
+                            for ((key, name, fams) in row) {
                                 val open = key in profile.recipes
                                 Column(
                                     Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
@@ -654,7 +937,8 @@ fun CookScreen(
                                         .padding(6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(if (open) icons else "❓", fontSize = 24.sp)
+                                    if (open) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { for (f in fams) CkGlyphIcon(f.glyph, Modifier.size(26.dp)) }
+                                    else CkGlyphIcon(CkGlyph.QUESTION, Modifier.size(26.dp))
                                     Text(
                                         if (open) name else "Ещё не открыт", fontSize = 11.sp,
                                         fontWeight = if (open) FontWeight.Bold else FontWeight.Normal, color = ckInk, textAlign = TextAlign.Center
@@ -672,13 +956,13 @@ fun CookScreen(
     }
 }
 
-private fun ckAllRecipes(): List<Triple<String, String, String>> {
-    val out = ArrayList<Triple<String, String, String>>()
+private fun ckAllRecipes(): List<Triple<String, String, List<CFam>>> {
+    val out = ArrayList<Triple<String, String, List<CFam>>>()
     val all = CFam.values()
-    for (a in all) out.add(Triple(a.name.lowercase(), a.dish, a.emoji))
+    for (a in all) out.add(Triple(a.name.lowercase(), a.dish, listOf(a)))
     for (i in all.indices) for (j in i until all.size) {
         val parts = listOf(CCarry(all[i], true, true, CDone.PERFECT), CCarry(all[j], true, true, CDone.PERFECT))
-        out.add(Triple(cookDishKey(parts), cookDishName(parts), all[i].emoji + all[j].emoji))
+        out.add(Triple(cookDishKey(parts), cookDishName(parts), listOf(all[i], all[j])))
     }
     return out
 }
@@ -698,6 +982,17 @@ private fun CkCard(content: @Composable ColumnScope.() -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content
         )
+    }
+}
+
+@Composable
+private fun CkPillIcon(glyph: CkGlyph, text: String, bg: Color) {
+    Row(
+        Modifier.clip(CircleShape).background(bg).border(2.5.dp, ckInk, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        CkGlyphIcon(glyph, Modifier.size(17.dp))
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Black, color = ckInk)
     }
 }
 
@@ -725,13 +1020,6 @@ private fun CkButton(label: String, color: Color, onClick: () -> Unit) {
 
 // ───────────────────────── рисование ─────────────────────────
 
-private fun DrawScope.ckEmoji(m: TextMeasurer, text: String, cx: Float, cy: Float, sz: Float, sc: Float = 1f, alpha: Float = 1f) {
-    val res = m.measure(text, TextStyle(fontSize = sz.toSp()), maxLines = 1, softWrap = false)
-    val tl = Offset(cx - res.size.width / 2f, cy - res.size.height / 2f)
-    if (sc == 1f) drawText(textLayoutResult = res, topLeft = tl, alpha = alpha)
-    else withTransform({ scale(sc, sc, Offset(cx, cy)) }) { drawText(textLayoutResult = res, topLeft = tl, alpha = alpha) }
-}
-
 private fun DrawScope.ckLabel(m: TextMeasurer, text: String, cx: Float, cy: Float, sz: Float, color: Color, alpha: Float = 1f, outline: Boolean = false) {
     val st = TextStyle(fontSize = sz.toSp(), fontWeight = FontWeight.Black, color = color)
     val res = m.measure(text, st, maxLines = 1, softWrap = false)
@@ -750,11 +1038,11 @@ private fun doneTint(d: CDone?): Color? = when (d) {
 private fun DrawScope.ckDish(m: TextMeasurer, c: CCarry, cx: Float, cy: Float, sz: Float, t: Float) {
     doneTint(c.done)?.let { drawCircle(it, sz * 0.62f, Offset(cx, cy), alpha = 0.45f) }
     if (c.chopped && c.done == null) {
-        for (k in -1..1) ckEmoji(m, c.fam.emoji, cx + k * sz * 0.34f, cy + (if (k == 0) -2f else 4f), sz * 0.6f)
-    } else ckEmoji(m, c.fam.emoji, cx, cy, sz)
+        for (k in -1..1) drawGlyph(c.fam.glyph, cx + k * sz * 0.34f, cy + (if (k == 0) -2f else 4f), sz * 0.6f)
+    } else drawGlyph(c.fam.glyph, cx, cy, sz)
     when (c.done) {
-        CDone.PERFECT -> ckEmoji(m, "✨", cx + sz * 0.42f, cy - sz * 0.42f + 2f * sin(t * 6f), sz * 0.42f)
-        CDone.BURNT -> ckEmoji(m, "💨", cx + sz * 0.42f, cy - sz * 0.42f, sz * 0.42f)
+        CDone.PERFECT -> drawGlyph(CkGlyph.SPARKLE, cx + sz * 0.42f, cy - sz * 0.42f + 2f * sin(t * 6f), sz * 0.5f)
+        CDone.BURNT -> drawGlyph(CkGlyph.SMOKE, cx + sz * 0.42f, cy - sz * 0.42f, sz * 0.5f)
         else -> {}
     }
 }
@@ -901,7 +1189,7 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
             val bob = 3f * sin(t * 2.2f + i)
             val hop = if (seat.reactT > 0f && seat.react != CReact.SAD) -9f * abs(sin(t * 9f)) else 0f
             drawOval(Color(0x22000000), Offset(sx - 26f, L.counterY - 10f), Size(52f, 10f))
-            ckEmoji(m, g.emoji, sx + nervous, L.guestY + bob + hop, 62f)
+            drawGlyph(g.glyph, sx + nervous, L.guestY + bob + hop, 62f)
             if (seat.reactT <= 0f) {
                 // облачко с желанием и хвостиком
                 val by0 = L.guestY - 86f
@@ -911,7 +1199,7 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
                 drawPath(tail, Color.White)
                 drawLine(ckInk, Offset(sx - 6f, by0 + 44f), Offset(sx, by0 + 52f), 2.5f, StrokeCap.Round)
                 drawLine(ckInk, Offset(sx + 6f, by0 + 44f), Offset(sx, by0 + 52f), 2.5f, StrokeCap.Round)
-                ckEmoji(m, g.want?.emoji ?: "🍽️", sx, by0 + 22f, 28f)
+                drawGlyph(g.want?.glyph ?: CkGlyph.PLATE, sx, by0 + 22f, 28f)
                 // шкала терпения под зверем
                 val col = if (frLeft > 0.5f) lerpC(Color(0xFFFFB74D), Color(0xFF66BB6A), (frLeft - 0.5f) * 2f) else lerpC(Color(0xFFE53935), Color(0xFFFFB74D), frLeft * 2f)
                 drawRoundRect(Color(0x55000000), Offset(sx - 26f, L.counterY - 22f), Size(52f, 8f), CornerRadius(4f))
@@ -923,12 +1211,12 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
                     val by0 = L.guestY - 90f
                     drawRoundRect(Color.White, Offset(sx - 48f, by0), Size(96f, 42f), CornerRadius(18f))
                     drawRoundRect(ckInk, Offset(sx - 48f, by0), Size(96f, 42f), CornerRadius(18f), style = Stroke(2.5f))
-                    ckEmoji(m, r.emoji, sx - 28f, by0 + 21f, 26f)
+                    drawGlyph(r.glyph, sx - 28f, by0 + 21f, 26f)
                     ckLabel(m, r.word, sx + 12f, by0 + 21f, 11f, ckInk)
                 }
             }
         } else {
-            ckEmoji(m, "🪑", sx, L.guestY + 8f, 34f, alpha = 0.45f)
+            drawGlyph(CkGlyph.CHAIR, sx, L.guestY + 8f, 34f, alpha = 0.45f)
         }
     }
 
@@ -940,15 +1228,15 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
     drawOval(Color(0xFFECEFF1), Offset(pl.x - 30f, pl.y - 9f), Size(60f, 18f))
     val plateItems = sim?.plate
     plateItems?.forEachIndexed { i, c -> ckDish(m, c, pl.x + (if (plateItems.size == 1) 0f else if (i == 0) -18f else 18f), pl.y - 12f, 30f, t) }
-    if (plateItems.isNullOrEmpty()) ckEmoji(m, "🍽️", pl.x, pl.y - 2f, 20f, alpha = 0.35f)
+    if (plateItems.isNullOrEmpty()) drawGlyph(CkGlyph.PLATE, pl.x, pl.y - 2f, 20f, alpha = 0.35f)
     // корзина
     val tr = L.trash
     drawRoundRect(Color(0xFF90A4AE), Offset(tr.x - 19f, tr.y - 14f), Size(38f, 36f), CornerRadius(8f))
     drawRoundRect(Color(0xFF546E7A), Offset(tr.x - 24f, tr.y - 22f), Size(48f, 10f), CornerRadius(5f))
-    ckEmoji(m, "🗑️", tr.x, tr.y + 6f, 24f, alpha = 0.9f)
+    drawGlyph(CkGlyph.TRASH, tr.x, tr.y + 6f, 24f, alpha = 0.9f)
     // горшок с цветком слева
     drawRoundRect(Color(0xFFD7845E), Offset(28f, L.counterY - 8f), Size(26f, 20f), CornerRadius(5f))
-    ckEmoji(m, "🌼", 41f, L.counterY - 20f, 26f)
+    drawGlyph(CkGlyph.FLOWER, 41f, L.counterY - 20f, 26f)
 
     // «остров»: доска и плита
     val iy0 = L.rowY - 56f
@@ -977,7 +1265,7 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
             drawCircle(Color.White, 9f, Offset(mx, by)); drawCircle(ckInk, 9f, Offset(mx, by), style = Stroke(2.5f))
             ckLabel(m, "Режь!", bp.x, by - 20f, 15f, ckInk)
         }
-    } else ckEmoji(m, "🔪", bp.x, bp.y, 26f, alpha = 0.4f)
+    } else drawGlyph(CkGlyph.KNIFE, bp.x, bp.y, 26f, alpha = 0.4f)
 
     // плита и сковородки
     val panN = sim?.panN ?: L.panN
@@ -1023,9 +1311,9 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
             val ang = (a0 + sweep * (min(food.t, total) / total)) * (PI.toFloat() / 180f)
             drawCircle(Color.White, 6f, Offset(pc.x + ar * kotlin.math.cos(ang), pc.y + ar * kotlin.math.sin(ang)))
             if (done == CDone.PERFECT) drawCircle(Color(0xFFFFD54F), r + 20f + 3f * sin(t * 12f), pc, alpha = 0.18f)
-            if (done == CDone.BURNT) ckEmoji(m, "💨", pc.x + 6f * sin(t * 3f), pc.y - r - 22f - 6f * ((t * 2f) % 1f), 24f, alpha = 0.8f)
+            if (done == CDone.BURNT) drawGlyph(CkGlyph.SMOKE, pc.x + 6f * sin(t * 3f), pc.y - r - 22f - 6f * ((t * 2f) % 1f), 24f, alpha = 0.8f)
         } else {
-            ckEmoji(m, "🍳", pc.x, pc.y, r * 0.8f, alpha = 0.3f)
+            drawGlyph(CkGlyph.PAN, pc.x, pc.y, r * 0.8f, alpha = 0.3f)
         }
     }
 
@@ -1044,7 +1332,7 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
         drawCircle(Color(0x33000000), 27f, Offset(b.x + 1f, by + 4f))
         drawCircle(Color(0xFFF5F5F5), 27f, Offset(b.x, by))
         drawCircle(Color(0xFFB0BEC5), 27f, Offset(b.x, by), style = Stroke(2.5f))
-        ckEmoji(m, b.fam.emoji, b.x, by + 1.5f * sin(t * 4f + b.id), 36f)
+        drawGlyph(b.fam.glyph, b.x, by + 1.5f * sin(t * 4f + b.id), 36f)
     }
 
     // повар
@@ -1068,7 +1356,7 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
                 val pulse = 0.5f + 0.5f * sin(t * 6f)
                 drawCircle(Color(0xFFFFD54F), 40f + 6f * pulse, p, alpha = 0.35f)
                 drawCircle(Color(0xFFFFD54F), 40f + 6f * pulse, p, style = Stroke(4f))
-                ckEmoji(m, "👆", p.x + 14f, p.y + 40f + 6f * pulse, 28f)
+                drawGlyph(CkGlyph.FINGER, p.x + 14f, p.y + 40f + 6f * pulse, 28f)
             }
         }
     }
@@ -1078,12 +1366,12 @@ private fun DrawScope.drawCook(sim: CookSim?, ref: CkRef, L: CkLayout, m: TextMe
         val k = f.t.coerceIn(0f, 1f)
         val px = f.x0 + (f.x1 - f.x0) * k
         val py = f.y0 + (f.y1 - f.y0) * k - 50f * sin(k * PI.toFloat())
-        ckEmoji(m, f.text, px, py, 30f, sc = 1f - 0.4f * k)
+        f.items.forEachIndexed { i, fam -> drawGlyph(fam.glyph, px + (i - (f.items.size - 1) / 2f) * 20f, py, 30f, sc = 1f - 0.4f * k) }
     }
     // частицы и всплывающие надписи
     for (p in ref.parts) {
         val a = p.life.coerceIn(0f, 1f)
-        if (p.text != null) ckEmoji(m, p.text, p.x, p.y, p.size, alpha = a) else drawCircle(p.color, p.size, Offset(p.x, p.y), alpha = a)
+        if (p.glyph != null) drawGlyph(p.glyph, p.x, p.y, p.size, alpha = a) else drawCircle(p.color, p.size, Offset(p.x, p.y), alpha = a)
     }
     for (f in ref.floats) ckLabel(m, f.text, f.x, f.y, 16f, f.color, alpha = f.life.coerceIn(0f, 1f), outline = true)
 }

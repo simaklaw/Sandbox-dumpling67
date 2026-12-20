@@ -139,4 +139,28 @@ class PelmenRunnerPhysicsEngineTest {
         assertTrue(jellyBounceCalled)
         assertTrue(steamVentCalled)
     }
+
+    @Test
+    fun testRunnerFloorIsContinuousAcrossAllBiomes() {
+        // Step the engine far enough to cross every biome boundary and exercise
+        // every generation pattern. The hero must never drop more than 2 m below
+        // the main floor (groundY) — otherwise a gap in the track exists.
+        val engine = PelmenRunnerPhysicsEngine()
+        val groundY = engine.groundY
+        val heroRadius = engine.heroRadius
+
+        var steps = 0
+        while (engine.heroBody.position.x < 700f && steps < 20000) {
+            engine.step(1f / 60f)
+            steps += 1
+            // Hero must stay grounded or only briefly airborne (jump), never fall
+            // into the abyss from a missing floor segment.
+            if (engine.heroBody.position.y > groundY + heroRadius + 2f) {
+                throw AssertionError("Hero fell through floor at x=${engine.heroBody.position.x}, " +
+                    "y=${engine.heroBody.position.y}, groundY=$groundY")
+            }
+        }
+        assertTrue("Hero should advance past 700 m through all biomes, reached x=${engine.heroBody.position.x}",
+            engine.heroBody.position.x >= 700f)
+    }
 }

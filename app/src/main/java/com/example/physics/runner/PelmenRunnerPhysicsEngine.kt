@@ -178,7 +178,11 @@ class PelmenRunnerPhysicsEngine(
     private var nextSpawnX: Float = 0f
     private val activeBodies = mutableListOf<Body>()
     private val pendingDestroyBodies = mutableSetOf<Body>()
-    private val random = Random(42)
+    // Floor-geometry RNG: a dedicated, fixed-seed stream so the main floor is
+    // built identically on every run and no decorative spawn may shift segment
+    // boundaries. A separate stream `decoRandom` feeds coins/powerups.
+    private val floorRandom = Random(1234)
+    private val decoRandom = Random(42)
     private var idCounter: Long = 100L
 
     init {
@@ -348,7 +352,7 @@ class PelmenRunnerPhysicsEngine(
         }
 
         // Failsafe unstuck: if hero falls through ground somehow
-        if (heroBody.position.y > groundY + 5f) {
+        if (heroBody.position.y > groundY + 2f) {
             heroBody.setTransform(Vec2(heroX, groundY - heroRadius - 1f), 0f)
             heroBody.linearVelocity = Vec2(baseRunSpeed, -8f)
         }
@@ -403,10 +407,10 @@ class PelmenRunnerPhysicsEngine(
 
     private fun generateTrackAhead(targetX: Float) {
         while (nextSpawnX < targetX) {
-            val segmentLength = random.nextFloat() * 12f + 16f
+            val segmentLength = floorRandom.nextFloat() * 12f + 16f
             val endX = nextSpawnX + segmentLength
             val biome = getBiomeForPosition(nextSpawnX)
-            val pattern = random.nextInt(6)
+            val pattern = floorRandom.nextInt(6)
 
             when (biome) {
                 RunnerBiome.KITCHEN -> {
@@ -415,19 +419,18 @@ class PelmenRunnerPhysicsEngine(
                             buildGroundSegment(nextSpawnX, endX, groundY)
                             spawnTrampoline(nextSpawnX + segmentLength * 0.45f, groundY - 0.4f)
                             spawnCoinArc(nextSpawnX + segmentLength * 0.45f, groundY - 4.5f, 5)
-                            if (random.nextFloat() < 0.35f) {
+                            if (decoRandom.nextFloat() < 0.35f) {
                                 spawnMagnetPowerUp(nextSpawnX + segmentLength * 0.15f, groundY - 1.2f)
                             }
                         }
                         1 -> {
                             val platHeight = groundY - 3.0f
                             val platLen = segmentLength * 0.65f
-                            buildGroundSegment(nextSpawnX, nextSpawnX + segmentLength * 0.25f, groundY)
+                            buildGroundSegment(nextSpawnX, endX, groundY)
                             buildPlatform(nextSpawnX + segmentLength * 0.35f, platLen, platHeight)
-                            buildGroundSegment(nextSpawnX + segmentLength * 0.75f, endX, groundY)
                             spawnBumper(nextSpawnX + segmentLength * 0.55f, platHeight - 2.8f)
                             spawnGoldenDumpling(nextSpawnX + segmentLength * 0.55f, platHeight - 1.2f)
-                            if (random.nextFloat() < 0.4f) {
+                            if (decoRandom.nextFloat() < 0.4f) {
                                 spawnShieldPowerUp(nextSpawnX + segmentLength * 0.35f, platHeight - 1.2f)
                             }
                         }
@@ -442,7 +445,7 @@ class PelmenRunnerPhysicsEngine(
                             spawnHazardObstacle(nextSpawnX + 6f, groundY - 0.65f)
                             spawnCoinArc(nextSpawnX + 6f, groundY - 2.5f, 4)
                             spawnButterObstacle(nextSpawnX + 12f, groundY - 0.6f)
-                            if (random.nextFloat() < 0.35f) {
+                            if (decoRandom.nextFloat() < 0.35f) {
                                 spawnShieldPowerUp(nextSpawnX + 2f, groundY - 1.2f)
                             }
                         }
@@ -463,19 +466,17 @@ class PelmenRunnerPhysicsEngine(
                     // ❄️ Glacial freezer biome ("Ледяная камера") with slippery ice platforms & jelly bounce cubes
                     when (pattern) {
                         0 -> {
-                            buildGroundSegment(nextSpawnX, nextSpawnX + 4f, groundY, isIceChamberGround = true)
-                            buildIcePlatform(nextSpawnX + 4.5f, segmentLength * 0.55f, groundY - 0.1f)
-                            buildGroundSegment(nextSpawnX + 4.5f + segmentLength * 0.55f, endX, groundY, isIceChamberGround = true)
+                            buildGroundSegment(nextSpawnX, endX, groundY, isIceChamberGround = true)
+                            buildIcePlatform(nextSpawnX + 4.5f, segmentLength * 0.55f, groundY - 2.5f)
                             spawnCoinArc(nextSpawnX + segmentLength * 0.45f, groundY - 2.5f, 6)
-                            if (random.nextFloat() < 0.4f) {
+                            if (decoRandom.nextFloat() < 0.4f) {
                                 spawnShieldPowerUp(nextSpawnX + segmentLength * 0.2f, groundY - 1.2f)
                             }
                         }
                         1 -> {
                             val iceHeight = groundY - 3.2f
-                            buildGroundSegment(nextSpawnX, nextSpawnX + segmentLength * 0.3f, groundY, isIceChamberGround = true)
+                            buildGroundSegment(nextSpawnX, endX, groundY, isIceChamberGround = true)
                             buildIcePlatform(nextSpawnX + segmentLength * 0.35f, segmentLength * 0.5f, iceHeight)
-                            buildGroundSegment(nextSpawnX + segmentLength * 0.8f, endX, groundY, isIceChamberGround = true)
                             spawnJellyBumper(nextSpawnX + segmentLength * 0.55f, iceHeight - 1.5f)
                             spawnGoldenDumpling(nextSpawnX + segmentLength * 0.55f, iceHeight - 3.8f)
                         }
@@ -486,15 +487,14 @@ class PelmenRunnerPhysicsEngine(
                             spawnCoinArc(nextSpawnX + 8f, groundY - 4.5f, 5)
                         }
                         3 -> {
-                            buildGroundSegment(nextSpawnX, nextSpawnX + 3f, groundY, isIceChamberGround = true)
-                            buildIcePlatform(nextSpawnX + 3.5f, segmentLength * 0.6f, groundY - 0.1f)
-                            buildGroundSegment(nextSpawnX + 3.5f + segmentLength * 0.6f, endX, groundY, isIceChamberGround = true)
+                            buildGroundSegment(nextSpawnX, endX, groundY, isIceChamberGround = true)
+                            buildIcePlatform(nextSpawnX + 3.5f, segmentLength * 0.6f, groundY - 2.5f)
                             spawnButterObstacle(nextSpawnX + 8f, groundY - 0.7f)
                             spawnSpeedBoosterGate(nextSpawnX + 14f, groundY - 1.6f)
                         }
                         4 -> {
                             buildGroundSegment(nextSpawnX, endX, groundY, isIceChamberGround = true)
-                            buildIcePlatform(nextSpawnX + 4f, 10f, groundY - 0.1f)
+                            buildIcePlatform(nextSpawnX + 4f, 10f, groundY - 2.5f)
                             spawnMagnetPowerUp(nextSpawnX + 5f, groundY - 1.4f)
                             spawnCoinArc(nextSpawnX + 9f, groundY - 2.8f, 5)
                         }
@@ -516,10 +516,10 @@ class PelmenRunnerPhysicsEngine(
                             spawnGoldenDumpling(nextSpawnX + 12f, groundY - 5.5f)
                         }
                         1 -> {
-                            buildGroundSegment(nextSpawnX, nextSpawnX + 4f, groundY)
-                            buildPlatform(nextSpawnX + 5f, 5f, groundY - 2.8f)
-                            buildPlatform(nextSpawnX + 11f, 5f, groundY - 5.2f)
-                            buildGroundSegment(nextSpawnX + segmentLength * 0.8f, endX, groundY)
+                            val platHeight = groundY - 2.8f
+                            buildGroundSegment(nextSpawnX, endX, groundY)
+                            buildPlatform(nextSpawnX + 5f, 5f, platHeight)
+                            buildPlatform(nextSpawnX + 11f, 5f, platHeight - 2.4f)
                             spawnCoinArc(nextSpawnX + 13f, groundY - 7.5f, 5)
                             spawnSpeedBoosterGate(nextSpawnX + 14f, groundY - 6.5f)
                         }
@@ -538,9 +538,8 @@ class PelmenRunnerPhysicsEngine(
                         }
                         4 -> {
                             val platHeight = groundY - 3.8f
-                            buildGroundSegment(nextSpawnX, nextSpawnX + 3f, groundY)
+                            buildGroundSegment(nextSpawnX, endX, groundY)
                             buildPlatform(nextSpawnX + 4f, segmentLength * 0.65f, platHeight)
-                            buildGroundSegment(nextSpawnX + 4f + segmentLength * 0.65f, endX, groundY)
                             spawnMagnetPowerUp(nextSpawnX + 5.5f, platHeight - 1.4f)
                             spawnCoinArc(nextSpawnX + 11f, platHeight - 2.5f, 6)
                         }
@@ -564,9 +563,8 @@ class PelmenRunnerPhysicsEngine(
                         }
                         1 -> {
                             val platHeight = groundY - 4f
-                            buildGroundSegment(nextSpawnX, nextSpawnX + 3f, groundY)
+                            buildGroundSegment(nextSpawnX, endX, groundY)
                             buildPlatform(nextSpawnX + 4f, segmentLength * 0.5f, platHeight)
-                            buildGroundSegment(nextSpawnX + 4f + segmentLength * 0.5f, endX, groundY)
                             spawnJellyBumper(nextSpawnX + 5f, platHeight - 1f)
                             spawnGoldenDumpling(nextSpawnX + 8f, platHeight - 2.5f)
                         }

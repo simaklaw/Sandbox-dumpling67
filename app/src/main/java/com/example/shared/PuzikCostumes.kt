@@ -13,12 +13,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
  * Костюмы Пузика («Моё»). Открываются прогрессом, который уже считается в игре, поэтому схема Room не нужна;
  * выбранный костюм лежит в SharedPreferences (best-effort).
  */
-enum class PuzikCostume(val title: String, val icon: String, val hint: String) {
-    SCARF("Шарфик", "🧣", "Есть сразу"),
-    GOGGLES("Очки гонщика", "🥽", "Пробеги 50 м в забеге"),
-    CROWN("Корона", "👑", "Собери 3 стикера"),
-    WIZARD("Колпак мага", "🪄", "Выиграй игрушку в Хваталке"),
-    ASTRO("Шлем космонавта", "🚀", "Собери двух монстриков")
+enum class PuzikCostume(val title: String, val hint: String) {
+    SCARF("Шарфик", "Есть сразу"),
+    GOGGLES("Очки гонщика", "Пробеги 50 м в забеге"),
+    CROWN("Корона", "Собери 3 стикера"),
+    WIZARD("Колпак мага", "Выиграй игрушку в Хваталке"),
+    ASTRO("Шлем космонавта", "Собери двух монстриков")
 }
 
 object PuzikCostumes {

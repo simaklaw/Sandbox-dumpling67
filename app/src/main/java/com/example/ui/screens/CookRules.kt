@@ -9,38 +9,38 @@ import kotlin.random.Random
 // гости — зверята, смена всегда заканчивается звёздами, пережаренное блюдо — не беда, а повод попробовать ещё раз.
 // Цепочка касаний: продукт на ленте → доска (режь в золотой зоне) → сковорода (сними, пока золотая) → тарелка → гость.
 
-enum class CFam(val emoji: String, val short: String, val dish: String) {
-    VEG("🥕", "морковка", "Золотая морковка"),
-    MUSH("🍄", "грибочки", "Грибочки на сковородке"),
-    CHEESE("🧀", "сырок", "Хрустящий сырок"),
-    SAUS("🌭", "сосисочка", "Сосисочка-румяночка"),
-    FRUIT("🍎", "яблочко", "Яблочко-карамелька")
+enum class CFam(val short: String, val dish: String) {
+    VEG("морковка", "Золотая морковка"),
+    MUSH("грибочки", "Грибочки на сковородке"),
+    CHEESE("сырок", "Хрустящий сырок"),
+    SAUS("сосисочка", "Сосисочка-румяночка"),
+    FRUIT("яблочко", "Яблочко-карамелька")
 }
 
 enum class CDone { RAW, WARM, PERFECT, BURNT }
 
-enum class CGuest(val emoji: String, val title: String, val want: CFam?, val hello: String) {
-    BUNNY("🐰", "Зайка", CFam.VEG, "fx_sh_hello_bunny"),
-    BEAR("🐻", "Мишка", CFam.MUSH, "fx_sh_hello_bear"),
-    CAT("🐱", "Кошка", CFam.CHEESE, "fx_sh_hello_cat"),
-    DOG("🐶", "Пёсик", CFam.SAUS, "fx_sh_p_hello"),
-    FOX("🦊", "Лисичка", CFam.FRUIT, "fx_sh_p_hello"),
-    PANDA("🐼", "Панда", null, "fx_sh_p_hello")
+enum class CGuest(val title: String, val want: CFam?, val hello: String) {
+    BUNNY("Зайка", CFam.VEG, "fx_sh_hello_bunny"),
+    BEAR("Мишка", CFam.MUSH, "fx_sh_hello_bear"),
+    CAT("Кошка", CFam.CHEESE, "fx_sh_hello_cat"),
+    DOG("Пёсик", CFam.SAUS, "fx_sh_p_hello"),
+    FOX("Лисичка", CFam.FRUIT, "fx_sh_p_hello"),
+    PANDA("Панда", null, "fx_sh_p_hello")
 }
 
-enum class CReact(val emoji: String, val stars: Int, val word: String) {
-    LOVED("😍", 3, "Обожаю!"),
-    LIKED("😋", 2, "Вкусно!"),
-    MEH("🙂", 1, "Спасибо!"),
-    SAD("😕", 0, "Хм… ещё раз?")
+enum class CReact(val stars: Int, val word: String) {
+    LOVED(3, "Обожаю!"),
+    LIKED(2, "Вкусно!"),
+    MEH(1, "Спасибо!"),
+    SAD(0, "Хм… ещё раз?")
 }
 
-enum class CMod(val title: String, val body: String, val emoji: String, val cap: Int) {
-    GOLD("Шире золото", "Идеальная прожарка держится дольше", "✨", 3),
-    PATIENCE("Терпеливые гости", "Гости ждут дольше", "⏳", 2),
-    FAVS("Любимая лента", "На ленте чаще то, что просят гости", "🧲", 1),
-    STOVE("Третья сковородка", "Можно жарить сразу три блюда", "🍳", 1),
-    KNIFE("Острый нож", "Нарезать легче: золотая зона шире", "🔪", 2)
+enum class CMod(val title: String, val body: String, val cap: Int) {
+    GOLD("Шире золото", "Идеальная прожарка держится дольше", 3),
+    PATIENCE("Терпеливые гости", "Гости ждут дольше", 2),
+    FAVS("Любимая лента", "На ленте чаще то, что просят гости", 1),
+    STOVE("Третья сковородка", "Можно жарить сразу три блюда", 1),
+    KNIFE("Острый нож", "Нарезать легче: золотая зона шире", 2)
 }
 
 const val COOK_RECIPES_TOTAL = 20 // 5 одиночных + 15 пар (с повтором)

@@ -46,6 +46,13 @@ class SoundEffectPlayer(private val context: Context) {
     }
 
     var soundEnabled: Boolean = true
+
+    /**
+     * Выключены ли звуки животных в родительских настройках. Процедурный запасной звук
+     * (`playAnimalSound`) не должен обходить эту настройку: раньше при выключенной категории
+     * ANIMAL игра всё равно синтезировала «мяу» и «гав».
+     */
+    var animalEnabled: Boolean = true
         set(value) {
             if (field == value) return
             field = value
@@ -596,7 +603,7 @@ class SoundEffectPlayer(private val context: Context) {
     // ==========================================
 
     fun playAnimalSound(animal: String) {
-        if (!soundEnabled) return
+        if (!soundEnabled || !animalEnabled) return
         vibrateMedium()
         scope.launch {
             val sampleRate = 22050

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +34,7 @@ import com.example.data.GameRepository
 import com.example.shared.*
 import com.example.shared.scene.*
 import com.example.ui.components.CanvasBrushMode
+import com.example.ui.components.StampKind
 import com.example.ui.components.MultitouchRainbowCanvas
 import com.example.ui.components.MultitouchStroke
 import com.example.ui.components.StampElement
@@ -57,7 +61,72 @@ val PALETTE_COLORS_8 = listOf(
     Color(0xFFFF4081)  // Pink
 )
 
-val FUN_STAMPS = listOf("🐾", "⭐", "🌸", "🦆", "🥟", "🐱")
+val FUN_STAMPS = listOf(StampKind.PAW, StampKind.STAR, StampKind.FLOWER, StampKind.DUCK, StampKind.DUMPLING, StampKind.CAT)
+
+private val StampInk = Color(0xFF31343D)
+
+@Composable
+private fun FunStampIcon(kind: StampKind, modifier: Modifier = Modifier) {
+    Canvas(modifier) { drawFunStamp(kind, size.width / 2f, size.height / 2f, size.minDimension) }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFunStamp(kind: StampKind, cx: Float, cy: Float, sz: Float) {
+    val ink = StampInk
+    val sw = sz * 0.05f
+    withTransform({ translate(cx, cy); scale(sz / 100f, sz / 100f, Offset.Zero) }) {
+        when (kind) {
+            StampKind.PAW -> {
+                val c = Color(0xFF8D6E63)
+                drawOval(c, Offset(-24f, 2f), Size(48f, 36f))
+                for (fx in listOf(-32f, -12f, 12f, 32f)) drawOval(c, Offset(fx - 8f, -36f), Size(16f, 24f))
+                drawOval(ink, Offset(-24f, 2f), Size(48f, 36f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+            }
+            StampKind.STAR -> {
+                val star = androidx.compose.ui.graphics.Path()
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 0) 44f else 19f
+                    val a = (-90 + i * 36) * (kotlin.math.PI.toFloat() / 180f)
+                    val x = kotlin.math.cos(a) * r; val y = kotlin.math.sin(a) * r
+                    if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+                }
+                star.close()
+                drawPath(star, Color(0xFFFFD54F)); drawPath(star, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+            StampKind.FLOWER -> {
+                for (i in 0 until 6) {
+                    val a = i * 60 * (kotlin.math.PI.toFloat() / 180f)
+                    drawCircle(Color(0xFFFF8FB3), 15f, Offset(kotlin.math.cos(a) * 22f, kotlin.math.sin(a) * 22f))
+                    drawCircle(ink, 15f, Offset(kotlin.math.cos(a) * 22f, kotlin.math.sin(a) * 22f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 0.7f))
+                }
+                drawCircle(Color(0xFFFFD54F), 13f, Offset(0f, 0f)); drawCircle(ink, 13f, Offset(0f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 0.7f))
+            }
+            StampKind.DUCK -> {
+                drawCircle(Color(0xFFFFD54F), 24f, Offset(-8f, 10f)); drawCircle(Color(0xFFFFD54F), 17f, Offset(18f, -12f))
+                drawCircle(ink, 26f, Offset(0f, 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawOval(Color(0xFFFF8A3D), Offset(28f, -14f), Size(18f, 10f))
+                drawCircle(Color.White, 5f, Offset(20f, -16f)); drawCircle(ink, 3.2f, Offset(21f, -16f))
+            }
+            StampKind.DUMPLING -> {
+                val body = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(-40f, 20f); quadraticTo(-38f, -16f, -8f, -22f); quadraticTo(0f, -34f, 8f, -22f); quadraticTo(38f, -16f, 40f, 20f); quadraticTo(0f, 34f, -40f, 20f); close()
+                }
+                drawPath(body, Color(0xFFF3E2C7)); drawPath(body, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                for (x in listOf(-22f, -9f, 4f, 18f)) drawLine(ink, Offset(x, -18f), Offset(x + 3f, -6f), sw * 0.6f, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            StampKind.CAT -> {
+                for (k in -1..1 step 2) {
+                    val ear = androidx.compose.ui.graphics.Path().apply { moveTo(k * 28f - 11f, -14f); lineTo(k * 30f, -42f); lineTo(k * 9f, -26f); close() }
+                    drawPath(ear, Color(0xFFFFB74D)); drawPath(ear, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                drawCircle(Color(0xFFFFB74D), 33f, Offset(0f, 8f)); drawCircle(ink, 33f, Offset(0f, 8f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawCircle(Color.White, 6f, Offset(-12f, 0f)); drawCircle(Color.White, 6f, Offset(12f, 0f))
+                drawCircle(ink, 3.6f, Offset(-11f, 0f)); drawCircle(ink, 3.6f, Offset(13f, 0f))
+                drawCircle(Color(0xFFFF8FB3), 4f, Offset(0f, 12f))
+                drawArc(ink, 20f, 140f, false, Offset(-8f, 12f), Size(16f, 12f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 0.7f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+        }
+    }
+}
 
 data class SpongeBubble(
     val id: Long,
@@ -214,7 +283,7 @@ fun FingerPaintingScreen(
                     // Home button space (80 dp)
                     Spacer(modifier = Modifier.size(80.dp))
 
-                    // 📄 Paper color toggle button (72 dp touch target)
+                    // Кнопка цвета бумаги
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -229,7 +298,12 @@ fun FingerPaintingScreen(
                             }
                             .testTag("paper_color_button")
                     ) {
-                        Text("📄", fontSize = 24.sp)
+                        Canvas(Modifier.size(28.dp)) {
+                            val w = size.width; val h = size.height
+                            drawRoundRect(ColorInk, Offset(w*0.22f, h*0.12f), Size(w*0.56f, h*0.76f), androidx.compose.ui.geometry.CornerRadius(w*0.10f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.09f))
+                            drawLine(ColorInk, Offset(w*0.34f, h*0.40f), Offset(w*0.66f, h*0.40f), w*0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(ColorInk, Offset(w*0.34f, h*0.60f), Offset(w*0.60f, h*0.60f), w*0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
                     }
                 }
 
@@ -246,7 +320,12 @@ fun FingerPaintingScreen(
                                 undoLastAction()
                             }
                     ) {
-                        Text("↩️", fontSize = 24.sp)
+                        Canvas(Modifier.size(28.dp)) {
+                            val w = size.width; val h = size.height
+                            drawArc(ColorInk, -200f, 220f, false, Offset(w*0.28f, h*0.26f), Size(w*0.48f, h*0.48f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.10f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            val ah = androidx.compose.ui.graphics.Path().apply { moveTo(w*0.14f, h*0.42f); lineTo(w*0.34f, h*0.48f); lineTo(w*0.22f, h*0.66f); close() }
+                            drawPath(ah, ColorInk)
+                        }
                     }
 
                     // Увеличить / уменьшить окно рисования
@@ -263,7 +342,20 @@ fun FingerPaintingScreen(
                             }
                             .testTag("expand_canvas_button")
                     ) {
-                        Text(if (expanded) "🗗" else "⛶", fontSize = 26.sp)
+                        Canvas(Modifier.size(28.dp)) {
+                            val w = size.width; val h = size.height
+                            val sw3 = w * 0.11f
+                            if (expanded) {
+                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.20f, h*0.20f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.42f, h*0.20f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.20f, h*0.42f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.80f, h*0.80f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.58f, h*0.80f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.80f, h*0.58f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
+                            } else {
+                                drawRoundRect(ColorInk, Offset(w*0.20f, h*0.20f), Size(w*0.60f, h*0.60f), androidx.compose.ui.geometry.CornerRadius(w*0.12f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw3))
+                            }
+                        }
                     }
 
                     // Clear Sponge button (72 dp target)
@@ -279,7 +371,12 @@ fun FingerPaintingScreen(
                             }
                             .testTag("clear_canvas_button")
                     ) {
-                        Text("🧽", fontSize = 28.sp)
+                        Canvas(Modifier.size(30.dp)) {
+                            val w = size.width; val h = size.height
+                            drawRoundRect(Color(0xFF8FE388), Offset(w*0.08f, h*0.18f), Size(w*0.84f, h*0.64f), androidx.compose.ui.geometry.CornerRadius(w*0.14f))
+                            drawRoundRect(ColorInk, Offset(w*0.08f, h*0.18f), Size(w*0.84f, h*0.64f), androidx.compose.ui.geometry.CornerRadius(w*0.14f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.08f))
+                            drawCircle(Color.White.copy(alpha = 0.6f), w*0.06f, Offset(w*0.32f, h*0.42f)); drawCircle(Color.White.copy(alpha = 0.6f), w*0.05f, Offset(w*0.58f, h*0.58f)); drawCircle(Color.White.copy(alpha = 0.6f), w*0.04f, Offset(w*0.70f, h*0.36f))
+                        }
                     }
                 }
             }
@@ -311,17 +408,17 @@ fun FingerPaintingScreen(
 
                 // Render Stamps
                 stamps.forEach { stamp ->
-                    val stampSp = (stamp.size * 1.7f).coerceAtLeast(40f)
-                    val halfDp = stampSp * 0.62f
-                    Text(
-                        text = stamp.emoji,
-                        fontSize = stampSp.sp,
+                    val stampDp = (stamp.size * 1.7f).coerceAtLeast(40f)
+                    val halfDp = stampDp * 0.5f
+                    FunStampIcon(
+                        kind = stamp.kind,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(
                                 start = (stamp.x / dens - halfDp).coerceAtLeast(0f).dp,
                                 top = (stamp.y / dens - halfDp).coerceAtLeast(0f).dp
                             )
+                            .size(stampDp.dp)
                             .graphicsLayer { rotationZ = stamp.rotation }
                     )
                 }
@@ -407,16 +504,16 @@ fun FingerPaintingScreen(
                                         selectedStamp = stamp
                                         soundManager.play("pop")
                                     }
-                            ) { Text(stamp, fontSize = 24.sp) }
+                            ) { FunStampIcon(stamp, Modifier.size(30.dp)) }
                         }
                     } else {
                         val availableEffects = listOf(
-                            CanvasBrushMode.PASTEL_COLOR to "🖌️",
-                            CanvasBrushMode.NEON_GLOW to "✨",
-                            CanvasBrushMode.MAGIC_BUBBLES to "🫧",
-                            CanvasBrushMode.ANIMAL_STAMP to "🐾"
+                            CanvasBrushMode.PASTEL_COLOR,
+                            CanvasBrushMode.NEON_GLOW,
+                            CanvasBrushMode.MAGIC_BUBBLES,
+                            CanvasBrushMode.ANIMAL_STAMP
                         )
-                        availableEffects.forEach { (mode, emoji) ->
+                        availableEffects.forEach { mode ->
                             val isSelected = selectedBrushMode == mode && !isRainbowActive
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -430,7 +527,22 @@ fun FingerPaintingScreen(
                                         isRainbowActive = false
                                         soundManager.play("chime")
                                     }
-                            ) { Text(emoji, fontSize = if (small) 26.sp else 30.sp) }
+                            ) {
+                                when (mode) {
+                                    CanvasBrushMode.ANIMAL_STAMP -> FunStampIcon(StampKind.PAW, Modifier.size(30.dp))
+                                    CanvasBrushMode.NEON_GLOW -> Icon(TablerIcons.Sparkles, contentDescription = null, tint = Color(0xFFD500F9), modifier = Modifier.size(28.dp))
+                                    CanvasBrushMode.MAGIC_BUBBLES -> Canvas(Modifier.size(28.dp)) {
+                                        drawCircle(Color(0xFF81D4FA), size.minDimension * 0.34f, Offset(size.width * 0.38f, size.height * 0.42f))
+                                        drawCircle(Color(0xFFFFF59D), size.minDimension * 0.22f, Offset(size.width * 0.68f, size.height * 0.30f))
+                                        drawCircle(Color(0xFFCE93D8), size.minDimension * 0.16f, Offset(size.width * 0.62f, size.height * 0.68f))
+                                    }
+                                    else -> Canvas(Modifier.size(28.dp)) {
+                                        val bw = size.width; val bh = size.height
+                                        drawLine(Color(0xFF8D6E63), Offset(bw * 0.30f, bh * 0.86f), Offset(bw * 0.62f, bh * 0.30f), bw * 0.16f, androidx.compose.ui.graphics.StrokeCap.Round)
+                                        drawCircle(Color(0xFFFF5B8F), bw * 0.18f, Offset(bw * 0.68f, bh * 0.22f))
+                                    }
+                                }
+                            }
                         }
                         if (small) {
                             listOf(14f to 10.dp, 28f to 18.dp, 48f to 28.dp).forEach { (size, dotR) ->
@@ -485,7 +597,7 @@ fun FingerPaintingScreen(
                                 isRainbowActive = !isRainbowActive
                                 soundManager.play("magic")
                             }
-                    ) { Text("🌈", fontSize = if (small) 20.sp else 30.sp) }
+                    ) { Icon(TablerIcons.Rainbow, contentDescription = null, tint = Color(0xFFE91E63), modifier = Modifier.size(if (small) 24.dp else 30.dp)) }
                 }
                 }
             }

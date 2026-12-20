@@ -36,13 +36,16 @@ import com.example.ui.util.ToddlerPalmRejection
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-enum class CanvasBrushMode(val title: String, val emoji: String) {
-    RAINBOW_TRAIL("Радужный след", "🌈"),
-    NEON_GLOW("Неон", "✨"),
-    MAGIC_BUBBLES("Пузыри", "🫧"),
-    PASTEL_COLOR("Пастель", "🖌️"),
-    ANIMAL_STAMP("Штампы", "🐾")
+enum class CanvasBrushMode(val title: String) {
+    RAINBOW_TRAIL("Радужный след"),
+    NEON_GLOW("Неон"),
+    MAGIC_BUBBLES("Пузыри"),
+    PASTEL_COLOR("Пастель"),
+    ANIMAL_STAMP("Штампы")
 }
+
+/** Рисованные штампы для режима ANIMAL_STAMP — одинаковы на всех устройствах. */
+enum class StampKind { PAW, STAR, FLOWER, DUCK, DUMPLING, CAT }
 
 data class RainbowPathPoint(
     val offset: Offset,
@@ -71,7 +74,7 @@ data class MultitouchStroke(
 
 data class StampElement(
     val id: Long = System.nanoTime(),
-    val emoji: String,
+    val kind: StampKind,
     val x: Float,
     val y: Float,
     val size: Float,
@@ -87,7 +90,7 @@ fun MultitouchRainbowCanvas(
     stamps: MutableList<StampElement>,
     activeBrushMode: CanvasBrushMode,
     selectedColor: Color,
-    selectedStamp: String,
+    selectedStamp: StampKind,
     strokeWidth: Float,
     soundPlayer: SoundEffectPlayer,
     onStrokeAdded: () -> Unit,
@@ -153,7 +156,7 @@ fun MultitouchRainbowCanvas(
                             soundPlayer.vibrateSquishDeform()
                             stamps.add(
                                 StampElement(
-                                    emoji = selectedStamp,
+                                    kind = selectedStamp,
                                     x = down.position.x,
                                     y = down.position.y,
                                     size = strokeWidth * 1.8f,
@@ -190,7 +193,7 @@ fun MultitouchRainbowCanvas(
                                     if (change.previousPressed.not() && !ToddlerPalmRejection.isNearEdge(change.position, canvasSize, edgeMarginPx)) {
                                         stamps.add(
                                             StampElement(
-                                                emoji = selectedStamp,
+                                                kind = selectedStamp,
                                                 x = change.position.x,
                                                 y = change.position.y,
                                                 size = strokeWidth * 1.8f,

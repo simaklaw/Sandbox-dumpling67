@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.clickable
@@ -82,7 +84,7 @@ import kotlin.random.Random
  * «Фабрика монстриков» — собери своего монстрика из запчастей (Kenney Monster Builder, CC0).
  *
  * • Тап по части монстрика — она меняется: глаза, рот, нос, рожки/ушки, руки, ноги, туловище.
- * • Кнопки сбоку: 🎨 цвет, 👀 число глаз, 🎲 случайный, 🎵 танец, ⭐ сохранить в дом, 🏠 дом монстриков.
+ * • Кнопки сбоку: цвет, число глаз, случайный, танец, сохранить в дом, дом монстриков.
  * • Угощения снизу перетаскиваются монстрику в рот: хрум-хрум!
  * • В «Доме» живут все сохранённые монстрики, их можно позвать обратно или устроить вечеринку.
  */
@@ -328,10 +330,143 @@ private fun hitZone(lay: MonLayout, im: MonImgs, x: Float, y: Float): MonZone? {
     return null
 }
 
-private val MON_FOODS = listOf("🍎", "🍌", "🥕", "🍕", "🍪", "🍓", "🍉", "🧀")
+
+// Рисованные символы «Фабрики монстриков» и вечеринки вместо системных эмодзи:
+// продукты-угощения, значки вкладок конструктора и сердечко. Рисуются в боксе -50..50.
+private enum class MonGlyph(val label: String = "") {
+    APPLE("Яблоко"), BANANA("Банан"), CARROT("Морковка"), PIZZA("Пицца"), COOKIE("Печенье"),
+    STRAWBERRY("Клубничка"), WATERMELON("Арбуз"), CHEESE("Сырок"),
+    BODY, COLOR, EYES, EYECOUNT, MOUTH, NOSE, ARM, LEG, HORN, HEART
+}
 
 @Composable
-private fun MonBtn(res: Int, emoji: String, size: Int = 54, onClick: () -> Unit) {
+private fun MonGlyphIcon(kind: MonGlyph, modifier: Modifier = Modifier) {
+    Canvas(modifier) { drawMonGlyph(kind, size.width / 2f, size.height / 2f, size.minDimension) }
+}
+
+private fun DrawScope.drawMonGlyph(kind: MonGlyph, cx: Float, cy: Float, sz: Float, alpha: Float = 1f) {
+    val a = alpha.coerceIn(0f, 1f)
+    fun c(col: Color) = col.copy(alpha = a * col.alpha)
+    val ink = Color(0xFF4A148C).copy(alpha = a)
+    val sw = 4.5f
+    withTransform({ translate(cx, cy); scale(sz / 100f, sz / 100f, Offset.Zero) }) {
+        when (kind) {
+            MonGlyph.APPLE -> {
+                drawLine(c(Color(0xFF795548)), Offset(0f, -18f), Offset(5f, -38f), 6f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawOval(c(Color(0xFF66BB6A)), Offset(4f, -46f), Size(26f, 14f))
+                drawCircle(c(Color(0xFFE53935)), 30f, Offset(-11f, 6f)); drawCircle(c(Color(0xFFE53935)), 30f, Offset(11f, 6f)); drawCircle(c(Color(0xFFE53935)), 28f, Offset(0f, -4f))
+                drawCircle(ink, 32f, Offset(0f, 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawOval(Color.White.copy(alpha = a * 0.75f), Offset(-22f, -14f), Size(12f, 18f))
+            }
+            MonGlyph.BANANA -> {
+                val b = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(-38f, -18f); quadraticTo(-10f, -40f, 26f, -24f); quadraticTo(40f, -14f, 36f, 8f)
+                    quadraticTo(20f, -8f, -4f, -6f); quadraticTo(-22f, 0f, -40f, 14f); close()
+                }
+                drawPath(b, c(Color(0xFFFFD54F))); drawPath(b, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawCircle(c(Color(0xFF8D6E63)), 5f, Offset(38f, 10f))
+            }
+            MonGlyph.CARROT -> {
+                drawLine(c(Color(0xFF66BB6A)), Offset(0f, -22f), Offset(-14f, -44f), 7f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(c(Color(0xFF66BB6A)), Offset(2f, -24f), Offset(4f, -46f), 7f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(c(Color(0xFF66BB6A)), Offset(4f, -22f), Offset(18f, -42f), 7f, androidx.compose.ui.graphics.StrokeCap.Round)
+                val body = androidx.compose.ui.graphics.Path().apply { moveTo(-17f, -24f); lineTo(17f, -24f); lineTo(3f, 44f); quadraticTo(0f, 50f, -3f, 44f); close() }
+                drawPath(body, c(Color(0xFFFF8A3D))); drawPath(body, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawLine(ink, Offset(-8f, -6f), Offset(4f, -6f), 3.5f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(ink, Offset(-3f, 10f), Offset(8f, 10f), 3.5f, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            MonGlyph.PIZZA -> {
+                val slice = androidx.compose.ui.graphics.Path().apply { moveTo(0f, -36f); lineTo(36f, 34f); lineTo(-36f, 34f); close() }
+                drawPath(slice, c(Color(0xFFF3E2C7))); drawPath(slice, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawArc(c(Color(0xFFD9A066)), 220f, 100f, false, Offset(-38f, -42f), Size(76f, 30f), style = androidx.compose.ui.graphics.drawscope.Stroke(12f))
+                drawCircle(c(Color(0xFFE53935)), 7f, Offset(-4f, 2f)); drawCircle(c(Color(0xFFE53935)), 6f, Offset(12f, 20f)); drawCircle(c(Color(0xFFE53935)), 5f, Offset(-14f, 22f))
+            }
+            MonGlyph.COOKIE -> {
+                drawCircle(c(Color(0xFFD7A86E)), 34f, Offset(0f, 0f)); drawCircle(ink, 34f, Offset(0f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                for (pt in listOf(Offset(-12f, -10f), Offset(10f, -14f), Offset(2f, 6f), Offset(-16f, 14f), Offset(14f, 16f))) drawCircle(c(Color(0xFF5D4037)), 5f, pt)
+            }
+            MonGlyph.STRAWBERRY -> {
+                val body = androidx.compose.ui.graphics.Path().apply { moveTo(0f, 40f); quadraticTo(-38f, 8f, -26f, -16f); quadraticTo(0f, -32f, 26f, -16f); quadraticTo(38f, 8f, 0f, 40f); close() }
+                drawPath(body, c(Color(0xFFE53935))); drawPath(body, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                val leaf = androidx.compose.ui.graphics.Path().apply { moveTo(-28f, -16f); lineTo(-8f, -10f); lineTo(0f, -30f); lineTo(8f, -10f); lineTo(28f, -16f); lineTo(0f, -22f); close() }
+                drawPath(leaf, c(Color(0xFF66BB6A)))
+                for (pt in listOf(Offset(-10f, 0f), Offset(10f, 4f), Offset(0f, 16f), Offset(-4f, 8f), Offset(6f, -6f))) drawCircle(c(Color(0xFFFFEB3B)), 2.5f, pt)
+            }
+            MonGlyph.WATERMELON -> {
+                drawArc(c(Color(0xFF4CAF50)), 0f, 180f, true, Offset(-42f, -14f), Size(84f, 60f))
+                drawArc(c(Color(0xFFE53935)), 0f, 180f, true, Offset(-34f, -8f), Size(68f, 46f))
+                drawArc(ink, 0f, 180f, true, Offset(-42f, -14f), Size(84f, 60f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                for (pt in listOf(Offset(-14f, 14f), Offset(0f, 20f), Offset(14f, 14f))) drawCircle(c(Color(0xFF4A148C)), 3f, pt)
+            }
+            MonGlyph.CHEESE -> {
+                val wedge = androidx.compose.ui.graphics.Path().apply { moveTo(-44f, 26f); lineTo(42f, 26f); lineTo(-44f, -24f); close() }
+                drawPath(wedge, c(Color(0xFFFFD54F))); drawPath(wedge, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawCircle(c(Color(0xFFFFB300)), 8f, Offset(-16f, 10f)); drawCircle(c(Color(0xFFFFB300)), 6f, Offset(10f, 14f)); drawCircle(c(Color(0xFFFFB300)), 5f, Offset(-26f, -6f))
+            }
+            MonGlyph.BODY -> {
+                drawCircle(c(Color(0xFF8FE388)), 32f, Offset(0f, 0f)); drawCircle(ink, 32f, Offset(0f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawCircle(Color.White.copy(alpha = a), 6f, Offset(-11f, -4f)); drawCircle(Color.White.copy(alpha = a), 6f, Offset(11f, -4f))
+                drawCircle(ink, 3f, Offset(-10f, -4f)); drawCircle(ink, 3f, Offset(12f, -4f))
+                drawArc(ink, 20f, 140f, false, Offset(-10f, 8f), Size(20f, 14f), style = androidx.compose.ui.graphics.drawscope.Stroke(3.5f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+            MonGlyph.COLOR -> {
+                drawCircle(c(Color(0xFFFFD54F)), 34f, Offset(0f, 0f)); drawCircle(ink, 34f, Offset(0f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                for ((i, col) in listOf(Color(0xFFE53935), Color(0xFF42A5F5), Color(0xFF66BB6A), Color(0xFFAB47BC), Color(0xFFFF8A3D)).withIndex()) {
+                    val ang = (-90 + i * 72) * (kotlin.math.PI.toFloat() / 180f)
+                    drawCircle(c(col), 8f, Offset(kotlin.math.cos(ang) * 20f, kotlin.math.sin(ang) * 20f))
+                }
+                drawCircle(Color.White.copy(alpha = a), 7f, Offset(0f, 0f)); drawCircle(ink, 7f, Offset(0f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+            }
+            MonGlyph.EYES -> {
+                val eye = androidx.compose.ui.graphics.Path().apply { moveTo(-38f, 0f); quadraticTo(0f, -34f, 38f, 0f); quadraticTo(0f, 34f, -38f, 0f); close() }
+                drawPath(eye, Color.White.copy(alpha = a)); drawPath(eye, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawCircle(c(Color(0xFF42A5F5)), 14f, Offset(0f, 0f)); drawCircle(ink, 8f, Offset(0f, 0f)); drawCircle(Color.White.copy(alpha = a), 3.5f, Offset(-3f, -3f))
+            }
+            MonGlyph.EYECOUNT -> {
+                for (k in -1..1) { drawCircle(Color.White.copy(alpha = a), 12f, Offset(k * 24f, 0f)); drawCircle(ink, 12f, Offset(k * 24f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(3.5f)); drawCircle(ink, 5.5f, Offset(k * 24f + 1f, 0f)) }
+            }
+            MonGlyph.MOUTH -> {
+                drawArc(ink, 10f, 160f, false, Offset(-34f, -26f), Size(68f, 52f), style = androidx.compose.ui.graphics.drawscope.Stroke(9f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawArc(c(Color(0xFFE53935)), 20f, 140f, true, Offset(-18f, 2f), Size(36f, 22f))
+            }
+            MonGlyph.NOSE -> {
+                drawLine(ink, Offset(0f, -30f), Offset(0f, 12f), 7f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawArc(c(Color(0xFFFFB74D)), 0f, 180f, false, Offset(-20f, 2f), Size(40f, 28f), style = androidx.compose.ui.graphics.drawscope.Stroke(8f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawCircle(ink, 5f, Offset(-14f, 20f)); drawCircle(ink, 5f, Offset(14f, 20f))
+            }
+            MonGlyph.ARM -> {
+                drawLine(ink, Offset(-4f, 30f), Offset(-4f, -6f), 16f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(c(Color(0xFFFFD7B0)), Offset(-4f, 28f), Offset(-4f, -4f), 10f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(c(Color(0xFFFFD7B0)), 16f, Offset(-2f, -18f)); drawCircle(ink, 16f, Offset(-2f, -18f), style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f))
+                for (k in -1..1) drawLine(ink, Offset(-12f + k * 7f, -26f), Offset(-12f + k * 7f, -16f), 3f, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            MonGlyph.LEG -> {
+                drawLine(ink, Offset(-4f, -28f), Offset(-4f, 8f), 16f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(c(Color(0xFFFFD7B0)), Offset(-4f, -26f), Offset(-4f, 8f), 10f, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawRoundRect(c(Color(0xFF8D6E63)), Offset(-4f, 8f), Size(32f, 18f), androidx.compose.ui.geometry.CornerRadius(8f))
+                drawRoundRect(ink, Offset(-4f, 8f), Size(32f, 18f), androidx.compose.ui.geometry.CornerRadius(8f), style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f))
+                drawCircle(c(Color(0xFFFFD7B0)), 8f, Offset(24f, 18f))
+            }
+            MonGlyph.HORN -> {
+                val horn = androidx.compose.ui.graphics.Path().apply { moveTo(-26f, 26f); quadraticTo(-8f, -28f, 30f, -34f); quadraticTo(14f, -18f, 22f, 8f); quadraticTo(0f, 20f, -26f, 26f); close() }
+                drawPath(horn, c(Color(0xFFFFD54F))); drawPath(horn, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawLine(c(Color(0xFFFFB300)), Offset(-6f, 10f), Offset(10f, -4f), 3.5f, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            MonGlyph.HEART -> {
+                val h = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 36f); cubicTo(-46f, 6f, -38f, -32f, -14f, -22f); cubicTo(-4f, -18f, 0f, -10f, 0f, -10f); cubicTo(0f, -10f, 4f, -18f, 14f, -22f); cubicTo(38f, -32f, 46f, 6f, 0f, 36f); close()
+                }
+                drawPath(h, c(Color(0xFFE53935))); drawPath(h, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawOval(Color.White.copy(alpha = a * 0.55f), Offset(-26f, -16f), Size(12f, 16f))
+            }
+        }
+    }
+}
+
+private val MON_FOODS = listOf(MonGlyph.APPLE, MonGlyph.BANANA, MonGlyph.CARROT, MonGlyph.PIZZA, MonGlyph.COOKIE, MonGlyph.STRAWBERRY, MonGlyph.WATERMELON, MonGlyph.CHEESE)
+
+@Composable
+private fun MonBtn(res: Int, icon: ImageVector, size: Int = 54, onClick: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -343,7 +478,7 @@ private fun MonBtn(res: Int, emoji: String, size: Int = 54, onClick: () -> Unit)
         contentAlignment = Alignment.Center
     ) {
         Image(painterResource(res), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        Text(emoji, fontSize = (size * 0.44f).sp)
+        Icon(icon, contentDescription = null, tint = Color(0xFF4A148C), modifier = Modifier.size((size * 0.46f).dp))
     }
 }
 
@@ -356,6 +491,21 @@ private fun MonPill(text: String, color: Color, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = color) }
+}
+
+@Composable
+private fun MonPillIcon(icon: ImageVector, text: String, color: Color, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .background(Color.White.copy(alpha = 0.92f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .border(2.dp, color, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(17.dp))
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = color)
+    }
 }
 
 @Composable
@@ -408,7 +558,7 @@ internal fun MonsterFactoryScreen(
 
     fun choose(kind: String, idx: Int) {
         if (!isFree(kind, idx, unlocked)) {
-            toast = "🔒"; showShop = true; soundPlayer.playPop(0.5f); return
+            toast = "Закрыто"; showShop = true; soundPlayer.playPop(0.5f); return
         }
         val zone = when (kind) {
             "eyes", "eyecount" -> MonZone.EYES
@@ -458,19 +608,19 @@ internal fun MonsterFactoryScreen(
         soundPlayer.vibrateSquishDeform()
     }
 
-    fun feed(food: String) {
+    fun feed(food: MonGlyph) {
         anim.chomp = 1f
         anim.squash = 0.5f
         anim.jump(260f)
         soundPlayer.playPop(0.8f)
         soundPlayer.playCartoonYelp(0.6f)
         feedCount++
-        toast = food
+        toast = food.label
         if (feedCount % 5 == 0) {
             anim.danceUntil = clock + 4f
             soundPlayer.playFanfare()
             confetti(cx, ground - freeH * 0.25f, 30)
-            toast = "💖"
+            toast = "Ням-ням!"
         }
     }
 
@@ -557,32 +707,32 @@ internal fun MonsterFactoryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onRun != null) {
-                    MonPill("🏃 В ЗАБЕГ!", Color(0xFF2E7D32)) { soundPlayer.playFanfare(); onRun(spec) }
+                    MonPillIcon(TablerIcons.Run, "В ЗАБЕГ!", Color(0xFF2E7D32)) { soundPlayer.playFanfare(); onRun(spec) }
                 }
-                MonPill("🪙 $wallet  🛒 Магазин", Color(0xFFEF6C00)) { showShop = true; soundPlayer.playPop(1.2f) }
-                MonPill("🎲 Случайный", Color(0xFFD81B60)) {
+                MonPillIcon(TablerIcons.Cart, "$wallet  Магазин", Color(0xFFEF6C00)) { showShop = true; soundPlayer.playPop(1.2f) }
+                MonPillIcon(TablerIcons.Sparkles, "Случайный", Color(0xFFD81B60)) {
                     spec = randomFree(unlocked); anim.squash = 0.8f; anim.jump(560f); soundPlayer.playMagicSparkle()
                 }
-                MonPill("💃 Танец", Color(0xFF3949AB)) {
+                MonPillIcon(TablerIcons.Music, "Танец", Color(0xFF3949AB)) {
                     anim.danceUntil = clock + 6f; anim.nextBeat = clock; soundPlayer.playFanfare()
                 }
-                MonPill("⭐ Сохранить", Color(0xFF2E7D32)) {
+                MonPillIcon(TablerIcons.Star, "Сохранить", Color(0xFF2E7D32)) {
                     if (house.size < MON_MAX_HOUSE && spec !in house) {
                         house = house + spec; saveHouse(context, house)
-                        confetti(cx, ground - freeH * 0.2f, 24); soundPlayer.playChime(1.6f); toast = "🏠 ✔"
+                        confetti(cx, ground - freeH * 0.2f, 24); soundPlayer.playChime(1.6f); toast = "Готово!"
                     } else if (house.size >= MON_MAX_HOUSE) {
-                        soundPlayer.playPop(0.6f); toast = "🏠 полон"
+                        soundPlayer.playPop(0.6f); toast = "Дом полон"
                     } else soundPlayer.playPop(0.9f)
                 }
-                MonPill("🏠 Мой дом", Color(0xFF6D4C41)) { showHouse = true; party = false; soundPlayer.playPop(1.2f) }
-                MonPill("🎪 Вечеринка", Color(0xFF8E24AA)) { showParty = true; soundPlayer.playFanfare() }
+                MonPillIcon(TablerIcons.Home, "Мой дом", Color(0xFF6D4C41)) { showHouse = true; party = false; soundPlayer.playPop(1.2f) }
+                MonPillIcon(TablerIcons.Confetti, "Вечеринка", Color(0xFF8E24AA)) { showParty = true; soundPlayer.playFanfare() }
             }
             // ---- нижняя панель конструктора ----
             val tabs = listOf(
-                Triple("Тело", "🟢", "body"), Triple("Цвет", "🎨", "color"), Triple("Глаза", "👁", "eyes"),
-                Triple("Сколько глаз", "👀", "eyecount"), Triple("Рот", "👄", "mouth"), Triple("Нос", "👃", "nose"),
-                Triple("Руки", "🙌", "arm"), Triple("Ноги", "🦶", "leg"), Triple("Рожки", "🦄", "detail"),
-                Triple("Еда", "🍎", "food")
+                Triple("Тело", MonGlyph.BODY, "body"), Triple("Цвет", MonGlyph.COLOR, "color"), Triple("Глаза", MonGlyph.EYES, "eyes"),
+                Triple("Сколько глаз", MonGlyph.EYECOUNT, "eyecount"), Triple("Рот", MonGlyph.MOUTH, "mouth"), Triple("Нос", MonGlyph.NOSE, "nose"),
+                Triple("Руки", MonGlyph.ARM, "arm"), Triple("Ноги", MonGlyph.LEG, "leg"), Triple("Рожки", MonGlyph.HORN, "detail"),
+                Triple("Еда", MonGlyph.APPLE, "food")
             )
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
@@ -602,7 +752,7 @@ internal fun MonsterFactoryScreen(
                                 .padding(vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(t.second, fontSize = 22.sp)
+                            MonGlyphIcon(t.second, Modifier.size(26.dp))
                             Text(t.first, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4A148C), textAlign = TextAlign.Center)
                         }
                     }
@@ -619,7 +769,7 @@ internal fun MonsterFactoryScreen(
                                 Modifier.size(84.dp).background(Color(0xFFFFF3E0), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                                     .clickable { feed(f) },
                                 contentAlignment = Alignment.Center
-                            ) { Text(f, fontSize = 44.sp) }
+                            ) { MonGlyphIcon(f, Modifier.size(48.dp)) }
                         }
                     }
                 } else {
@@ -654,8 +804,8 @@ internal fun MonsterFactoryScreen(
                             ) {
                                 if (res != null) {
                                     Image(painterResource(res), null, Modifier.size(62.dp).alpha(if (locked) 0.4f else 1f), contentScale = ContentScale.Fit)
-                                } else Text(if (kind == "eyecount") "$idx" else "🚫", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B9A))
-                                if (locked) Text("🔒", fontSize = 22.sp)
+                                } else Text(if (kind == "eyecount") "$idx" else "нет", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B9A))
+                                if (locked) Icon(TablerIcons.Lock, contentDescription = null, tint = Color(0xFF4A148C), modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp))
                             }
                         }
                     }
@@ -705,7 +855,7 @@ internal fun MonsterFactoryScreen(
             if (house.isEmpty()) {
                 LottieLoop(R.raw.lottie_dog, Modifier.align(Alignment.Center).padding(bottom = 190.dp).size(170.dp))
                 Text(
-                    "Пока пусто\nНажми ⭐ у монстрика",
+                    "Пока пусто\nНажми «Сохранить» у монстрика",
                     modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     color = Color(0xFF6A1B4D), textAlign = TextAlign.Center
                 )
@@ -717,7 +867,7 @@ internal fun MonsterFactoryScreen(
                     .padding(top = 8.dp, end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MonBtn(R.drawable.ui_btn_sq_green, "🎉") {
+                MonBtn(R.drawable.ui_btn_sq_green, TablerIcons.Confetti) {
                     party = !party
                     if (party) {
                         for (i in house.indices) { houseAnims[i].danceUntil = clock + 8f; houseAnims[i].nextBeat = clock + i * 0.1f }
@@ -725,7 +875,7 @@ internal fun MonsterFactoryScreen(
                         confetti(w / 2f, h * 0.3f, 40)
                     }
                 }
-                MonBtn(R.drawable.ui_btn_sq_red, "✖") {
+                MonBtn(R.drawable.ui_btn_sq_red, TablerIcons.Close) {
                     showHouse = false
                     soundPlayer.playPop(1.0f)
                 }
@@ -888,16 +1038,17 @@ private fun MonShop(wallet: Int, unlocked: Set<String>, onBuy: (ShopItem) -> Uni
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Image(painterResource(item.res), null, Modifier.size(64.dp), contentScale = ContentScale.Fit)
-                        Text(
-                            if (owned) "✓" else "🪙 ${item.cost}", fontSize = 14.sp, fontWeight = FontWeight.Black,
-                            color = if (owned) Color(0xFF2E7D32) else if (can) Color(0xFFEF6C00) else Color(0xFF9E9E9E)
-                        )
+                        if (owned) Text("✓", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF2E7D32))
+                        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(TablerIcons.Coin, contentDescription = null, tint = if (can) Color(0xFFEF6C00) else Color(0xFF9E9E9E), modifier = Modifier.size(15.dp))
+                            Text("${item.cost}", fontSize = 14.sp, fontWeight = FontWeight.Black, color = if (can) Color(0xFFEF6C00) else Color(0xFF9E9E9E))
+                        }
                     }
                 }
             }
         }
         Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 8.dp)) {
-            MonBtn(R.drawable.ui_btn_sq_red, "✖") { onClose() }
+            MonBtn(R.drawable.ui_btn_sq_red, TablerIcons.Close) { onClose() }
         }
     }
 }
@@ -907,7 +1058,7 @@ private fun MonShop(wallet: Int, unlocked: Set<String>, onBuy: (ShopItem) -> Uni
 // тем веселее вечеринка: приходят новые гости, включается дискотека.
 // ---------------------------------------------------------------------------------------------
 
-private val PARTY_FOODS = listOf("🍎", "🍌", "🍕", "🍪")
+private val PARTY_FOODS = listOf(MonGlyph.APPLE, MonGlyph.BANANA, MonGlyph.PIZZA, MonGlyph.COOKIE)
 private const val PARTY_MAX_GUESTS = 6
 
 @Composable
@@ -966,7 +1117,7 @@ private fun MonsterPartyView(
         for (a in anims) { a.danceUntil = clock + 5f; a.nextBeat = clock; a.jump(400f) }
         soundPlayer.playLegendaryFanfare()
         confetti(w / 2f, h * 0.3f, 60)
-        banner = "🎉 Уровень $level!"
+        banner = "Уровень $level!"
         lottieTick++
     }
 
@@ -1061,7 +1212,7 @@ private fun MonsterPartyView(
                         .size(52.dp)
                         .background(Color.White.copy(alpha = 0.92f), androidx.compose.foundation.shape.CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Text(if (wf < 0) "❤️" else PARTY_FOODS[wf], fontSize = 28.sp) }
+                ) { MonGlyphIcon(if (wf < 0) MonGlyph.HEART else PARTY_FOODS[wf], Modifier.size(32.dp)) }
             }
         }
         // шкала веселья
@@ -1069,7 +1220,10 @@ private fun MonsterPartyView(
             Modifier.statusBarsPadding().padding(top = 14.dp, start = 12.dp, end = 70.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🎪${level}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(TablerIcons.Confetti, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Text("$level", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
+            }
             Box(
                 Modifier
                     .padding(start = 8.dp)
@@ -1090,7 +1244,7 @@ private fun MonsterPartyView(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Нажми на то, что просит гость 👆", fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Нажми на то, что просит гость", fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PARTY_FOODS.forEachIndexed { fi, f ->
@@ -1098,7 +1252,7 @@ private fun MonsterPartyView(
                         Modifier.size(76.dp).background(Color.White.copy(alpha = 0.92f), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .clickable { tapFood(fi) },
                         contentAlignment = Alignment.Center
-                    ) { Text(f, fontSize = 42.sp) }
+                    ) { MonGlyphIcon(f, Modifier.size(46.dp)) }
                 }
             }
         }
@@ -1110,7 +1264,7 @@ private fun MonsterPartyView(
             )
         }
         Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 8.dp)) {
-            MonBtn(R.drawable.ui_btn_sq_red, "✖") { onExit() }
+            MonBtn(R.drawable.ui_btn_sq_red, TablerIcons.Close) { onExit() }
         }
     }
 

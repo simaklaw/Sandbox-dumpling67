@@ -430,7 +430,7 @@ fun PinataScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(20.dp)) {
-                    drawCircle(Color(0xFFFF5B8F), size.minDimension * 0.32f, center)
+                    drawCircle(Color(0xFFFF5B8F), size.minDimension * 0.32f, size.center)
                     drawCircle(Color.White.copy(alpha = 0.7f), size.minDimension * 0.14f, Offset(size.width * 0.42f, size.height * 0.40f))
                     drawLine(Color(0xFFFF5B8F), Offset(size.width * 0.18f, size.height * 0.5f), Offset(size.width * 0.02f, size.height * 0.32f), size.width * 0.09f, androidx.compose.ui.graphics.StrokeCap.Round)
                     drawLine(Color(0xFFFF5B8F), Offset(size.width * 0.82f, size.height * 0.5f), Offset(size.width * 0.98f, size.height * 0.32f), size.width * 0.09f, androidx.compose.ui.graphics.StrokeCap.Round)

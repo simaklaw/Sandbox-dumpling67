@@ -525,7 +525,7 @@ internal fun BbXylophone(ctx: BbCtx, modifier: Modifier = Modifier) {
 
 // ═════════════════════════════ 8. КОЛЕСО ═════════════════════════════
 
-private val WHEEL_EMOJI = listOf("🐶", "🍎", "⭐", "🚗", "🌈", "🐱")
+private val WHEEL_SYMBOLS = listOf(BbSymbol.DOG, BbSymbol.APPLE, BbSymbol.STAR, BbSymbol.CAR, BbSymbol.RAINBOW, BbSymbol.CAT)
 private val WHEEL_COLORS = listOf(
     Color(0xFFFF8A65), Color(0xFFEF5350), Color(0xFFFFEE58), Color(0xFF42A5F5), Color(0xFF66BB6A), Color(0xFFCE93D8)
 )
@@ -551,7 +551,6 @@ private class WheelState {
 @Composable
 internal fun BbWheel(ctx: BbCtx, modifier: Modifier = Modifier) {
     val st = remember { WheelState() }
-    val paint = remember { bbEmojiPaint() }
     val dens = LocalDensity.current.density
     val needed = bbSpinsNeeded(ctx.toddler)
 
@@ -680,7 +679,7 @@ internal fun BbWheel(ctx: BbCtx, modifier: Modifier = Modifier) {
         // эмодзи сектора всегда «головой вверх»
         for (k in 0 until 6) {
             val a = ((st.rot + (k + 0.5f) * 60f) * PI / 180.0).toFloat()
-            bbEmoji(WHEEL_EMOJI[k], c.x + sin(a) * r * 0.64f, c.y - cos(a) * r * 0.64f, r * 0.42f, paint)
+            bbSymbol(WHEEL_SYMBOLS[k], c.x + sin(a) * r * 0.64f, c.y - cos(a) * r * 0.64f, r * 0.42f)
         }
         // «сияние» выбранного сектора сразу после остановки
         if (st.shine > 0f) {

@@ -58,50 +58,47 @@ fun getFeedingPlateColor(type: String): Color = when (type) {
     else -> Color(0xFFFFE082)
 }
 
-// Food model
-data class FoodData(
-    val emoji: String,
-    val type: String
-)
-
-/** Нарисованная иконка еды (по эмодзи-ключу); если картинки нет — показываем эмодзи. */
-private val FOOD_ICONS = mapOf(
-    "🦴" to com.example.R.drawable.food_bone,
-    "🥩" to com.example.R.drawable.food_meat,
-    "🐟" to com.example.R.drawable.food_fish,
-    "🥛" to com.example.R.drawable.food_milk,
-    "🥕" to com.example.R.drawable.food_carrot,
-    "🍎" to com.example.R.drawable.food_apple,
-    "🍦" to com.example.R.drawable.food_icecream,
-    "🍌" to com.example.R.drawable.food_banana,
-    "🍪" to com.example.R.drawable.food_cookie,
-    "🧀" to com.example.R.drawable.food_cheese
-)
-
-@Composable
-private fun FoodIcon(emoji: String, size: androidx.compose.ui.unit.Dp) {
-    val res = FOOD_ICONS[emoji]
-    if (res != null) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(res),
-            contentDescription = null,
-            modifier = Modifier.size(size)
-        )
-    } else Text(text = emoji, fontSize = (size.value * 0.8f).sp)
+/** Тип еды по стабильному id: drawable-картинка рисуется одинаково на всех устройствах. */
+private fun feedingFoodRes(type: String): Int = when (type) {
+    "bone" -> com.example.R.drawable.food_bone
+    "meat" -> com.example.R.drawable.food_meat
+    "fish" -> com.example.R.drawable.food_fish
+    "milk" -> com.example.R.drawable.food_milk
+    "carrot" -> com.example.R.drawable.food_carrot
+    "apple" -> com.example.R.drawable.food_apple
+    "icecream" -> com.example.R.drawable.food_icecream
+    "banana" -> com.example.R.drawable.food_banana
+    "cookie" -> com.example.R.drawable.food_cookie
+    else -> com.example.R.drawable.food_cheese
 }
 
-val FEEDING_FOODS = listOf(
-    FoodData("🦴", "bone"),
-    FoodData("🥩", "meat"),
-    FoodData("🐟", "fish"),
-    FoodData("🥛", "milk"),
-    FoodData("🥕", "carrot"),
-    FoodData("🍎", "apple"),
-    FoodData("🍦", "icecream"),
-    FoodData("🍌", "banana"),
-    FoodData("🍪", "cookie"),
-    FoodData("🧀", "cheese")
-)
+@Composable
+private fun FoodIcon(type: String, size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(feedingFoodRes(type)),
+        contentDescription = null,
+        modifier = Modifier.size(size)
+    )
+}
+
+/** Частица-награда после удачного кормления: рисованное сердечко или звезда. */
+private enum class FeedRewardSymbol { HEART, STAR }
+
+@Composable
+private fun FeedRewardIcon(kind: FeedRewardSymbol, size: androidx.compose.ui.unit.Dp) {
+    if (kind == FeedRewardSymbol.HEART) {
+        FeedHeart(filled = true, modifier = Modifier.size(size))
+    } else {
+        androidx.compose.material3.Icon(
+            imageVector = com.example.shared.TablerIcons.Star,
+            contentDescription = null,
+            tint = Color(0xFFFFB300),
+            modifier = Modifier.size(size)
+        )
+    }
+}
+
+val FEEDING_FOODS = listOf("bone", "meat", "fish", "milk", "carrot", "apple", "icecream", "banana", "cookie", "cheese")
 
 // Active states of pet
 enum class PetState {
@@ -111,7 +108,7 @@ enum class PetState {
 // Particle model for success burst
 data class RewardParticle(
     val id: Long,
-    val emoji: String,
+    val kind: FeedRewardSymbol,
     val startX: Float,
     val startY: Float,
     val velocityX: Float,
@@ -130,7 +127,7 @@ fun AnimalFeedingScreen(
     val ageProfile = LocalAgeProfile.current
 
     // 1. App State for Pets & Satiety
-    val pets = remember { listOf("dog" to "🐶", "cat" to "🐱", "mouse" to "🐭") }
+    val pets = remember { listOf("dog", "cat", "mouse") }
     var selectedPetId by remember { mutableStateOf("dog") }
 
     // Satiety map for puppy, kitty, piglet (0 to 3)
@@ -140,10 +137,10 @@ fun AnimalFeedingScreen(
     var petState by remember { mutableStateOf(PetState.IDLE) }
 
     // 2. Active "Want" cloud food target state
-    val wantFoodMap = remember { mutableStateMapOf<String, FoodData>() }
-    
+    val wantFoodMap = remember { mutableStateMapOf<String, String>() }
+
     // Choose favorite food for pet
-    fun getFavoriteFoodForPet(petId: String): FoodData {
+    fun getFavoriteFoodForPet(petId: String): String {
         val favorites = when (petId) {
             "dog" -> listOf(FEEDING_FOODS[0], FEEDING_FOODS[1], FEEDING_FOODS[8]) // bone, meat, cookie
             "cat" -> listOf(FEEDING_FOODS[2], FEEDING_FOODS[3], FEEDING_FOODS[6]) // fish, milk, ice cream
@@ -163,7 +160,6 @@ fun AnimalFeedingScreen(
     // 3. Drag and Drop Tracking States
     var draggedFoodIndex by remember { mutableStateOf(-1) }
     var draggedFoodType by remember { mutableStateOf("") }
-    var draggedFoodEmoji by remember { mutableStateOf("") }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     var isDragging by remember { mutableStateOf(false) }
 
@@ -243,7 +239,7 @@ fun AnimalFeedingScreen(
     }
 
     // Perform actual feeding logic
-    fun executeFeeding(foodEmoji: String, foodType: String) {
+    fun executeFeeding(foodType: String) {
         lastUserActionTime = System.currentTimeMillis()
         val isFavorite = if (!ageProfile.allowRefusal) true else isFavoriteFood(selectedPetId, foodType)
 
@@ -279,7 +275,7 @@ fun AnimalFeedingScreen(
                     particles.add(
                         RewardParticle(
                             id = Random.nextLong(),
-                            emoji = if (Random.nextBoolean()) "❤️" else "⭐️",
+                            kind = if (Random.nextBoolean()) FeedRewardSymbol.HEART else FeedRewardSymbol.STAR,
                             startX = mouthCenterScreen.x,
                             startY = mouthCenterScreen.y,
                             velocityX = Random.nextFloat() * 14f - 7f,
@@ -330,21 +326,21 @@ fun AnimalFeedingScreen(
     }
 
     // Automatic flight helper for Tap gesture
-    fun startAutoFlight(foodIndex: Int, foodEmoji: String, foodType: String) {
+    fun startAutoFlight(foodIndex: Int, foodType: String) {
         lastUserActionTime = System.currentTimeMillis()
         val startOffset = foodSlotPositions[foodIndex] ?: Offset.Zero
         val targetOffset = mouthCenterScreen
 
         coroutineScope.launch {
             isAutoFlying = true
-            draggedFoodEmoji = foodEmoji
+            draggedFoodType = foodType
             autoFlightOffset.snapTo(startOffset)
             autoFlightOffset.animateTo(
                 targetOffset,
                 tween(400, easing = FastOutSlowInEasing)
             )
             isAutoFlying = false
-            executeFeeding(foodEmoji, foodType)
+            executeFeeding(foodType)
         }
     }
 
@@ -376,12 +372,12 @@ fun AnimalFeedingScreen(
                 // Invisible placeholder to align correctly
                 Spacer(modifier = Modifier.width(72.dp))
 
-                // 🐶 🐱 🐰 Round selectors (72dp) with thick brown borders
+                // Круглые переключатели питомцев (72dp) с обводкой
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    pets.forEach { (id, emoji) ->
+                    pets.forEach { id ->
                         val isSelected = selectedPetId == id
                         val scale by animateFloatAsState(
                             targetValue = if (isSelected) 1.15f else 1.0f,
@@ -455,7 +451,7 @@ fun AnimalFeedingScreen(
                             color = ColorInk
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        FoodIcon(currentWantFood.emoji, 30.dp)
+                        FoodIcon(currentWantFood, 30.dp)
                     }
                 }
             }
@@ -558,13 +554,13 @@ fun AnimalFeedingScreen(
                             val opacity = if (isBeingDragged) 0.35f else 1.0f
 
                             // key: при смене питомца слоты не должны наследовать жесты прежнего лакомства
-                            key(selectedPetId, food.type) {
+                            key(selectedPetId, food) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(calculatedSizeDp)
                                     .onGloballyPositioned { coords ->
-                                        foodSlotTypes[food.type] = index
+                                        foodSlotTypes[food] = index
                                         val positionInWindow = coords.localToWindow(Offset.Zero)
                                         foodSlotPositions[index] = Offset(
                                             positionInWindow.x + coords.size.width / 2f,
@@ -574,22 +570,21 @@ fun AnimalFeedingScreen(
                                     .graphicsLayer { alpha = opacity }
                                     .border(BorderStroke(2.8.dp, ColorInk), CircleShape)
                                     .clip(CircleShape)
-                                    .background(getFeedingPlateColor(food.type), CircleShape)
-                                    .pointerInput(selectedPetId, food.type, index) {
+                                    .background(getFeedingPlateColor(food), CircleShape)
+                                    .pointerInput(selectedPetId, food, index) {
                                         detectTapGestures(
                                             onTap = {
                                                 soundManager.play("tap")
                                                 haptics.vibrateShort()
-                                                startAutoFlight(index, food.emoji, food.type)
+                                                startAutoFlight(index, food)
                                             }
                                         )
                                     }
-                                    .pointerInput(selectedPetId, food.type, index) {
+                                    .pointerInput(selectedPetId, food, index) {
                                         detectDragGestures(
                                             onDragStart = { startPos ->
                                                 draggedFoodIndex = index
-                                                draggedFoodType = food.type
-                                                draggedFoodEmoji = food.emoji
+                                                draggedFoodType = food
                                                 isDragging = true
                                                 soundManager.play("pickup")
                                                 haptics.vibrateShort()
@@ -608,7 +603,7 @@ fun AnimalFeedingScreen(
                                                 )
                                                 // Soft tolerance area: 120% of zone
                                                 if (distanceToMouth < 240f) {
-                                                    executeFeeding(draggedFoodEmoji, draggedFoodType)
+                                                    executeFeeding(draggedFoodType)
                                                 } else {
                                                     draggedFoodIndex = -1
                                                 }
@@ -620,7 +615,7 @@ fun AnimalFeedingScreen(
                                         )
                                     }
                             ) {
-                                FoodIcon(food.emoji, (calculatedSizeDp.value * 0.78f).dp)
+                                FoodIcon(food, (calculatedSizeDp.value * 0.78f).dp)
                             }
                             }
                         }
@@ -629,7 +624,7 @@ fun AnimalFeedingScreen(
             }
         }
 
-        // 👻 Active Ghost food following finger or flying
+        // Лакомство-призрак за пальцем или в полёте
         if (isDragging) {
             val tiltAngle = if (dragOffset.x > mouthCenterScreen.x) 3f else -3f
             Box(
@@ -647,7 +642,7 @@ fun AnimalFeedingScreen(
                     .background(ColorWhite.copy(alpha = 0.9f), CircleShape)
                     .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
             ) {
-                FoodIcon(draggedFoodEmoji, 60.dp)
+                FoodIcon(draggedFoodType, 60.dp)
             }
         }
 
@@ -667,7 +662,7 @@ fun AnimalFeedingScreen(
                     .background(ColorWhite.copy(alpha = 0.9f), CircleShape)
                     .border(BorderStroke(2.5.dp, ColorInk), CircleShape)
             ) {
-                FoodIcon(draggedFoodEmoji, 60.dp)
+                FoodIcon(draggedFoodType, 60.dp)
             }
         }
 
@@ -691,13 +686,13 @@ fun AnimalFeedingScreen(
                     IntOffset(p.startX.roundToInt(), p.startY.roundToInt())
                 }
             ) {
-                Text(text = p.emoji, fontSize = 24.sp)
+                FeedRewardIcon(p.kind, 24.dp)
             }
         }
 
-        // 🖐️ Animated guide hand hint (Idle hint or successive mistakes)
+        // Рука-подсказка после простоя или серии ошибок
         if (showIdleHint || showTutorialHint) {
-            val targetIndex = foodSlotTypes[currentWantFood.type] ?: 0
+            val targetIndex = foodSlotTypes[currentWantFood] ?: 0
             val startOffset = foodSlotPositions[targetIndex] ?: Offset(150f, 650f)
 
             HintHand(

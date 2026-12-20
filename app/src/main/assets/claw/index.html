@@ -67,7 +67,14 @@
   .cell { position:relative; background:#f6f7f9; border-radius:14px; padding:8px 2px 4px; border:3px solid #9AA0A6; }
   .cell.r2 { border-color:#4285F4; } .cell.r3 { border-color:#A142F4; } .cell.r4 { border-color:#FBBC04; background:#fff8e1; }
   .cell.lock { filter:grayscale(1); opacity:.55; }
-  .cell .em { font-size:34px; display:block; }
+  .cell .em { display:block; line-height:0; }
+  .cell .em svg { display:inline-block; }
+  #gripName { display:inline-flex; align-items:center; gap:4px; }
+  #gripName svg { width:20px; height:20px; flex:none; }
+  #winName { display:inline-flex; align-items:center; gap:5px; }
+  #winName svg { width:26px; height:26px; flex:none; }
+  #albumBtn { display:inline-flex; align-items:center; gap:4px; }
+  #albumBtn svg { width:20px; height:20px; }
   .cell small { font-size:11px; font-weight:800; color:#3c4043; }
   .cell i { position:absolute; right:4px; top:2px; font-style:normal; font-size:11px; font-weight:900; color:var(--blue); }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#101020; color:#fff; font-weight:800; z-index:20; }
@@ -79,7 +86,7 @@
 <div class="hud" id="hud">
   <div class="pill" id="score"><small>Очки</small><b id="scoreV">0</b></div>
   <div class="pill" id="time"><small>Время</small><b id="timeV">90</b></div>
-  <button id="albumBtn" aria-label="Мои зверята">🧸 <span id="albumN">0/18</span></button>
+  <button id="albumBtn" aria-label="Мои зверята"><span id="albumIco"></span> <span id="albumN">0/18</span></button>
   <button id="infoBtn" aria-label="Правила">?</button>
 </div>
 <div id="grip"><span id="gripName"></span><div id="gripBar"><div id="gripFill"></div></div></div>
@@ -123,7 +130,7 @@
       <div class="row">Полоска сверху показывает шанс хвата.</div>
       <div class="row">Зверёк может выскользнуть: держись!</div>
       <div class="row">Несколько выигрышей подряд = бонус комбо.</div>
-      <div class="row">Кнопка 🧸 открывает коллекцию.</div>
+      <div class="row">Кнопка с мишкой открывает коллекцию.</div>
     </div>
     <div style="height:18px"></div>
     <button class="big dark" id="infoClose">Понятно</button>

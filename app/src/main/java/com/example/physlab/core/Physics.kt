@@ -635,7 +635,10 @@ class World {
             if (gap <= 0f) {
                 out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, -gap))
                 impact(a, -vn, px, py, pz)   // vn < 0 — шар движется к плоскости
-            } else out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, 0f, gap, true))
+            } else {
+                out.add(newContact(a, null, px, py, pz, pl.n.x, pl.n.y, pl.n.z, 0f, gap, true))
+                if (vn < 0f && -vn * dt >= gap) impact(a, -vn, px, py, pz)
+            }
             return
         }
         val start = out.size
@@ -708,8 +711,11 @@ class World {
             val pz = a.pos.z + tA.z * a.radius
             if (gap <= 0f) {
                 out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, -gap))
-                impact(a, abs(rel), px, py, pz)
-            } else out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, 0f, gap, true))
+                impact(a, rel, px, py, pz)   // rel > 0 — шары сближаются
+            } else {
+                out.add(newContact(a, b, px, py, pz, -tA.x, -tA.y, -tA.z, 0f, gap, true))
+                if (rel > 0f && rel * dt >= gap) impact(a, rel, px, py, pz)
+            }
             return
         }
         if (a.hull == null) { sphereHull(a, b, out, false); return }

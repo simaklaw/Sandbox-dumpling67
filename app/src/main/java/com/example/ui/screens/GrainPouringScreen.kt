@@ -30,7 +30,7 @@ package com.example.ui.screens
  *    время суток). После 19:00 игра сама включается в «успокаивающий»
  *    вечерний режим: тёмное небо со звёздами и месяцем, светлячки вместо
  *    бабочек, сонные полуприкрытые глазки у банок, крупа льётся
- *    медленнее. Кнопка ☀️/🌙 внизу слева переключает вручную.
+ *    медленнее. Кнопка «день/ночь» внизу слева переключает вручную.
  *  • Аналитика: каждое действие ребёнка проходит через ОДИН callback
  *    world.onEvent — готовая точка для подключения repository.logEvent()
  *    (см. комментарий в GrainPouringScreen).
@@ -65,10 +65,14 @@ package com.example.ui.screens
  *                    + sun / moon / cloud / heapPoke (мир отвечает на тап).
  */
 
+import com.example.shared.IconText
+import com.example.shared.TablerIcons
+import com.example.shared.ToyIconStar
 import com.example.shared.withFrameNanosEco
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -151,7 +155,7 @@ private val GRAIN_SOUND_KEYS = listOf("sand", "rice", "buck", "peas", "lent")
 
 private class GrainType(
     val name: String,
-    val emoji: String,
+    val kind: Int,
     val base: Color,
     val dark: Color,
     val light: Color,
@@ -165,11 +169,11 @@ private class GrainType(
 )
 
 private val GRAIN_TYPES = listOf(
-    GrainType("Песок", "🏖️", Color(0xFFEACB86), Color(0xFFB98F3A), Color(0xFFF7E7B8), Color(0xFFE6C27A), true, 1.4f, 34f, 40f, 0.32f, 800),
-    GrainType("Рис", "🍚", Color(0xFFFDF6E3), Color(0xFFCFC6A0), Color(0xFFFFFFFF), Color(0xFFAED581), false, 2.4f, 32f, 38f, 0.28f, 380),
-    GrainType("Гречка", "🌰", Color(0xFF96603A), Color(0xFF59331B), Color(0xFFB07B4F), Color(0xFF9E7B52), false, 2.2f, 31f, 38f, 0.28f, 480),
-    GrainType("Горох", "🟢", Color(0xFF93C960), Color(0xFF4E7F26), Color(0xFFC4E39A), Color(0xFFA5D6A7), false, 4.2f, 24f, 34f, 0.20f, 200),
-    GrainType("Чечевица", "🔴", Color(0xFFE06A48), Color(0xFF9E3520), Color(0xFFF0937A), Color(0xFFEF9A73), false, 3.2f, 28f, 36f, 0.24f, 280)
+    GrainType("Песок", 0, Color(0xFFEACB86), Color(0xFFB98F3A), Color(0xFFF7E7B8), Color(0xFFE6C27A), true, 1.4f, 34f, 40f, 0.32f, 800),
+    GrainType("Рис", 1, Color(0xFFFDF6E3), Color(0xFFCFC6A0), Color(0xFFFFFFFF), Color(0xFFAED581), false, 2.4f, 32f, 38f, 0.28f, 380),
+    GrainType("Гречка", 2, Color(0xFF96603A), Color(0xFF59331B), Color(0xFFB07B4F), Color(0xFF9E7B52), false, 2.2f, 31f, 38f, 0.28f, 480),
+    GrainType("Горох", 3, Color(0xFF93C960), Color(0xFF4E7F26), Color(0xFFC4E39A), Color(0xFFA5D6A7), false, 4.2f, 24f, 34f, 0.20f, 200),
+    GrainType("Чечевица", 4, Color(0xFFE06A48), Color(0xFF9E3520), Color(0xFFF0937A), Color(0xFFEF9A73), false, 3.2f, 28f, 36f, 0.24f, 280)
 )
 
 // ============================================================================
@@ -1720,6 +1724,43 @@ private fun DrawScope.drawHintArrow(world: PourWorld, i: Int, dp: Float) {
 // Экран
 // ============================================================================
 
+/** Рисованный значок крупы в кнопке выбора: цветное зёрнышко по kind. */
+@Composable
+private fun GrainKindIcon(kind: Int, modifier: Modifier = Modifier.size(28.dp)) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val fill = when (kind) { 0 -> Color(0xFFEACB86); 1 -> Color.White; 2 -> Color(0xFF96603A); 3 -> Color(0xFF93C960); else -> Color(0xFFE06A48) }
+        val rim = Color(0xFF5D4037)
+        for ((fx, fy, fr) in listOf(Triple(0.32f, 0.38f, 0.20f), Triple(0.62f, 0.34f, 0.17f), Triple(0.48f, 0.66f, 0.19f))) {
+            drawCircle(fill, w * fr, Offset(w * fx, h * fy))
+            drawCircle(rim, w * fr, Offset(w * fx, h * fy), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.06f))
+        }
+        drawCircle(Color.White.copy(alpha = 0.65f), w * 0.06f, Offset(w * 0.26f, h * 0.30f))
+    }
+}
+
+/** Солнце (утром — «включить ночь») / луна для переключателя дня-ночи. */
+@Composable
+private fun DayNightIcon(isNight: Boolean, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        if (isNight) {
+            val c = Color(0xFFFFD54F)
+            drawCircle(c, w * 0.26f, Offset(w * 0.5f, h * 0.5f))
+            for (i in 0 until 8) {
+                val a = i * 45f * (3.14159265f / 180f)
+                drawLine(Color(0xFFFF8F00), Offset(w * 0.5f + kotlin.math.cos(a) * w * 0.34f, h * 0.5f + kotlin.math.sin(a) * h * 0.34f), Offset(w * 0.5f + kotlin.math.cos(a) * w * 0.46f, h * 0.5f + kotlin.math.sin(a) * h * 0.46f), w * 0.08f, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        } else {
+            drawCircle(Color(0xFFFFE082), w * 0.34f, Offset(w * 0.42f, h * 0.5f))
+            drawCircle(Color.Transparent, w * 0.28f, Offset(w * 0.62f, h * 0.38f))
+            drawCircle(Color(0xFF7986CB), w * 0.05f, Offset(w * 0.74f, h * 0.24f))
+            drawCircle(Color(0xFF7986CB), w * 0.04f, Offset(w * 0.82f, h * 0.46f))
+            drawCircle(Color(0xFF7986CB), w * 0.035f, Offset(w * 0.68f, h * 0.66f))
+        }
+    }
+}
+
 @Composable
 fun GrainPouringScreen(
     repository: GameRepository,
@@ -1850,7 +1891,7 @@ fun GrainPouringScreen(
                             soundPlayer.playPop(1.2f)
                         },
                     contentAlignment = Alignment.Center
-                ) { Text(t.emoji, fontSize = 22.sp) }
+                ) { GrainKindIcon(t.kind) }
             }
             Spacer(Modifier.weight(1f))
             Surface(
@@ -1859,13 +1900,13 @@ fun GrainPouringScreen(
                 color = Color.White.copy(alpha = 0.9f),
                 shadowElevation = 6.dp
             ) {
-                Text(
-                    "⭐ $stars",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF5D4037)
-                )
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ToyIconStar(modifier = Modifier.size(20.dp))
+                    Text("$stars", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5D4037), modifier = Modifier.padding(start = 4.dp))
+                }
             }
         }
 
@@ -1884,7 +1925,7 @@ fun GrainPouringScreen(
                 )
                 .clickable { world.onEvent(if (night) "nightOff" else "nightOn") },
             contentAlignment = Alignment.Center
-        ) { Text(if (night) "☀️" else "🌙", fontSize = 20.sp) }
+        ) { DayNightIcon(isNight = night) }
     }
 
     LaunchedEffect(world) {

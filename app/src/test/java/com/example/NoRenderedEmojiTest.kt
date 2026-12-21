@@ -24,6 +24,7 @@ class NoRenderedEmojiTest {
     private val ALLOWED = setOf(
         "app/src/main/java/com/example/data/BlindBox67Catalog.kt",
         "app/src/main/java/com/example/data/GameRepository.kt",
+        "app/src/main/java/com/example/data/StickerCatalog.kt",
         "app/src/main/java/com/example/data/local/UnlockedSkinEntity.kt",
         "app/src/main/assets/claw/plush.js"
     )

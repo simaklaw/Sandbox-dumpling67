@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,8 +101,8 @@ fun BlindBoxScreen(
     }
 
     var lastSurpriseId by remember { mutableStateOf<String?>(null) }
-var showStickerCard by remember { mutableStateOf<String?>(null) }
-var surpriseStickerEmitted by remember { mutableStateOf(false) }
+    var showStickerCard by remember { mutableStateOf<String?>(null) }
+    var surpriseStickerEmitted by remember { mutableStateOf(false) }
 
     // Floating particles
     val particles = remember { mutableStateListOf<CatapultParticle>() }
@@ -113,6 +114,13 @@ var surpriseStickerEmitted by remember { mutableStateOf(false) }
             DecorSpec(DecorKind.BALLOON, 0.88f, 0.22f, 64f),
             DecorSpec(DecorKind.BULB, 0.50f, 0.06f, 48f)
         )
+    }
+
+    LaunchedEffect(showStickerCard) {
+        if (showStickerCard != null) {
+            delay(2600L)
+            showStickerCard = null
+        }
     }
 
     fun openBox(box: GiftBoxItem) {
@@ -347,6 +355,33 @@ var surpriseStickerEmitted by remember { mutableStateOf(false) }
                 }
             }
         }
+        // Новая наклейка: сверкающая карточка с иконкой
+        showStickerCard?.let { stickerId ->
+            val st = StickerCatalog.ALL.firstOrNull { it.id == stickerId }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center)
+            ) {
+                Surface(
+                    Modifier
+                        .size(320.dp)
+                        .background(Color(0xFFFCE4EC), RoundedCornerShape(24.dp))
+                        .border(BorderStroke(4.dp, Color(0xFFF06292)), RoundedCornerShape(24.dp))
+                        .align(Alignment.Center),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "Новая наклейка!", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        ToyStickerIcon(stickerId, modifier = Modifier.size(96.dp))
+                        st?.let {
+                            Text(text = it.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(text = it.description, fontSize = 12.sp, color = Color(0xFF6D4C41))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -464,34 +499,6 @@ private fun InteractiveGiftBoxCard(
                     modifier = Modifier.size(46.dp)
                 )
             }
-        }        // Новая наклейка: сверкающая карточка с иконкой
-        showStickerCard?.let { stickerId ->
-            val st = StickerCatalog.ALL.firstOrNull { it.id == stickerId }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .align(Alignment.Center)
-            ) {
-                Surface(
-                    Modifier
-                        .size(320.dp)
-                        .background(Color(0xFFFCE4EC), RoundedCornerShape(24.dp))
-                        .border(BorderStroke(4.dp, Color(0xFFF06292)), RoundedCornerShape(24.dp))
-                        .align(Alignment.Center),
-                    shape = RoundedCornerShape(24.dp)
-                ) {
-                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Новая наклейка!", fontSize = 20.sp, fontWeight = FontWeight.Black)
-                        ToyStickerIcon(stickerId, modifier = Modifier.size(96.dp))
-                        st?.let {
-                            Text(text = it.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text(text = it.description, fontSize = 12.sp, color = Color(0xFF6D4C41))
-                        }
-                    }
-                }
-            }
         }
-
-
     }
 }

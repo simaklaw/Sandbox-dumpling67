@@ -46,6 +46,7 @@ import com.example.shared.LocalAgeProfile
 import com.example.shared.SoundManager
 import com.example.shared.rememberHaptics
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -107,7 +108,6 @@ private class RainWorld {
     var demoTimer = 0f    // авто-демо: тучка сама поливает
     var bloomedSinceRainbow = 0
     var rainbowAwardPending = false
-    var unlockedRainbowEmitted by remember { mutableStateOf(false) }
     var ready = false
 
     fun spawnDrop() {
@@ -344,6 +344,7 @@ fun RainScreen(
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val sounds = remember(soundPlayer) { RainSoundHelper(context, soundPlayer, soundManager) }
     val scope = rememberCoroutineScope()
+    var unlockedRainbowEmitted by remember { mutableStateOf(false) }
     val world = remember { RainWorld() }
     // Тихий фон дождя: громкость следует за «мокростью» (тучка включилась — шум плавно нарастает, ушла — стихает)
     val rainBed = remember { arrayOfNulls<com.example.shared.LoopHandle>(1) }

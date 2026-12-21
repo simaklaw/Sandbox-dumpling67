@@ -14,12 +14,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import com.example.BuildConfig
@@ -1080,7 +1074,7 @@ fun PelmenRunnerScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    imageVector = if (!isSoundMuted) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                                    imageVector = if (!isSoundMuted) com.example.shared.TablerIcons.Volume else com.example.shared.TablerIcons.VolumeOff,
                                     contentDescription = if (!isSoundMuted) "Выключить звук" else "Включить звук",
                                     tint = if (!isSoundMuted) ColorInk else Color(0xFF78909C),
                                     modifier = Modifier.size(30.dp)
@@ -1117,7 +1111,7 @@ fun PelmenRunnerScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                imageVector = if (isPaused) com.example.shared.TablerIcons.PlayerPlay else com.example.shared.TablerIcons.PlayerPause,
                                 contentDescription = if (isPaused) "Resume" else "Pause",
                                 tint = ColorInk,
                                 modifier = Modifier.size(36.dp)
@@ -1151,7 +1145,7 @@ fun PelmenRunnerScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Refresh,
+                                imageVector = com.example.shared.TablerIcons.Refresh,
                                 contentDescription = com.example.shared.i18n.tr("Заново"),
                                 tint = ColorInk,
                                 modifier = Modifier.size(34.dp)
@@ -1732,7 +1726,7 @@ fun StickerBookDialog(
                                     fontWeight = FontWeight.Black,
                                     color = ColorInk
                                 )
-                                androidx.compose.material3.Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = ColorInk, modifier = Modifier.size(24.dp))
+                                androidx.compose.material3.Icon(com.example.shared.TablerIcons.PlayerPlay, contentDescription = null, tint = ColorInk, modifier = Modifier.size(24.dp))
                             }
                         }
                     }

@@ -80,7 +80,7 @@
 - [x] README и CLAUDE.md приведены в соответствие с проектом.
 - [ ] R1. Релиз: R8 выключен намеренно (ресурсы ищутся по имени). Перед публикацией включить минификацию вместе с keep-правилами для res/raw и res/drawable и пройти DEVICE_CHECKLIST.
 - [x] R2. Фон автомата заменён собственным `claw_env.jpg` (генерирует `tools_gen_claw_env.py`), google-office.jpg удалён.
-- [ ] R3. `material-icons-extended` заметно раздувает неминифицированную сборку: заменить нужными иконками или включить R8 (см. R1). Размер не измерял.
+- [x] R3. `material-icons-extended` заменён нужными иконками: все 8 использовавшихся значков перенесены на `TablerIcons` (Phone, PhoneEnd, Palette, PlayerPause, PlayerPlay добавлены в генератор; Volume/VolumeOff/Refresh уже были), `material-icons-core` и `material-icons-extended` удалены из каталога и сборки. Точный размер выигранных мегабайт не измерял.
 - [ ] R4. Нет ни одного @Preview; кадровые циклы Дождика и др. — см. C3, D2.
 
 ## Зелик: живые враги (ветка feat/zelik-living-foes)

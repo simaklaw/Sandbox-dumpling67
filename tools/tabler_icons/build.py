@@ -16,9 +16,12 @@ ICONS = {  # имя файла -> имя свойства Kotlin
     "gift": "Gift", "trophy": "Trophy", "run": "Run", "bomb": "Bomb", "flip-vertical": "FlipVertical",
     "ruler": "Ruler", "shield": "Shield", "bolt": "Bolt", "home": "Home", "book": "Book", "magnet": "Magnet",
     "rocket": "Rocket", "fish": "Fish", "rainbow": "Rainbow", "x": "Close", "sparkles": "Sparkles", "confetti": "Confetti", "arrow-down": "ArrowDown",
+    "phone": "Phone", "phone-end": "PhoneEnd", "palette": "Palette", "player-pause": "PlayerPause", "player-play": "PlayerPlay",
 }
 # иконки с собственными цветами (рисуются с tint = Color.Unspecified): имя файла -> (заливка, контур)
 COLORED = {"star": ("0xFFFFC83D", "0xFF5A3A26")}
+# залитые иконки (контурная версия у Tabler нечитаема в маленьком размере): чёрная заливка + чёрный контур, Icon(tint) красит целиком
+FILLED = {"player-pause", "player-play"}
 out = ['''package com.example.shared
 
 import androidx.compose.ui.graphics.Color
@@ -58,6 +61,8 @@ for f, prop in ICONS.items():
     extra = ""
     if f in COLORED:
         extra = f",\n            fill = Color({COLORED[f][0]}),\n            stroke = Color({COLORED[f][1]})"
+    elif f in FILLED:
+        extra = ",\n            fill = Color.Black"
     out.append(f'    val {prop}: ImageVector by lazy {{\n        tabler(\n            "{prop}",\n            {args}{extra}\n        )\n    }}')
 out.append("}\n")
 dest = ROOT.parents[1] / "app/src/main/java/com/example/shared/TablerIcons.kt"

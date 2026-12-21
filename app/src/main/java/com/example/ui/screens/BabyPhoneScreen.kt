@@ -11,10 +11,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.*
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
@@ -366,7 +362,7 @@ fun BabyPhoneScreen(
                     },
                     modifier = Modifier.size(52.dp).testTag("phone_case_color_btn")
                 ) {
-                    Icon(Icons.Default.Palette, contentDescription = com.example.shared.i18n.tr("Цвет корпуса"), tint = Color(0xFF263238), modifier = Modifier.size(30.dp))
+                    Icon(TablerIcons.Palette, contentDescription = com.example.shared.i18n.tr("Цвет корпуса"), tint = Color(0xFF263238), modifier = Modifier.size(30.dp))
                 }
             }
 
@@ -407,7 +403,7 @@ fun BabyPhoneScreen(
                                         modifier = Modifier.size(72.dp).scale(peekScale)
                                     )
                                 } else {
-                                    Icon(Icons.Default.Call, contentDescription = null, tint = Color(0xFFFFE082), modifier = Modifier.size(56.dp))
+                                    Icon(TablerIcons.Phone, contentDescription = null, tint = Color(0xFFFFE082), modifier = Modifier.size(56.dp))
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 if (dialedNumber.isEmpty()) {
@@ -680,7 +676,7 @@ fun BabyPhoneScreen(
                         haptics.vibrateDialerCall()
                         startCall()
                     },
-                    icon = Icons.Default.Call,
+                    icon = TablerIcons.Phone,
                     text = if (callState == PhoneCallState.INCOMING) "Ответить" else "Позвонить",
                     containerColor = Color(0xFF4CAF50),
                     contentDescription = com.example.shared.i18n.tr("Позвонить"),
@@ -695,7 +691,7 @@ fun BabyPhoneScreen(
                         haptics.vibrateDialerHangup()
                         hangUp()
                     },
-                    icon = Icons.Default.CallEnd,
+                    icon = TablerIcons.PhoneEnd,
                     text = "Сбросить",
                     containerColor = Color(0xFFF44336),
                     contentDescription = com.example.shared.i18n.tr("Сбросить"),

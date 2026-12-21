@@ -53,4 +53,3 @@ gradle :app:assembleDebug       # app/build/outputs/apk/debug/
 ## Другое
 
 - `ROADMAP.md` — план и журнал работ, `DEVICE_CHECKLIST.md` — чек-лист проверки на телефоне
-- `unity_export/` — набор для возможного переноса на Unity; в сборку Android не входит

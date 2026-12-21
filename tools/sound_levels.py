@@ -79,9 +79,60 @@ def measure(name: str) -> float | None:
     return float(match.group(1)) if match else None
 
 
+# Raw-звуки, играющиеся напрямую через SoundManager.play("bw_pop_1")/preloadRaw, включая те,
+# что уже внесены в каталог (ROADMAP 132): скрипт показывает их по семействам с учётом volume.
+RAW_FAMILIES = {
+    "bw_pop": 0.7,      # хлопки плёнки: volume из SoundCatalog (group bubblewrap)
+    "bw_rustle": 0.8,   # шорох плёнки
+    "kc_whoosh": 0.65,  # кастрюля: whoosh
+    "fx_it_inv": 1.0,
+    "fx_it_drp": 1.0,
+    "fx_it_dst": 1.0,
+}
+
+
+def measure_raw(path: pathlib.Path) -> tuple[float, float] | None:
+    """(mean, peak) в dBFS через volumedetect + astats."""
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+         "-af", "volumedetect,astats=metadata=1:reset=0", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    mean = re.search(r"mean_volume:\s*(-?[\d.]+) dB", proc.stderr)
+    peak = re.search(r"Peak level dB:\s*(-?[\d.]+)", proc.stderr)
+    if not mean:
+        return None
+    return float(mean.group(1)), float(peak.group(1)) if peak else float("nan")
+
+
+def raw_report(family: str | None) -> int:
+    families = {family: RAW_FAMILIES[family]} if family in RAW_FAMILIES else RAW_FAMILIES
+    found = 0
+    for fam, volume in families.items():
+        files = sorted(RAW.glob(f"{fam}*.ogg"))
+        if not files:
+            print(f"{fam}: файлов не найдено")
+            continue
+        eff_gain = 20 * math.log10(volume) if volume > 0 else -math.inf
+        print(f"{fam}*  (volume={volume:g}, каталогом {eff_gain:+.1f} dB)")
+        for path in files:
+            m = measure_raw(path)
+            if m is None:
+                print(f"  {path.stem:16s} НЕ ДЕКодируется")
+                continue
+            mean, peak = m
+            print(f"  {path.stem:16s} mean={mean:6.1f}  peak={peak:6.1f}  eff_mean={mean + eff_gain:6.1f}  eff_peak={peak + eff_gain:6.1f}")
+            found += 1
+        print()
+    print(f"измерено raw-файлов: {found}")
+    return 0 if found else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Проверка уровней громкости звуков")
     parser.add_argument("--family", help="только эта группа каталога (например, animals)")
+    parser.add_argument("--raw", nargs="?", const="", default=None,
+                        help="raw-звуки вне каталога по семействам (bw_pop, kc_whoosh, fx_it_inv, ...); без значения — все")
     parser.add_argument("--json", action="store_true", help="машинный вывод")
     parser.add_argument("--flag-db", type=float, default=FLAG_DB, help=f"порог outliers, dB (по умолчанию {FLAG_DB})")
     args = parser.parse_args()
@@ -89,6 +140,9 @@ def main() -> int:
     if not CATALOG.is_file() or not RAW.is_dir():
         print("Запустите из корня репозитория (нужны app/src/main/...)", file=sys.stderr)
         return 2
+
+    if args.raw is not None:
+        return raw_report(args.raw or None)
 
     rows = []
     for entry in parse_entries(CATALOG.read_text(encoding="utf-8")):

@@ -1299,7 +1299,18 @@ object SoundCatalog {
         SoundEntry(name = "zb_slam", category = SoundCategory.SFX, files = listOf("zb_slam"), volume = 1.0f, minIntervalMs = 100L, maxConcurrent = 2, pitchJitter = 0.03f, group = "zelik", description = "Зелик: zb_slam"),
         SoundEntry(name = "zb_stomp", category = SoundCategory.SFX, files = listOf("zb_stomp"), volume = 1.0f, minIntervalMs = 100L, maxConcurrent = 2, pitchJitter = 0.03f, group = "zelik", description = "Зелик: zb_stomp"),
         SoundEntry(name = "zb_summon", category = SoundCategory.SFX, files = listOf("zb_summon"), volume = 1.0f, minIntervalMs = 100L, maxConcurrent = 2, pitchJitter = 0.03f, group = "zelik", description = "Зелик: zb_summon"),
-        SoundEntry(name = "zb_victory", category = SoundCategory.SFX, files = listOf("zb_victory"), volume = 1.0f, minIntervalMs = 100L, maxConcurrent = 2, pitchJitter = 0.03f, group = "zelik", description = "Зелик: zb_victory")
+        SoundEntry(name = "zb_victory", category = SoundCategory.SFX, files = listOf("zb_victory"), volume = 1.0f, minIntervalMs = 100L, maxConcurrent = 2, pitchJitter = 0.03f, group = "zelik", description = "Зелик: zb_victory"),
+        // Шумные raw-звуки (ROADMAP 132): файлы измерены, громкость убавлена здесь, а не в файлах.
+        // bw_pop_*: пик −0.7..−1.6 dBFS («белые всплески») при средней −25..−28; 0.7 убавляет пик на −3.1 dB.
+        SoundEntry(name = "bw_pop_1", category = SoundCategory.SFX, files = listOf("bw_pop_1"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 1"),
+        SoundEntry(name = "bw_pop_2", category = SoundCategory.SFX, files = listOf("bw_pop_2"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 2"),
+        SoundEntry(name = "bw_pop_3", category = SoundCategory.SFX, files = listOf("bw_pop_3"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 3"),
+        SoundEntry(name = "bw_pop_4", category = SoundCategory.SFX, files = listOf("bw_pop_4"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 4"),
+        SoundEntry(name = "bw_pop_5", category = SoundCategory.SFX, files = listOf("bw_pop_5"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 5"),
+        SoundEntry(name = "bw_pop_6", category = SoundCategory.SFX, files = listOf("bw_pop_6"), volume = 0.7f, minIntervalMs = 40L, maxConcurrent = 6, group = "bubblewrap", description = "Плёнка с пузырями: хлопок 6"),
+        SoundEntry(name = "bw_rustle", category = SoundCategory.SFX, files = listOf("bw_rustle"), volume = 0.8f, minIntervalMs = 90L, maxConcurrent = 2, group = "bubblewrap", description = "Плёнка с пузырями: шорох"),
+        // kc_whoosh: средняя −13.7 dBFS, энергия в основном < 500 Гц (шумной составляющей > 6 кГц нет)
+        SoundEntry(name = "kc_whoosh", category = SoundCategory.SFX, files = listOf("kc_whoosh"), volume = 0.65f, minIntervalMs = 90L, maxConcurrent = 2, group = "kastrulya", description = "Кастрюля чудес: whoosh")
     )
 
     private val entryMap: Map<String, SoundEntry> by lazy {

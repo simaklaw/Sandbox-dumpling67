@@ -361,4 +361,42 @@ object TablerIcons {
             "M6 13l6 6"
         )
     }
+    val Phone: ImageVector by lazy {
+        tabler(
+            "Phone",
+            "M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"
+        )
+    }
+    val PhoneEnd: ImageVector by lazy {
+        tabler(
+            "PhoneEnd",
+            "M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2c-8.072 -.49 -14.51 -6.928 -15 -15a2 2 0 0 1 2 -2",
+            "M17 3l4 4",
+            "M21 3l-4 4"
+        )
+    }
+    val Palette: ImageVector by lazy {
+        tabler(
+            "Palette",
+            "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25",
+            "M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+            "M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+            "M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+        )
+    }
+    val PlayerPause: ImageVector by lazy {
+        tabler(
+            "PlayerPause",
+            "M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12",
+            "M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12",
+            fill = Color.Black
+        )
+    }
+    val PlayerPlay: ImageVector by lazy {
+        tabler(
+            "PlayerPlay",
+            "M7 4v16l13 -8l-13 -8",
+            fill = Color.Black
+        )
+    }
 }

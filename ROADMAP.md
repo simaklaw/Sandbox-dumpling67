@@ -22,7 +22,7 @@
 - [x] C1. Проверено 2026-11-08: «старый раннер» (PelmenRunnerScreen, физика, звуки) НЕ мёртвый: его использует игра №5 «Бегун» (FunnyRunningBoobaScreen). Удалять нельзя.
 - [ ] C1b. (решение за владельцем) `unity_export/` — набор для переноса на Unity, в сборку Android не входит; оставлен
 - [ ] C2. Свернуть 6 устаревших экранов в общий каркас сцены
-- [ ] C3. Вынести кадровые циклы в общий хелпер (Rain и др.)
+- [x] C3. Кадровые циклы вынесены в общий хелпер `FrameDt` + `withFrameDtEco` (`shared/FrameDt.kt`, тест `FrameDtTest`): переведено 32 однотипных цикла; остальные (Aquarium, Pinata, ButtonJoy, ShootingGallery без зажима dt; PelmenRunner, ScarecrowArchery с `return@`; GrainPouring, AlienRoom, BalloonPop, Kastrulya-подцикл с нестандартным телом) оставлены на `withFrameNanosEco`.
 
 ## Блок D. Проверка на устройстве (когда будет сборка)
 - [x] D0. GitHub Actions (.github/workflows/android.yml): тесты + debug APK при каждом push

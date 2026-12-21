@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.example.R
 import com.example.shared.SoundManager
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -114,12 +115,10 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
 
     // No music loop or automatic effects. Every tap still gets immediate visual feedback.
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         var landed = false
         while (endAt < 0f || t - endAt < INTRO_FADE) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 t += dt
                 val u = min(viewSize.width, viewSize.height).coerceAtLeast(1) / 760f
                 sparks.update(dt, u)

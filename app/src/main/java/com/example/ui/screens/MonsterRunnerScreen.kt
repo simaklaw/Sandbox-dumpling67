@@ -1,7 +1,8 @@
 package com.example.ui.screens
 
 import com.example.shared.i18n.tr
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -1240,11 +1241,9 @@ internal fun MonsterRunnerScreen(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.033f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 clock += dt
                 if (screen == RunScreen.PLAY && sizeW > 0f) {
                     world.step(dt, sizeW / density, sizeW / density * 0.24f)

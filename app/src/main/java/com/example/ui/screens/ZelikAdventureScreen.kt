@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -2619,12 +2620,10 @@ fun ZelikAdventureScreen(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var clk = 0f
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 clk += dt
                 helperAnim.step(dt, clk)
             }
@@ -2904,12 +2903,10 @@ fun ZelikAdventureScreen(
 
     // Игровой цикл: физика с фиксированным шагом 60 Гц.
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.1f)
         var acc = 0f
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 val w = world
                 if (w != null && screen == ZScreen.PLAY) {
                     acc += dt

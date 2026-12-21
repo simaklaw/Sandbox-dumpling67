@@ -25,7 +25,8 @@ import androidx.compose.ui.platform.testTag
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -140,11 +141,9 @@ fun ConstellationScreen(repository: GameRepository, soundPlayer: SoundEffectPlay
         world.sound = { n, v -> soundManager.playFxRaw(n, v) }
     }
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 world.step(dt)
                 tick++
             }

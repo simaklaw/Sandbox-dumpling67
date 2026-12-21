@@ -38,7 +38,8 @@ import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.LoopHandle
 import com.example.shared.SoundManager
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -101,11 +102,9 @@ fun FireZelikScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) 
         manager.preloadRaw(listOf("fire_spawn", "fire_out", WATER_LOOP,
             "rain_drop1", "rain_drop2", "rain_drop3", "rain_drop4"))
         world.sound = { name, volume -> manager.playFxRaw(name, volume) }
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 world.step(dt)
                 hose.update(world.jet != null, dt)
                 tick++

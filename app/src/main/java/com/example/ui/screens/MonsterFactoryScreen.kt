@@ -2,7 +2,8 @@ package com.example.ui.screens
 
 import com.example.shared.TablerIcons
 import com.example.shared.IconText
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -906,12 +907,10 @@ internal fun MonsterFactoryScreen(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var beat = 0f
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 clock += dt
                 anim.step(dt, clock)
                 for (a in houseAnims) a.step(dt, clock)
@@ -1269,12 +1268,10 @@ private fun MonsterPartyView(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var beat = 0f
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 clock += dt
                 var dancing = false
                 for (i in anims.indices) {

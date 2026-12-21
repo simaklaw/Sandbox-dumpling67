@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -741,11 +742,9 @@ fun CookScreen(
 
     LaunchedEffect(boxSize) {
         if (boxSize.width <= 0 || boxSize.height <= 0) return@LaunchedEffect
-        var last = 0L
+        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else min(0.05f, (now - last) / 1_000_000_000f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 tick(dt)
             }
         }

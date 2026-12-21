@@ -3,7 +3,8 @@ package com.example.ui.screens
 import com.example.shared.IconText
 import com.example.shared.TablerIcons
 import com.example.shared.ToyIconStar
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
@@ -575,11 +576,9 @@ fun KineticSandScreen(
 
     // Игровой цикл: осыпание склонов, освещение, песчинки
     LaunchedEffect(Unit) {
-        var last = 0L
+        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 var changed = false
                 field?.let { f ->
                     f.step()

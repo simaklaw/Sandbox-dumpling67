@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -1310,11 +1311,9 @@ fun CarWashRoomScreen(
 
     LaunchedEffect(Unit) {
         loadToy(0)
-        var last = 0L
+        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
-                last = now
+            withFrameDtEco(clock) { dt ->
                 update(dt)
             }
         }

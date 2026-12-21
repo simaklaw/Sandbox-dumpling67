@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import com.example.shared.withFrameNanosEco
 import com.example.shared.ToyMeadowAnimal
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,6 +66,13 @@ private val RAINBOW_COLORS = listOf(
     Color(0xFFFF5252), Color(0xFFFFA53F), Color(0xFFFFE23F), Color(0xFF5BDB82),
     Color(0xFF4FC3F7), Color(0xFF5C6BFF), Color(0xFFB36BFF)
 )
+
+/** Цветовые пары градиентов вынесены, чтобы кисти не собирали списки каждый кадр. */
+private val PUDDLE_COLORS = listOf(Color(0xFF8AD0F7), Color(0xFF3F93DB))
+private val DROP_BODY_COLORS = listOf(Color(0xFF8CCBFF), Color(0xFF2F8BE6))
+private val DROP_TAIL_COLORS = listOf(Color(0x005AB4FF), Color(0xAA5AB4FF))
+private val RAIN_BAND_COLORS = listOf(Color(0x405AB4FF), Color(0x005AB4FF))
+private val HAZE_COLORS = listOf(Color.Transparent, Color(0x38FFFFFF), Color.Transparent)
 
 private const val RAINBOW_SECONDS = 6f
 private const val NIGHT_SECONDS = 9f
@@ -341,6 +348,11 @@ fun RainScreen(
 
     var sizeDp by remember { mutableStateOf(Size.Zero) }
     var frame by remember { mutableLongStateOf(0L) }
+    // Переиспользуемые геометрии кадра: перестраиваются только при смене размера (см. drawWithCache).
+    val meadowFar = remember { Path() }
+    val meadowNear = remember { Path() }
+    val dropPath = remember { Path() }
+    val flowerStem = remember { Path() }
     var interacted by remember { mutableStateOf(false) }
 
     // Кадровый цикл симуляции (в dp-координатах)
@@ -389,8 +401,11 @@ fun RainScreen(
             .fillMaxSize()
             .onSizeChanged { sizeDp = Size(it.width / dens, it.height / dens) }
     ) {
-        // Слой рисования: радуга, лужи, капли, брызги, тучка
-        Canvas(
+        // Слой рисования: радуга, лужи, капли, брызги, тучка.
+        // Box + drawWithCache вместо Canvas: кадр читается только в фазе draw (подписка на frame
+        // внутри onDrawWithContent), поэтому каждый кадр — только redraw слоя, без перекомпозиции
+        // всего Box (ROADMAP D2/R4). Геометрия холмов и статичные кисти кэшируются при ресайзе.
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(dens) {
@@ -420,187 +435,47 @@ fun RainScreen(
                         world.touching = false
                     }
                 }
-        ) {
-            @Suppress("UNUSED_VARIABLE")
-            val tick = frame // подписка на кадр
-            val d = density
-            val w = size.width
-            val h = size.height
-
-            val t = world.t
-            val wet = world.wet
-            drawRainSky(w, h, d, t, wet)
-
-            // 🌈 Радуга (за холмами)
-            if (world.rainbowTimer > 0f) {
-                val a = (min(world.rainbowTimer, RAINBOW_SECONDS - world.rainbowTimer) * 2f).coerceIn(0f, 1f) * 0.85f
-                val cx = w / 2f
-                val cy = h * 0.62f
-                RAINBOW_COLORS.forEachIndexed { i, col ->
-                    val r = w * 0.46f - i * 13f * d
-                    drawArc(
-                        color = col.copy(alpha = a),
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(width = 13f * d, cap = StrokeCap.Butt)
-                    )
-                }
-            }
-
-            drawRainMeadow(w, h, d, t, wet)
-
-            // Дымка над лужайкой в дождь + мягкая тень от тучки на траве
-            if (wet > 0.02f) {
-                drawRect(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.22f * wet), Color.Transparent),
-                        startY = h * 0.55f, endY = h * 0.84f
-                    ),
-                    topLeft = Offset(0f, h * 0.55f), size = Size(w, h * 0.29f)
-                )
-                val shw = 150f * d
-                drawOval(Color.Black.copy(alpha = 0.10f * wet), Offset(world.cloudX * d - shw / 2f, h * 0.835f), Size(shw, 22f * d))
-            }
-            // Полоса дождя прямо под тучкой, пока идёт полив
-            if (wet > 0.3f) {
-                val bx = world.cloudX * d
-                drawRect(
-                    Brush.verticalGradient(
-                        listOf(Color(0x405AB4FF), Color(0x005AB4FF)),
-                        startY = world.cloudY * d + 30f * d, endY = h * 0.84f
-                    ),
-                    topLeft = Offset(bx - 55f * d, world.cloudY * d + 30f * d),
-                    size = Size(110f * d, h * 0.84f - world.cloudY * d - 30f * d),
-                    alpha = (wet - 0.3f) / 0.7f
-                )
-            }
-
-            // 🌙 Ночь: плавно темнеет небо, мерцают звёзды, летают светлячки
-            if (world.nightTimer > 0f) {
-                val fade = min(1f, min(world.nightTimer, NIGHT_SECONDS - world.nightTimer)).coerceIn(0f, 1f)
-                val maxDark = 0.5f // для малышей — мягче
-                drawRect(Color(0xFF1E2A6B).copy(alpha = fade * maxDark), size = Size(w, h))
-                for (i in 0 until 16) {
-                    val sx = ((i * 7919) % 1000) / 1000f * w
-                    val sy = ((i * 3571) % 1000) / 1000f * h * 0.5f
-                    val tw = 0.5f + 0.5f * sin(t * 3.6f + i)
-                    drawCircle(Color.White.copy(alpha = fade * tw), radius = (2f + (i % 3)) * d, center = Offset(sx, sy))
-                }
-                for (i in 0 until 8) {
-                    val fx = w * (0.1f + 0.1f * i) + sin(t * 1.2f + i * 1.7f) * 30f * d
-                    val fy = h * (0.62f + 0.04f * (i % 4)) + sin(t * 1.8f + i) * 20f * d
-                    drawCircle(Color(0xFFFFF176).copy(alpha = fade * 0.25f), radius = 14f * d, center = Offset(fx, fy))
-                    drawCircle(Color(0xFFFFF176).copy(alpha = fade), radius = 4f * d, center = Offset(fx, fy))
-                }
-            }
-
-            // Далёкий дождь: косые штрихи по всему небу, пока идёт полив
-            if (wet > 0.02f) {
-                val fall = h * 0.84f
-                for (i in 0 until 36) {
-                    val sx = ((i * 97) % 100) / 100f * w
-                    val sy = (t * (520f + (i % 5) * 60f) * d + i * 173f) % fall
-                    drawLine(
-                        Color.White.copy(alpha = 0.22f * wet), Offset(sx, sy), Offset(sx - 5f * d, sy + 20f * d),
-                        strokeWidth = 1.6f * d, cap = StrokeCap.Round
-                    )
-                }
-            }
-
-            // 💧 Лужи
-            for (p in world.puddles) {
-                val cx = p.centerXDp * d
-                val cy = h * 0.865f
-                val pw = p.widthDp * d
-                val ph = p.heightDp * d * (1f + 0.25f * (p.dropCount.coerceAtMost(14) / 14f))
-                drawOval(Color(0x33264D2B), Offset(cx - pw / 2f - 3f * d, cy - ph / 2f + 3f * d), Size(pw + 6f * d, ph + 3f * d))
-                drawOval(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF8AD0F7), Color(0xFF3F93DB)),
-                        startY = cy - ph / 2f, endY = cy + ph / 2f
-                    ),
-                    Offset(cx - pw / 2f, cy - ph / 2f), Size(pw, ph)
-                )
-                drawOval(
-                    Color(0xFF2F7EC4).copy(alpha = 0.55f), Offset(cx - pw / 2f, cy - ph / 2f), Size(pw, ph),
-                    style = Stroke(width = 2f * d)
-                )
-                drawOval(
-                    Color.White.copy(alpha = 0.55f), Offset(cx - pw * 0.34f, cy - ph * 0.30f),
-                    Size(pw * 0.34f, ph * 0.18f)
-                )
-                if (p.ripplePhase > 0f) {
-                    for (k in 0..1) {
-                        val rp = (p.ripplePhase - k * 0.25f).coerceIn(0f, 1f)
-                        if (rp <= 0f) continue
-                        val rr = (1f - rp) * pw * 0.48f
-                        drawOval(
-                            Color.White.copy(alpha = rp * 0.8f),
-                            Offset(cx - rr, cy - rr * 0.32f), Size(rr * 2f, rr * 0.64f),
-                            style = Stroke(width = 2.2f * d)
-                        )
+                .drawWithCache {
+                    val wpx = size.width
+                    val hpx = size.height
+                    meadowFar.apply {
+                        reset()
+                        moveTo(0f, hpx)
+                        lineTo(0f, hpx * 0.70f)
+                        cubicTo(wpx * 0.22f, hpx * 0.62f, wpx * 0.5f, hpx * 0.76f, wpx * 0.78f, hpx * 0.66f)
+                        cubicTo(wpx * 0.9f, hpx * 0.62f, wpx * 0.97f, hpx * 0.67f, wpx, hpx * 0.65f)
+                        lineTo(wpx, hpx)
+                        close()
+                    }
+                    meadowNear.apply {
+                        reset()
+                        moveTo(0f, hpx)
+                        lineTo(0f, hpx * 0.79f)
+                        cubicTo(wpx * 0.28f, hpx * 0.72f, wpx * 0.6f, hpx * 0.84f, wpx, hpx * 0.76f)
+                        lineTo(wpx, hpx)
+                        close()
+                    }
+                    val meadowFarCached = meadowFar
+                    val meadowNearCached = meadowNear
+                    val dropPathCached = dropPath
+                    val flowerStemCached = flowerStem
+                    onDrawWithContent {
+                        // Подписка на кадр в фазе draw: frame++ даёт redraw без перекомпозиции.
+                        val tickFrame = frame
+                        drawContent()
+                        with(RainFrameDrawer) {
+                            drawRainScene(
+                                world = world,
+                                frameTick = tickFrame,
+                                meadowFar = meadowFarCached,
+                                meadowNear = meadowNearCached,
+                                dropPath = dropPathCached,
+                                flowerStem = flowerStemCached
+                            )
+                        }
                     }
                 }
-            }
-
-            // Круги на траве
-            for (r in world.ripples) {
-                val rr = (1f - r.life) * 26f * d
-                drawOval(
-                    Color.White.copy(alpha = 0.5f * r.life),
-                    Offset(r.x * d - rr, r.y * d - rr * 0.3f), Size(rr * 2f, rr * 0.6f),
-                    style = Stroke(width = 1.8f * d)
-                )
-            }
-
-            // 🌸 Цветы (нарисованы, а не эмодзи: стебель, листья, лепестки покачиваются)
-            for (f in world.flowers) {
-                drawFlower(f.xDp * d, f.yDp * d, d, f.progress, f.color, (f.id % 97L).toInt(), t)
-            }
-            // 🦋 Бабочки порхают над расцветшими цветами
-            for (f in world.flowers) {
-                if (f.isFullyGrown && f.id % 2L == 0L) drawButterfly(f.xDp * d, (f.yDp - 70f) * d, d, t, (f.id % 31L).toInt(), f.color)
-            }
-            // Тени зверушек
-            for (a in world.animals) {
-                drawOval(Color(0x33000000), Offset((a.xDp - 20f) * d, (a.yDp - 5f) * d), Size(40f * d, 10f * d))
-            }
-
-            // 💦 Капли: капелька с блеском и хвостом
-            for (dr in world.drops) {
-                val cx = dr.x * d
-                val cy = dr.y * d
-                drawLine(
-                    Brush.verticalGradient(
-                        listOf(Color(0x005AB4FF), Color(0xAA5AB4FF)), startY = cy - 22f * d, endY = cy
-                    ),
-                    Offset(cx, cy - 22f * d), Offset(cx, cy), strokeWidth = 4f * d, cap = StrokeCap.Round
-                )
-                val drop = Path().apply {
-                    moveTo(cx, cy - 9f * d)
-                    cubicTo(cx + 2f * d, cy - 4f * d, cx + 6f * d, cy - 1f * d, cx + 6f * d, cy + 3f * d)
-                    cubicTo(cx + 6f * d, cy + 8f * d, cx - 6f * d, cy + 8f * d, cx - 6f * d, cy + 3f * d)
-                    cubicTo(cx - 6f * d, cy - 1f * d, cx - 2f * d, cy - 4f * d, cx, cy - 9f * d)
-                    close()
-                }
-                drawPath(drop, Brush.verticalGradient(listOf(Color(0xFF8CCBFF), Color(0xFF2F8BE6)), startY = cy - 9f * d, endY = cy + 8f * d))
-                drawCircle(Color.White.copy(alpha = 0.8f), 1.6f * d, Offset(cx - 2.2f * d, cy + 1f * d))
-            }
-
-            // ✨ Брызги
-            for (s in world.splashes) {
-                drawCircle(
-                    s.color.copy(alpha = s.alpha), radius = s.size * d * 0.5f,
-                    center = Offset(s.x * d, s.y * d)
-                )
-            }
-
-            // ☁️ Тучка: объёмная, темнеет и «сердится» под дождём
-            drawStormCloud(world.cloudX * d, world.cloudY * d, d, t, wet)
-        }
+        )
 
         // 🐸🦆 Зверушки. Список читаем в композиции, а кадр `frame`
         // перекомпонует блок каждый кадр — значения прогресса всегда свежие.
@@ -630,6 +505,197 @@ fun RainScreen(
 }
 
 // ───────────────────────── рисование сцены ─────────────────────────
+
+// ───────────────────────── кадр «Дождика» (вызывается из drawWithCache) ─────────────────────────
+private object RainFrameDrawer {
+
+    fun DrawScope.drawRainScene(
+        world: RainWorld,
+        frameTick: Long,
+        meadowFar: Path,
+        meadowNear: Path,
+        dropPath: Path,
+        flowerStem: Path
+    ) {
+        val tick = frameTick
+        val d = density
+        val w = size.width
+        val h = size.height
+
+        val t = world.t
+        val wet = world.wet
+        drawRainSky(w, h, d, t, wet)
+
+        // 🌈 Радуга (за холмами)
+        if (world.rainbowTimer > 0f) {
+            val a = (min(world.rainbowTimer, RAINBOW_SECONDS - world.rainbowTimer) * 2f).coerceIn(0f, 1f) * 0.85f
+            val cx = w / 2f
+            val cy = h * 0.62f
+            RAINBOW_COLORS.forEachIndexed { i, col ->
+                val r = w * 0.46f - i * 13f * d
+                drawArc(
+                    color = col.copy(alpha = a),
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r, cy - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = 13f * d, cap = StrokeCap.Butt)
+                )
+            }
+        }
+
+        drawRainMeadow(w, h, d, t, wet, meadowFar, meadowNear)
+
+        // Дымка над лужайкой в дождь + мягкая тень от тучки на траве
+        if (wet > 0.02f) {
+            drawRect(
+                Brush.verticalGradient(HAZE_COLORS, startY = h * 0.55f, endY = h * 0.84f),
+                alpha = wet,
+                topLeft = Offset(0f, h * 0.55f), size = Size(w, h * 0.29f)
+            )
+            val shw = 150f * d
+            drawOval(Color.Black.copy(alpha = 0.10f * wet), Offset(world.cloudX * d - shw / 2f, h * 0.835f), Size(shw, 22f * d))
+        }
+        // Полоса дождя прямо под тучкой, пока идёт полив
+        if (wet > 0.3f) {
+            val bx = world.cloudX * d
+            drawRect(
+                Brush.verticalGradient(
+                    RAIN_BAND_COLORS,
+                    startY = world.cloudY * d + 30f * d, endY = h * 0.84f
+                ),
+                topLeft = Offset(bx - 55f * d, world.cloudY * d + 30f * d),
+                size = Size(110f * d, h * 0.84f - world.cloudY * d - 30f * d),
+                alpha = (wet - 0.3f) / 0.7f
+            )
+        }
+
+        // 🌙 Ночь: плавно темнеет небо, мерцают звёзды, летают светлячки
+        if (world.nightTimer > 0f) {
+            val fade = min(1f, min(world.nightTimer, NIGHT_SECONDS - world.nightTimer)).coerceIn(0f, 1f)
+            val maxDark = 0.5f // для малышей — мягче
+            drawRect(Color(0xFF1E2A6B).copy(alpha = fade * maxDark), size = Size(w, h))
+            for (i in 0 until 16) {
+                val sx = ((i * 7919) % 1000) / 1000f * w
+                val sy = ((i * 3571) % 1000) / 1000f * h * 0.5f
+                val tw = 0.5f + 0.5f * sin(t * 3.6f + i)
+                drawCircle(Color.White.copy(alpha = fade * tw), radius = (2f + (i % 3)) * d, center = Offset(sx, sy))
+            }
+            for (i in 0 until 8) {
+                val fx = w * (0.1f + 0.1f * i) + sin(t * 1.2f + i * 1.7f) * 30f * d
+                val fy = h * (0.62f + 0.04f * (i % 4)) + sin(t * 1.8f + i) * 20f * d
+                drawCircle(Color(0xFFFFF176).copy(alpha = fade * 0.25f), radius = 14f * d, center = Offset(fx, fy))
+                drawCircle(Color(0xFFFFF176).copy(alpha = fade), radius = 4f * d, center = Offset(fx, fy))
+            }
+        }
+
+        // Далёкий дождь: косые штрихи по всему небу, пока идёт полив
+        if (wet > 0.02f) {
+            val fall = h * 0.84f
+            for (i in 0 until 36) {
+                val sx = ((i * 97) % 100) / 100f * w
+                val sy = (t * (520f + (i % 5) * 60f) * d + i * 173f) % fall
+                drawLine(
+                    Color.White.copy(alpha = 0.22f * wet), Offset(sx, sy), Offset(sx - 5f * d, sy + 20f * d),
+                    strokeWidth = 1.6f * d, cap = StrokeCap.Round
+                )
+            }
+        }
+
+        // 💧 Лужи
+        for (p in world.puddles) {
+            val cx = p.centerXDp * d
+            val cy = h * 0.865f
+            val pw = p.widthDp * d
+            val ph = p.heightDp * d * (1f + 0.25f * (p.dropCount.coerceAtMost(14) / 14f))
+            drawOval(Color(0x33264D2B), Offset(cx - pw / 2f - 3f * d, cy - ph / 2f + 3f * d), Size(pw + 6f * d, ph + 3f * d))
+            drawOval(
+                Brush.verticalGradient(
+                    PUDDLE_COLORS,
+                    startY = cy - ph / 2f, endY = cy + ph / 2f
+                ),
+                Offset(cx - pw / 2f, cy - ph / 2f), Size(pw, ph)
+            )
+            drawOval(
+                Color(0xFF2F7EC4).copy(alpha = 0.55f), Offset(cx - pw / 2f, cy - ph / 2f), Size(pw, ph),
+                style = Stroke(width = 2f * d)
+            )
+            drawOval(
+                Color.White.copy(alpha = 0.55f), Offset(cx - pw * 0.34f, cy - ph * 0.30f),
+                Size(pw * 0.34f, ph * 0.18f)
+            )
+            if (p.ripplePhase > 0f) {
+                for (k in 0..1) {
+                    val rp = (p.ripplePhase - k * 0.25f).coerceIn(0f, 1f)
+                    if (rp <= 0f) continue
+                    val rr = (1f - rp) * pw * 0.48f
+                    drawOval(
+                        Color.White.copy(alpha = rp * 0.8f),
+                        Offset(cx - rr, cy - rr * 0.32f), Size(rr * 2f, rr * 0.64f),
+                        style = Stroke(width = 2.2f * d)
+                    )
+                }
+            }
+        }
+
+        // Круги на траве
+        for (r in world.ripples) {
+            val rr = (1f - r.life) * 26f * d
+            drawOval(
+                Color.White.copy(alpha = 0.5f * r.life),
+                Offset(r.x * d - rr, r.y * d - rr * 0.3f), Size(rr * 2f, rr * 0.6f),
+                style = Stroke(width = 1.8f * d)
+            )
+        }
+
+        // 🌸 Цветы (нарисованы, а не эмодзи: стебель, листья, лепестки покачиваются)
+        for (f in world.flowers) {
+            drawFlower(f.xDp * d, f.yDp * d, d, f.progress, f.color, (f.id % 97L).toInt(), t, flowerStem)
+        }
+        // 🦋 Бабочки порхают над расцветшими цветами
+        for (f in world.flowers) {
+            if (f.isFullyGrown && f.id % 2L == 0L) drawButterfly(f.xDp * d, (f.yDp - 70f) * d, d, t, (f.id % 31L).toInt(), f.color)
+        }
+        // Тени зверушек
+        for (a in world.animals) {
+            drawOval(Color(0x33000000), Offset((a.xDp - 20f) * d, (a.yDp - 5f) * d), Size(40f * d, 10f * d))
+        }
+
+        // 💦 Капли: капелька с блеском и хвостом
+        for (dr in world.drops) {
+            val cx = dr.x * d
+            val cy = dr.y * d
+            drawLine(
+                Brush.verticalGradient(
+                    DROP_TAIL_COLORS, startY = cy - 22f * d, endY = cy
+                ),
+                Offset(cx, cy - 22f * d), Offset(cx, cy), strokeWidth = 4f * d, cap = StrokeCap.Round
+            )
+            val drop = dropPath.apply {
+                reset()
+                moveTo(cx, cy - 9f * d)
+                cubicTo(cx + 2f * d, cy - 4f * d, cx + 6f * d, cy - 1f * d, cx + 6f * d, cy + 3f * d)
+                cubicTo(cx + 6f * d, cy + 8f * d, cx - 6f * d, cy + 8f * d, cx - 6f * d, cy + 3f * d)
+                cubicTo(cx - 6f * d, cy - 1f * d, cx - 2f * d, cy - 4f * d, cx, cy - 9f * d)
+                close()
+            }
+            drawPath(drop, Brush.verticalGradient(DROP_BODY_COLORS, startY = cy - 9f * d, endY = cy + 8f * d))
+            drawCircle(Color.White.copy(alpha = 0.8f), 1.6f * d, Offset(cx - 2.2f * d, cy + 1f * d))
+        }
+
+        // ✨ Брызги
+        for (s in world.splashes) {
+            drawCircle(
+                s.color.copy(alpha = s.alpha), radius = s.size * d * 0.5f,
+                center = Offset(s.x * d, s.y * d)
+            )
+        }
+
+        // ☁️ Тучка: объёмная, темнеет и «сердится» под дождём
+        drawStormCloud(world.cloudX * d, world.cloudY * d, d, t, wet)
+    }
+}
 
 /** Бабочка: два крыла хлопают, летит по «восьмёрке» над цветком. */
 private fun DrawScope.drawButterfly(x: Float, y: Float, d: Float, t: Float, seed: Int, color: Color) {
@@ -681,24 +747,9 @@ private fun DrawScope.drawRainSky(w: Float, h: Float, d: Float, t: Float, wet: F
 }
 
 /** Холмы, земля и травинки; зелень сочнее, когда земля мокрая. */
-private fun DrawScope.drawRainMeadow(w: Float, h: Float, d: Float, t: Float, wet: Float) {
-    val far = Path().apply {
-        moveTo(0f, h)
-        lineTo(0f, h * 0.70f)
-        cubicTo(w * 0.22f, h * 0.62f, w * 0.5f, h * 0.76f, w * 0.78f, h * 0.66f)
-        cubicTo(w * 0.9f, h * 0.62f, w * 0.97f, h * 0.67f, w, h * 0.65f)
-        lineTo(w, h)
-        close()
-    }
+private fun DrawScope.drawRainMeadow(w: Float, h: Float, d: Float, t: Float, wet: Float, far: Path, near: Path) {
     drawPath(far, lerp(Color(0xFFA5D86E), Color(0xFF7FB06A), wet))
 
-    val near = Path().apply {
-        moveTo(0f, h)
-        lineTo(0f, h * 0.79f)
-        cubicTo(w * 0.28f, h * 0.72f, w * 0.6f, h * 0.84f, w, h * 0.76f)
-        lineTo(w, h)
-        close()
-    }
     drawPath(
         near,
         Brush.verticalGradient(
@@ -720,13 +771,14 @@ private fun DrawScope.drawRainMeadow(w: Float, h: Float, d: Float, t: Float, wet
 }
 
 /** Цветок: стебель дугой, два листика, лепестки по кругу и серединка. progress 0..1 — рост и раскрытие. */
-private fun DrawScope.drawFlower(x: Float, y: Float, d: Float, progress: Float, color: Color, seed: Int, t: Float) {
+private fun DrawScope.drawFlower(x: Float, y: Float, d: Float, progress: Float, color: Color, seed: Int, t: Float, stemPath: Path) {
     val p = progress.coerceIn(0f, 1f)
     val sway = sin(t * 1.6f + seed) * 3.5f * d * p
     val stemH = 50f * d * min(1f, p * 1.5f)
     val tipX = x + sway
     val tipY = y - stemH
-    val stem = Path().apply {
+    val stem = stemPath.apply {
+        reset()
         moveTo(x, y)
         quadraticTo(x + sway * 0.2f, y - stemH * 0.55f, tipX, tipY)
     }

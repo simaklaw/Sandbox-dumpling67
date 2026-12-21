@@ -61,12 +61,7 @@ val renderToyAudio = tasks.register("renderToyAudio") {
             }
         }
 
-        render("hop", 185, 235.0, 515.0)
-        render("puff", 210, 160.0, 110.0, 0.97)
-        render("pad", 135, 195.0, 92.0, 0.24)
-        render("wood", 95, 340.0, 285.0, 0.12)
-        render("coin", 175, 392.0, 392.0)
-        render("prize", 325, 523.25, 523.25)
+        // toy_hop/puff/pad/wood/coin/prize — готовые OGG в res/raw (generate_runner_sounds.py); здесь их не рендерим.
 
         // Одно событие SoundPool: два горловых импульса с паузой-вдохом 95 мс.
         fun croak(ms: Int, pitch: Double, pulseHz: Double, seed: Long): DoubleArray {

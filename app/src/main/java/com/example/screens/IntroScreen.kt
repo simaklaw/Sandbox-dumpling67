@@ -113,13 +113,18 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
     var endAt by remember { mutableFloatStateOf(-1f) }
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // No music loop or automatic effects. Every tap still gets immediate visual feedback.
+    // Заставка со звуком: появление логотипа, «приземление» и звон кнопки.
     LaunchedEffect(Unit) {
+        soundManager.preloadRaw(listOf("intro_logo_in", "intro_land", "intro_chime"))
+        var logoSnd = false
+        var chime = false
         val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         var landed = false
         while (endAt < 0f || t - endAt < INTRO_FADE) {
             withFrameDtEco(frameDt) { dt ->
                 t += dt
+                if (!logoSnd && t >= INTRO_ENTER_LOGO) { logoSnd = soundManager.playFxRaw("intro_logo_in", 0.8f) }
+                if (!chime && t >= INTRO_BUTTON_AT) { chime = soundManager.playFxRaw("intro_chime", 0.7f) }
                 val u = min(viewSize.width, viewSize.height).coerceAtLeast(1) / 760f
                 sparks.update(dt, u)
                 for (i in jump.indices) {
@@ -128,6 +133,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                 if (logoWobble >= 0f) { logoWobble += dt; if (logoWobble > 1.2f) logoWobble = -1f }
                 if (!landed && t >= INTRO_ENTER_LOGO + 0.36f) {
                     landed = true
+                    soundManager.playFxRaw("intro_land", 0.8f)
                     sparks.burst(viewSize.width / 2f, viewSize.height * 0.25f, 12, u, true)
                 }
                 if (t >= INTRO_BUTTON_AT && endAt < 0f) {

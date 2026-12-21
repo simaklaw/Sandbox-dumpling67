@@ -20,7 +20,8 @@ const val MIN_PULL_DP = 28f
  */
 fun launchSpeed(power: Float, g: Float, reachPx: Float): Float {
     val vMax = sqrt(2f * g * reachPx * 0.98f)
-    return vMax * (0.86f + 0.14f * power.coerceIn(0f, 1f))
+    // сила тянет заметно: слабый натяг — стрела падает ниже чучела, средний — в чучело, полный — выше
+    return vMax * (0.55f + 0.45f * power.coerceIn(0f, 1f))
 }
 
 /**
@@ -65,13 +66,13 @@ fun assistLaunch(start: Offset, v: Offset, g: Float, target: Offset, targetVx: F
     if (base > radius || base < radius * 0.12f) return v
     var bestV = v
     var bestD = base
-    for (k in -10..10) {
+    for (k in -5..5) {
         val a = k * PI.toFloat() / 180f
         val rv = Offset(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a))
         val d = closestApproach(start, rv, g, target, targetVx)
         if (d < bestD) { bestD = d; bestV = rv }
     }
-    return lerp(v, bestV, 0.65f)
+    return lerp(v, bestV, 0.4f)
 }
 
 /**
@@ -120,7 +121,7 @@ fun computeLaunchVelocity(
         v = assistLaunch(
             start, v, gravityPx,
             scarecrowCenter + Offset(0f, -10f * density * scarecrowScale), scarecrowVelXPx,
-            110f * density
+            60f * density
         )
     }
     return v

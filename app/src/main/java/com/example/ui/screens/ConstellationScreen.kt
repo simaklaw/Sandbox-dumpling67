@@ -141,9 +141,9 @@ fun ConstellationScreen(repository: GameRepository, soundPlayer: SoundEffectPlay
         world.sound = { n, v -> soundManager.playFxRaw(n, v) }
     }
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
                 tick++
             }

@@ -742,9 +742,9 @@ fun CookScreen(
 
     LaunchedEffect(boxSize) {
         if (boxSize.width <= 0 || boxSize.height <= 0) return@LaunchedEffect
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 tick(dt)
             }
         }

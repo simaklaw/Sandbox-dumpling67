@@ -834,9 +834,9 @@ fun SharkChaseScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 clock += dt
                 if (screen == SkScreen.PLAY) {
                     world.step(dt)

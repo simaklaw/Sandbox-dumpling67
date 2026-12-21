@@ -164,9 +164,9 @@ fun FrogMosquitoScreen(repository: GameRepository, soundPlayer: SoundEffectPlaye
         world.onHaptic = { haptics.vibrateShort() }
     }
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
                 tick++
             }

@@ -102,9 +102,9 @@ fun FireZelikScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) 
         manager.preloadRaw(listOf("fire_spawn", "fire_out", WATER_LOOP,
             "rain_drop1", "rain_drop2", "rain_drop3", "rain_drop4"))
         world.sound = { name, volume -> manager.playFxRaw(name, volume) }
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
                 hose.update(world.jet != null, dt)
                 tick++

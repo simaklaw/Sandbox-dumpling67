@@ -224,9 +224,9 @@ fun JetBotScreen(
     LaunchedEffect(boxSize) {
         if (boxSize.width <= 0 || boxSize.height <= 0) return@LaunchedEffect
         if (ref.world == null) ref.world = JetWorld(logicalH())
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 tick(dt)
             }
         }

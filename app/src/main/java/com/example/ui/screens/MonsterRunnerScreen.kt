@@ -1241,9 +1241,9 @@ internal fun MonsterRunnerScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 clock += dt
                 if (screen == RunScreen.PLAY && sizeW > 0f) {
                     world.step(dt, sizeW / density, sizeW / density * 0.24f)

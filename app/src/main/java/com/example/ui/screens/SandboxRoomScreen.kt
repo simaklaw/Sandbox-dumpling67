@@ -1164,9 +1164,9 @@ fun SandboxRoomScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 update(dt)
             }
         }

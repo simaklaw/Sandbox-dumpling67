@@ -117,9 +117,9 @@ internal fun rememberBbTick(onFrame: (dt: Float) -> Boolean): BbTick {
     val tick = remember { BbTick() }
     val frame by rememberUpdatedState(onFrame)
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (isActive) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 if (frame(dt)) tick.bump()
             }
         }

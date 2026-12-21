@@ -907,10 +907,10 @@ internal fun MonsterFactoryScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var beat = 0f
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 clock += dt
                 anim.step(dt, clock)
                 for (a in houseAnims) a.step(dt, clock)
@@ -1268,10 +1268,10 @@ private fun MonsterPartyView(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var beat = 0f
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 clock += dt
                 var dancing = false
                 for (i in anims.indices) {

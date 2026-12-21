@@ -170,9 +170,9 @@ fun RopesScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
         world.sound = { nme, v -> soundManager.playFxRaw(nme, v) }
     }
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
                 tick++
             }

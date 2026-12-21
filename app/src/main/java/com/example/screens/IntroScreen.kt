@@ -115,10 +115,10 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
 
     // No music loop or automatic effects. Every tap still gets immediate visual feedback.
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         var landed = false
         while (endAt < 0f || t - endAt < INTRO_FADE) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 t += dt
                 val u = min(viewSize.width, viewSize.height).coerceAtLeast(1) / 760f
                 sparks.update(dt, u)

@@ -60,9 +60,9 @@ fun XylophoneHarpScreen(repository: GameRepository, soundPlayer: SoundEffectPlay
         )
     }
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 for (i in plateSquash.indices) plateSquash[i] = max(0f, plateSquash[i] - dt * 6f)
                 for (i in stringShake.indices) stringShake[i] = max(0f, stringShake[i] - dt * 0.9f)
                 tick++

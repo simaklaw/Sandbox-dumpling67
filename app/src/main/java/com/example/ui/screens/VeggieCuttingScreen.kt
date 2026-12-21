@@ -166,9 +166,9 @@ fun VeggieCuttingScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 m.clock += dt
                 if (size.width > 0) {
                     if (!m.inited) { initVeg(0); m.inited = true }

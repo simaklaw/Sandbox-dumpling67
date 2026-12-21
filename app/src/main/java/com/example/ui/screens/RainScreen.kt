@@ -377,9 +377,9 @@ fun RainScreen(
             }
         }
 
-        val clock = FrameDt(firstDt = 0.016f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0f, maxDt = 0.05f)
         while (isActive) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 world.step(
                     dt = dt, w = w, h = h,
                     speedMul = age.movingSpeedMultiplier.coerceAtLeast(0.6f),

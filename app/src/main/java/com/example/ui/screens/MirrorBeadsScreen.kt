@@ -65,9 +65,9 @@ fun MirrorBeadsScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer
 
     LaunchedEffect(Unit) { soundManager.preloadRaw((1..5).map { "bead_$it" }) }
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 for (k in 0 until store.count) {
                     val i = (store.head + k) % MAX_BEADS
                     if (store.age[i] < 1f) store.age[i] = (store.age[i] + dt * 5f).coerceAtMost(1f)

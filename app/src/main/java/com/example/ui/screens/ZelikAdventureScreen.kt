@@ -2620,10 +2620,10 @@ fun ZelikAdventureScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         var clk = 0f
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 clk += dt
                 helperAnim.step(dt, clk)
             }
@@ -2903,10 +2903,10 @@ fun ZelikAdventureScreen(
 
     // Игровой цикл: физика с фиксированным шагом 60 Гц.
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.1f)
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.1f)
         var acc = 0f
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 val w = world
                 if (w != null && screen == ZScreen.PLAY) {
                     acc += dt

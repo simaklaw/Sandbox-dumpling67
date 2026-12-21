@@ -230,9 +230,9 @@ fun ChestRoomScreen(
     }
 
     LaunchedEffect(Unit) {
-        val clock = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
         while (true) {
-            withFrameDtEco(clock) { dt ->
+            withFrameDtEco(frameDt) { dt ->
                 m.clock += dt
                 m.shake = max(0f, m.shake - dt)
                 if (m.state == 1) m.revealT = min(1f, m.revealT + dt / 0.7f)

@@ -157,7 +157,11 @@ body.touch[data-mode="run"] #comboWrap,body.touch[data-mode="count"] #comboWrap{
   padding:11px 15px;display:flex;gap:11px;align-items:center;box-shadow:0 0 34px rgba(255,215,94,.28);
   clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 #achv.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#achv .ico{font-size:24px;filter:drop-shadow(0 0 8px rgba(255,215,94,.8))}
+#achv .ico{font-size:24px;display:flex;align-items:center;justify-content:center;color:var(--gold);filter:drop-shadow(0 0 8px rgba(255,215,94,.8))}
+.hi{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.14em;line-height:0}
+.hi svg{width:1em;height:1em;display:block}
+.achrow .ai .hi svg{width:21px;height:21px}
+.achrow .ai .hi{font-size:21px}
 #achv .t{font:400 12px var(--disp);letter-spacing:.08em;color:var(--gold)}
 #achv .d{font:600 10px var(--mono);color:#e8d9a8;margin-top:3px;letter-spacing:.03em}
 #countdown{position:fixed;inset:0;z-index:13;display:none;align-items:center;justify-content:center;pointer-events:none}
@@ -474,7 +478,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
     <div id="missionChip"></div>
   </div>
   <div id="topBtns">
-    <button class="iconbtn" id="btnMute" aria-pressed="false" title="Звук (M)"><span id="muteIco">🔊</span><span id="muteLbl">ЗВУК</span></button>
+    <button class="iconbtn" id="btnMute" aria-pressed="false" title="Звук (M)"><span id="muteIco"></span><span id="muteLbl">ЗВУК</span></button>
     <button class="iconbtn" id="btnPause" title="Пауза (P)">❚❚</button>
   </div>
 </div>
@@ -485,7 +489,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
   <div id="multBadge">×1</div>
   <div class="meter"><i id="heatFill"></i></div>
   <div class="meter"><i id="boostFill"></i></div>
-  <div id="boostLbl">⚡ ФОРСАЖ</div>
+  <div id="boostLbl"></div>
   <div id="dashLbl">⇆ РЫВОК</div>
   <div id="bonusRow"></div>
 </div>
@@ -493,12 +497,12 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
 <div id="popups"></div>
 <div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="toast"></div>
-<div id="achv"><div class="ico">★</div><div><div class="t"></div><div class="d"></div></div></div>
+<div id="achv"><div class="ico"></div><div><div class="t"></div><div class="d"></div></div></div>
 <div id="countdown"><div id="cdNum">3</div></div>
 
 <div id="touch">
   <div class="tcluster"><button class="tbtn" id="tLeft">◀</button><button class="tbtn" id="tRight">▶</button></div>
-  <div class="tcluster mid"><button class="tbtn" id="tDash">⇆</button><button class="tbtn" id="tBoost">⚡</button></div>
+  <div class="tcluster mid"><button class="tbtn" id="tDash">⇆</button><button class="tbtn" id="tBoost"></button></div>
   <div class="tcluster right"><button class="tbtn" id="tSlide">▼<small>ПОДСКАТ</small></button><button class="tbtn" id="tJump">▲<small>ПРЫЖОК</small></button></div>
 </div>
 
@@ -509,7 +513,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
     <div class="subtitle">HYPERLANE // 2087</div>
     <div class="chiprow">
       <div class="chip" id="bestChip">РЕКОРД: 0</div>
-      <div class="chip cyan" id="creditChip">⚡ 0</div>
+      <div class="chip cyan" id="creditChip"></div>
       <div class="chip violet" id="achChip">★ 0/13</div>
     </div>
   </div>
@@ -560,7 +564,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
         <div><kbd>▼</kbd>/<kbd>S</kbd> — подкат / пике</div>
         <div><kbd>SHIFT</kbd> — форсаж · <kbd>P</kbd> — пауза</div>
         <div><kbd>R</kbd> — рестарт · <kbd>M</kbd> — звук</div>
-        <div>📱 свайпы ◀ ▶ ▲ ▼ + кнопки</div>
+        <div>свайпы ◀ ▶ ▲ ▼ + кнопки</div>
       </div>
       <div class="fineprint" id="menuHint">Рекорды, корабли и улучшения сохраняются локально · «Трасса дня» одинакова для всех игроков в этот день · WebGL + WebAudio</div>
     </section>
@@ -589,7 +593,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
   <div id="recordBadge">★ НОВЫЙ РЕКОРД ★</div>
   <div id="stats"></div>
   <div id="missionResult"></div>
-  <div id="ovEarn">+0 ⚡ В ХРАНИЛИЩЕ</div>
+  <div id="ovEarn"></div>
   <div class="btnrow">
     <button class="bigbtn" id="btnAgain">ЕЩЁ РАЗ</button>
     <button class="ghostbtn" id="btnMenuO">В МЕНЮ</button>
@@ -612,6 +616,35 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
 </div></div>
 
 <!-- Игра работает офлайн: three.js r128 (MIT) лежит рядом, шрифты системные (CDN и Google Fonts убраны) -->
+<script>
+/* Рисованные SVG-значки вместо системных эмодзи: одинаковы на любом телефоне и наследуют цвет текста. */
+window.HYICON=(function(){
+  function svg(inner){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';}
+  var I={
+    bolt:svg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor" stroke="none"/>'),
+    sound:svg('<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
+    mute:svg('<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="m16 9 5 6M21 9l-5 6"/>'),
+    lock:svg('<rect x="5" y="10" width="14" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
+    up:svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+    rocket:svg('<path d="M12 2c3 2 5 6 5 10l-2 3h-6l-2-3c0-4 2-8 5-10z" fill="currentColor" stroke="none"/><circle cx="12" cy="9" r="1.6" fill="#05020f" stroke="none"/><path d="M9 15l-2 5 4-2M15 15l2 5-4-2"/>'),
+    satellite:svg('<rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M4 8h3v8H4zM17 8h3v8h-3zM7 11h2M15 11h2M11 9V6M13 9V6"/>'),
+    galaxy:svg('<circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="19" cy="6" r="1" fill="currentColor" stroke="none"/>'),
+    orb:svg('<circle cx="12" cy="12" r="6.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/>'),
+    target:svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+    fire:svg('<path d="M12 22c4 0 7-3 7-6.5 0-3-2-5-3.5-7C14 6 13 4 12 2c-1 3-3 4.5-4.5 7C6 11 5 13 5 15.5 5 19 8 22 12 22z" fill="currentColor" stroke="none"/><path d="M12 20c1.7 0 3-1.3 3-3 0-1.6-1.5-2.6-3-4.5-1.5 1.9-3 2.9-3 4.5 0 1.7 1.3 3 3 3z" fill="#05020f" stroke="none"/>'),
+    shield:svg('<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z" fill="currentColor" stroke="none"/><path d="M8.5 12l2.5 2.5L15.5 9.5" stroke="#05020f" stroke-width="2.2"/>'),
+    star:svg('<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor" stroke="none"/>'),
+    palette:svg('<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-.9 2-1.8 0-1.5-1.4-1.9-1.4-3.2 0-1 .8-1.5 1.8-1.5H16a5 5 0 0 0 5-5c0-3.6-4-6.5-9-6.5z" fill="currentColor" stroke="none"/><circle cx="7.5" cy="11" r="1.2" fill="#05020f" stroke="none"/><circle cx="10" cy="7.5" r="1.2" fill="#05020f" stroke="none"/><circle cx="14.5" cy="7.5" r="1.2" fill="#05020f" stroke="none"/>'),
+    cross:svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="2.6"/>'),
+    flag:svg('<path d="M6 21V3M6 4h11l-2.5 4L17 12H6" fill="currentColor" stroke="none"/><path d="M6 21V3"/>'),
+    alien:svg('<path d="M12 2c4.5 0 8 3.2 8 7.5 0 3.6-2.4 6-4 8.2-1 1.4-1.6 2.6-1.7 4.3H9.7C9.6 20.3 9 19.1 8 17.7 6.4 15.5 4 13.1 4 9.5 4 5.2 7.5 2 12 2z" fill="currentColor" stroke="none"/><ellipse cx="9" cy="9" rx="1.8" ry="2.6" fill="#05020f" stroke="none"/><ellipse cx="15" cy="9" rx="1.8" ry="2.6" fill="#05020f" stroke="none"/>')
+  };
+  return function(name,cls){
+    var v=I[name]||'';
+    return '<span class="hi'+(cls?' '+cls:'')+'">'+v+'</span>';
+  };
+})();
+</script>
 <script src="three.min.js"></script>
 <script>window.addEventListener('load',function(){window.dispatchEvent(new Event('three-ready'));});</script>
 <script>
@@ -786,7 +819,7 @@ function engineSet(on){if(!AC||!engGain)return;try{
     engSub.frequency.setTargetAtTime(f*.5,AC.currentTime,.08);
     engFilter.frequency.setTargetAtTime(G.boosting?560:230,AC.currentTime,.1);}}catch(e){}}
 /* FIX: иконка звука при включённом звуке */
-function setMute(m){muted=m;if($('btnMuteM'))$('btnMuteM').textContent=m?'ЗВУК: ВЫКЛ':'ЗВУК: ВКЛ';LS.set('hl3_mute',m);$('muteIco').textContent=m?'🔇':'🔊';$('muteLbl').textContent=m?'ТИХО':'ЗВУК';
+function setMute(m){muted=m;if($('btnMuteM'))$('btnMuteM').textContent=m?'ЗВУК: ВЫКЛ':'ЗВУК: ВКЛ';LS.set('hl3_mute',m);$('muteIco').innerHTML=HYICON(m?'mute':'sound');$('muteLbl').textContent=m?'ТИХО':'ЗВУК';
   $('btnMute').setAttribute('aria-pressed',String(m));
   if(AC)try{master.gain.setTargetAtTime(m?0:.85,AC.currentTime,.03)}catch(e){}}
 
@@ -1356,19 +1389,19 @@ const SKINS=[
   {name:'ЗОЛОТО',cost:5200,accent:0xffd75e,trail:0xffb020,hull:0x8a6a1c,paint:0x4a3810}
 ];
 const ACHS=[
-  {id:'first',ico:'🚀',n:'ПЕРВЫЙ ПОЛЁТ',d:'Заверши первый заезд',rw:100},
-  {id:'sec5',ico:'🛰️',n:'ДАЛЬНИЙ РУБЕЖ',d:'Достигни сектора 05',rw:200},
-  {id:'sec10',ico:'🌌',n:'БЕСКОНЕЧНОСТЬ',d:'Достигни сектора 10',rw:600},
-  {id:'orb500',ico:'💠',n:'СОБИРАТЕЛЬ',d:'Собери 500 орбов всего',rw:300},
-  {id:'clean100',ico:'🎯',n:'ЧИСТЮЛЯ',d:'100 чистых манёвров',rw:400},
-  {id:'near100',ico:'⚡',n:'РИСКОВЫЙ',d:'100 проходов впритирку',rw:400},
-  {id:'boost50',ico:'🔥',n:'ФОРСАЖ-МАСТЕР',d:'Включи форсаж 50 раз',rw:350},
-  {id:'nohit',ico:'🛡️',n:'НЕУЯЗВИМЫЙ',d:'1500 м без единого урона',rw:500},
+  {id:'first',ico:'rocket',n:'ПЕРВЫЙ ПОЛЁТ',d:'Заверши первый заезд',rw:100},
+  {id:'sec5',ico:'satellite',n:'ДАЛЬНИЙ РУБЕЖ',d:'Достигни сектора 05',rw:200},
+  {id:'sec10',ico:'galaxy',n:'БЕСКОНЕЧНОСТЬ',d:'Достигни сектора 10',rw:600},
+  {id:'orb500',ico:'orb',n:'СОБИРАТЕЛЬ',d:'Собери 500 орбов всего',rw:300},
+  {id:'clean100',ico:'target',n:'ЧИСТЮЛЯ',d:'100 чистых манёвров',rw:400},
+  {id:'near100',ico:'bolt',n:'РИСКОВЫЙ',d:'100 проходов впритирку',rw:400},
+  {id:'boost50',ico:'fire',n:'ФОРСАЖ-МАСТЕР',d:'Включи форсаж 50 раз',rw:350},
+  {id:'nohit',ico:'shield',n:'НЕУЯЗВИМЫЙ',d:'1500 м без единого урона',rw:500},
   {id:'rec10',ico:'★',n:'РЕКОРДСМЕН',d:'Побей рекорд 10 раз',rw:600},
-  {id:'skins',ico:'🎨',n:'КОЛЛЕКЦИЯ',d:'Открой все корабли',rw:1200},
-  {id:'x8',ico:'✖️',n:'НА ПРЕДЕЛЕ',d:'Достигни множителя ×8',rw:300},
-  {id:'dist20k',ico:'🏁',n:'МАРАФОНЕЦ',d:'20 000 м суммарно',rw:500},
-  {id:'boss',ico:'👾',n:'ОХОТНИК НА ДРЕДНОУТЫ',d:'Уничтожь дредноут',rw:500}
+  {id:'skins',ico:'palette',n:'КОЛЛЕКЦИЯ',d:'Открой все корабли',rw:1200},
+  {id:'x8',ico:'cross',n:'НА ПРЕДЕЛЕ',d:'Достигни множителя ×8',rw:300},
+  {id:'dist20k',ico:'flag',n:'МАРАФОНЕЦ',d:'20 000 м суммарно',rw:500},
+  {id:'boss',ico:'alien',n:'ОХОТНИК НА ДРЕДНОУТЫ',d:'Уничтожь дредноут',rw:500}
 ];
 const UPGS=[
   {k:'tank',n:'БАК',max:5,costs:[300,600,1000,1600,2400],d:'Форсаж копится быстрее (+12% за ур.)'},
@@ -1405,12 +1438,12 @@ function dailyAdd(t,v){
   const d=dailyGet();if(d.done||d.ch.t!==t)return;
   d.p=(t==='dist')?Math.max(d.p,v):d.p+v;
   if(d.p>=d.ch.n){d.done=true;credits+=d.ch.rw;LS.set('hl3_credits',credits);
-    banner('ВЫЗОВ ДНЯ ВЫПОЛНЕН','+'+d.ch.rw+' ⚡','gold',2.2);SFX.achv();}
+    banner('ВЫЗОВ ДНЯ ВЫПОЛНЕН','+'+d.ch.rw+' '+HYICON('bolt'),'gold',2.2);SFX.achv();}
   LS.set('hl3_daily',d);dailyUI();
 }
 function dailyUI(){const d=dailyGet();
   $('dailyTxt').textContent=d.done?'✓ '+d.ch.l:d.ch.l;
-  $('dailyProg').textContent=Math.min(Math.floor(d.p),d.ch.n)+'/'+d.ch.n+(d.done?' ✓':' · +'+d.ch.rw+'⚡');
+  $('dailyProg').innerHTML=Math.min(Math.floor(d.p),d.ch.n)+'/'+d.ch.n+(d.done?' ✓':' · +'+d.ch.rw+HYICON('bolt'));
   $('dailyFill').style.transform='scaleX('+clamp(d.p/d.ch.n,0,1)+')';}
 const achQueue=[];let achBusy=false;
 function unlockAch(id){
@@ -1421,8 +1454,8 @@ function unlockAch(id){
 function pumpAch(){
   if(achBusy||!achQueue.length)return;achBusy=true;
   const a=achQueue.shift(),el=$('achv');
-  el.querySelector('.ico').textContent=a.ico;el.querySelector('.t').textContent=a.n;
-  el.querySelector('.d').textContent=a.d+' · +'+a.rw+' ⚡';
+  el.querySelector('.ico').innerHTML=HYICON(a.ico);el.querySelector('.t').textContent=a.n;
+  el.querySelector('.d').innerHTML=a.d+' · +'+a.rw+' '+HYICON('bolt');
   el.classList.add('on');SFX.achv();vib(25);
   setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{achBusy=false;pumpAch();},420);},2600);
 }
@@ -2723,7 +2756,7 @@ function missionProgress(type,val){
   const m=G.missions[G.mi];if(m.type!==type)return;
   m.prog=(type==='dist'||type==='sector')?Math.max(m.prog,val):m.prog+val;
   if(m.prog>=m.n){G.missionsDone++;G.mi++;addScore(600);gainBoost(28);
-    banner('ЦЕЛЬ ВЫПОЛНЕНА','+600 · +28 ⚡','green',1.7);SFX.mission();vib(22);}
+    banner('ЦЕЛЬ ВЫПОЛНЕНА','+600 · +28 '+HYICON('bolt'),'green',1.7);SFX.mission();vib(22);}
   updateMissionChip();
 }
 function updateMissionChip(){
@@ -2822,7 +2855,7 @@ function gameOver(){
     const done=i<G.missionsDone;
     return `<div class="mres ${done?'done':''}"><span>${done?'✓':'·'} ${m.label.replace('{n}',m.n)}</span><span>${Math.min(Math.floor(m.prog),m.n)}/${m.n}</span></div>`;
   }).join('');
-  $('ovEarn').textContent='+'+fmt(earn)+' ⚡ В ХРАНИЛИЩЕ · ЦЕЛЕЙ: '+G.missionsDone+'/3';
+  $('ovEarn').innerHTML='+'+fmt(earn)+' '+HYICON('bolt')+' В ХРАНИЛИЩЕ · ЦЕЛЕЙ: '+G.missionsDone+'/3';
   $('ovEyebrow').textContent=(D.zen?'СЕССИЯ ЗАВЕРШЕНА':'СИГНАЛ ПОТЕРЯН')+' // СЕКТОР '+String(G.sector).padStart(2,'0')+(dailyRun?' · ТРАССА ДНЯ':'');
   $('ovTitle').textContent=isRec?'НОВЫЙ РЕКОРД!':'ТРАССА ОБОРВАЛАСЬ';
   $('recordBadge').classList.toggle('on',isRec);
@@ -2929,11 +2962,11 @@ function popup(text,cls){
 }
 function banner(title,sub,cls,dur){
   const b=$('banner');b.className=cls||'';
-  $('bannerTitle').textContent=title;$('bannerSub').textContent=sub||'';
+  $('bannerTitle').textContent=title;$('bannerSub').innerHTML=sub||'';
   b.style.setProperty('--bdur',(dur||1.9)+'s');void b.offsetWidth;b.classList.add('show');
 }
 let toastT=null;
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');
+function toast(msg){const t=$('toast');t.innerHTML=msg;t.classList.add('on');
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2300);}
 function flash(color,a){const f=$('flash');f.style.transition='none';f.style.background=color;f.style.opacity=a;
   requestAnimationFrame(()=>{f.style.transition='opacity .55s';f.style.opacity=0;});}
@@ -2952,12 +2985,12 @@ function refreshHUD(force){
   if(force||G.t-lastSpeedT>.11){lastSpeedT=G.t;$('speed').textContent=Math.round(G.effSpeed*6.6);}
   $('sectorTxt').textContent='СЕКТОР '+String(G.sector).padStart(2,'0')+(G.biome==='asteroid'?' · АСТЕРОИДЫ':'');
   $('sectorFill').style.transform='scaleX('+(((G.dist-G.bossSkip)%600)/600)+')';
-  $('multBadge').textContent='×'+G.mult+(G.x2>0?' ·2':'')+(G.boosting?' ⚡':'');
+  $('multBadge').innerHTML='×'+G.mult+(G.x2>0?' ·2':'')+(G.boosting?' '+HYICON('bolt'):'');
   $('multBadge').classList.toggle('hot',G.mult>=5||G.boosting||G.x2>0);
   $('heatFill').style.transform='scaleX('+clamp(G.heat/44,0,1)+')';
   $('boostFill').style.transform='scaleX('+clamp(G.boost/100,0,1)+')';
   const bl=$('boostLbl');
-  bl.textContent=G.boosting?'⚡ ФОРСАЖ АКТИВЕН':G.boost>=25?'⚡ ФОРСАЖ ГОТОВ':'⚡ ФОРСАЖ '+Math.floor(G.boost)+'%';
+  bl.innerHTML=HYICON('bolt')+(G.boosting?' ФОРСАЖ АКТИВЕН':G.boost>=25?' ФОРСАЖ ГОТОВ':' ФОРСАЖ '+Math.floor(G.boost)+'%');
   bl.className=G.boosting?'on':G.boost>=25?'ready':'';
   $('tBoost').className='tbtn '+(G.boosting?'on':G.boost>=25?'ready':'');
   const dl=$('dashLbl'),dt=G.dashCd>0?'⇆ РЫВОК '+G.dashCd.toFixed(1)+' с':'⇆ РЫВОК ГОТОВ [Q/E]';
@@ -3559,7 +3592,7 @@ function showTab(tn){
 document.querySelectorAll('#mTabs button').forEach(b=>b.addEventListener('click',()=>{ensureAudio();SFX.click();showTab(b.dataset.t);}));
 function buildAchList(){
   $('achList').innerHTML=ACHS.map(a=>{const d=!!achs[a.id];
-    return '<div class="achrow'+(d?' done':'')+'"><div class="ai">'+a.ico+'</div><div class="at"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="ar">'+(d?'✓':'+'+a.rw+'⚡')+'</div></div>';}).join('');
+    return '<div class="achrow'+(d?' done':'')+'"><div class="ai">'+HYICON(a.ico)+'</div><div class="at"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="ar">'+(d?'✓':'+'+a.rw+HYICON('bolt'))+'</div></div>';}).join('');
 }
 document.querySelectorAll('#diffSeg button').forEach(b=>b.addEventListener('click',()=>{
   ensureAudio();SFX.click();diffKey=b.dataset.d;LS.set('hl3_diff',diffKey);
@@ -3580,7 +3613,7 @@ function buildSkinRow(){
     if(!unlocked)b.classList.add('lock');
     const c='#'+s.accent.toString(16).padStart(6,'0');
     b.innerHTML='<i style="background:'+c+';color:'+c+'"></i>'+s.name+'<br>'+
-      (unlocked?(i===skinData.sel?'✓ ВЫБРАН':'ВЫБРАТЬ'):'🔒 '+s.cost+'⚡');
+      (unlocked?(i===skinData.sel?'✓ ВЫБРАН':'ВЫБРАТЬ'):HYICON('lock')+' '+s.cost+HYICON('bolt'));
     b.addEventListener('click',()=>{
       ensureAudio();
       if(skinData.unlocked.includes(i)){skinData.sel=i;LS.set('hl3_skins',skinData);applySkin(i);SFX.click();buildSkinRow();}
@@ -3589,7 +3622,7 @@ function buildSkinRow(){
         LS.set('hl3_credits',credits);LS.set('hl3_skins',skinData);applySkin(i);SFX.buy();
         toast('ПЕРЕХВАТЧИК «'+s.name+'» ОТКРЫТ!');updateMenuChips();buildSkinRow();buildUpgRow();checkAchs();
         burst(0,1,0,50,[s.accent,s.trail,0xffffff],8,1.1,2.6,3);
-      }else{SFX.deny();toast('НЕ ХВАТАЕТ ЭНЕРГИИ: НУЖНО '+s.cost+'⚡');}
+      }else{SFX.deny();toast('НЕ ХВАТАЕТ ЭНЕРГИИ: НУЖНО '+s.cost+HYICON('bolt'));}
     });
     row.appendChild(b);
   });
@@ -3602,14 +3635,14 @@ function buildUpgRow(){
     b.className='upgbtn'+(maxed?' max':'')+(!maxed&&credits<cost?' nofund':'');
     b.title=u.d;
     b.innerHTML='<div class="ul"><b>'+u.n+'</b><span class="ud">'+u.d+'</span></div>'+
-      '<div class="ur"><span class="pips">'+'■'.repeat(lvl)+'□'.repeat(u.max-lvl)+'</span><span class="uc">'+(maxed?'МАКС':'⬆ '+cost+'⚡')+'</span></div>';
+      '<div class="ur"><span class="pips">'+'■'.repeat(lvl)+'□'.repeat(u.max-lvl)+'</span><span class="uc">'+(maxed?'МАКС':HYICON('up')+' '+cost+HYICON('bolt'))+'</span></div>';
     b.addEventListener('click',()=>{
       ensureAudio();
       if(maxed){SFX.click();return;}
       if(credits>=cost){
         credits-=cost;upg[u.k]=lvl+1;LS.set('hl3_credits',credits);LS.set('hl3_upg',upg);
         SFX.buy();toast(u.n+' · УРОВЕНЬ '+(lvl+1));updateMenuChips();buildSkinRow();buildUpgRow();resetRun();
-      }else{SFX.deny();toast('НЕ ХВАТАЕТ ЭНЕРГИИ: НУЖНО '+cost+'⚡');}
+      }else{SFX.deny();toast('НЕ ХВАТАЕТ ЭНЕРГИИ: НУЖНО '+cost+HYICON('bolt'));}
     });
     row.appendChild(b);
   });
@@ -3660,7 +3693,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ═══════════════ MENU CHIPS ═══════════════ */
 function updateMenuChips(){
   $('bestChip').textContent='РЕКОРД: '+fmt(bests[diffKey]||0);
-  $('creditChip').textContent='⚡ '+fmt(credits);
+  $('creditChip').innerHTML=HYICON('bolt')+' '+fmt(credits);
   const n=ACHS.filter(a=>achs[a.id]).length;
   $('achChip').textContent='★ '+n+'/'+ACHS.length;buildAchList();
   $('btnDaily').textContent='ТРАССА ДНЯ · '+fmt(bests['D'+todayKey()+'_'+diffKey]||0);
@@ -3690,7 +3723,7 @@ const steps=[
     document.querySelectorAll('#qualSeg button').forEach(x=>x.classList.toggle('act',x.dataset.q===qualMode));
     $('diffDesc').textContent=DIFFS[diffKey].desc;
     if(COARSE)$('menuHint').textContent='Свайпы ◀ ▶ ▲ ▼ + кнопки внизу (⇆ — рывок) · рекорды и корабли сохраняются';
-    setMute(muted);resetTrail();resetRun();setMode('menu');
+    $('tBoost').innerHTML=HYICON('bolt');setMute(muted);resetTrail();resetRun();setMode('menu');
     updateMenuChips();buildSkinRow();buildUpgRow();applySkin(skinData.sel);dailyUI();
     $('btnStart').disabled=false;$('btnStart').textContent='СТАРТ';$('btnDaily').disabled=false;
   }]

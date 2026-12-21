@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
+import com.example.data.StickerCatalog
 import com.example.screens.Shapes.SorterPiece
 import com.example.screens.Shapes.SorterShapeKind
 import com.example.screens.Shapes.SorterWindowHole
@@ -165,6 +166,7 @@ fun ShapeSorterScreen(
     val levelKey = "sorter_level_${age.id}"
     var level by remember(age.id) { mutableIntStateOf(try { prefs.getInt(levelKey, 0).coerceIn(0, maxLevel) } catch (e: Exception) { 0 }) }
     var levelUpBanner by remember { mutableStateOf(false) }
+var shapeMasterEmitted by remember { mutableStateOf(false) }
     val neutral = level >= 4
     val fx = remember { ConfettiSystem() }
     // волна подсветки окошек при победе: индекс окошка → яркость 0..1
@@ -205,6 +207,10 @@ fun ShapeSorterScreen(
             fun checkComplete() {
                 if (!celebrating && pieces.all { it.isSnapped }) {
                     celebrating = true
+                    if (level >= maxLevel && !shapeMasterEmitted) {
+                        shapeMasterEmitted = true
+                        scope.launch { repository.unlockSticker(StickerCatalog.SHAPE_MASTER_ID) }
+                    }
                     scope.launch {
                         // окошки вспыхивают волной от центра
                         launch {

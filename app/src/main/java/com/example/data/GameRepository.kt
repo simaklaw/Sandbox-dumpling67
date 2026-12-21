@@ -126,25 +126,13 @@ class GameRepository(context: Context) {
         seedDefaultStickers()
     }
 
+    /**
+     * Идемпотентный сид наклеек. Insert с OnConflictStrategy.IGNORE добавляет
+     * только отсутствующие id, поэтому новые игровые наклейки появляются и
+     * в уже существующих сейвах, а открытые старые не затираются.
+     */
     suspend fun seedDefaultStickers() {
-        if (stickerDao.getStickerCount() == 0) {
-            stickerDao.insertDefaultStickers(
-                listOf(
-                    StickerEntity("stk_first_step", "Первый шажок", "Пробеги первые 50 метров", "🥟", "Кухня 67", 50),
-                    StickerEntity("stk_crispy_toast", "Хрустящий тостик", "Покори дистанцию 100 метров", "🍞", "Кухня 67", 100),
-                    StickerEntity("stk_ice_crystal", "Ледяная снежинка", "Доберись до Морозного Холодильника (160м)", "❄️", "Морозный Холодильник", 160),
-                    StickerEntity("stk_polar_bear", "Мишка-Пингвин", "Преодолей ледяную дорожку (220м)", "🐧", "Морозный Холодильник", 220),
-                    StickerEntity("stk_glacier_slide", "Скользун по льду", "Удержи равновесие на льду (280м)", "⛸️", "Морозный Холодильник", 280),
-                    StickerEntity("stk_ice_cream", "Пломбирчик", "Добеги до конца ледяного мира (340м)", "🍦", "Морозный Холодильник", 340),
-                    StickerEntity("stk_cloud_walker", "Облачный странник", "Взлети в Чайные Облака (400м)", "☁️", "Чайная Гора", 400),
-                    StickerEntity("stk_steamy_kettle", "Чайник-Паровичок", "Взлети на струе теплого пара (460м)", "🫖", "Чайная Гора", 460),
-                    StickerEntity("stk_rainbow_jelly", "Мармеладное желе", "Соверши супер-прыжок на желе (520м)", "🍮", "Чайная Гора", 520),
-                    StickerEntity("stk_golden_six", "Золотой Пельмень 67", "Легендарный забег на 600 метров!", "🏆", "Чайная Гора", 600),
-                    StickerEntity("stk_shield_master", "Мастер Пузыря", "Пройди сквозь все преграды (700м)", "🛡️", "Чайная Гора", 700),
-                    StickerEntity("stk_cosmic_pelmen", "Космический Пельмешек", "Великий чемпион кухни и вселенной (800м)!", "🚀", "Чайная Гора", 800)
-                )
-            )
-        }
+        stickerDao.insertDefaultStickers(StickerCatalog.ALL)
     }
 
     private val _gameState = MutableStateFlow(loadState())
@@ -494,19 +482,18 @@ class GameRepository(context: Context) {
 
     fun unlockSticker(stickerId: String) {
         ioScope.launch {
+            seedDefaultStickers()
             stickerDao.unlockSticker(stickerId, System.currentTimeMillis())
         }
     }
 
     suspend fun checkAndUnlockDistanceStickers(distanceMeters: Int): List<StickerEntity> {
-        if (stickerDao.getStickerCount() == 0) {
-            seedDefaultStickers()
-        }
+        seedDefaultStickers()
         val newlyUnlocked = mutableListOf<StickerEntity>()
         val all = stickerDao.getAllStickersList()
         val now = System.currentTimeMillis()
         for (stk in all) {
-            if (!stk.isUnlocked && distanceMeters >= stk.requiredDistance) {
+            if (!stk.isUnlocked && stk.requiredDistance > 0 && distanceMeters >= stk.requiredDistance) {
                 stickerDao.unlockSticker(stk.id, now)
                 newlyUnlocked.add(stk.copy(isUnlocked = true, unlockedTimestamp = now))
             }

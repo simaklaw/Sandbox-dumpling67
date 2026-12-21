@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.offset
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
+import com.example.data.StickerCatalog
 import com.example.screens.Rain.GrowingFlower
 import com.example.screens.Rain.MeadowAnimal
 import com.example.screens.Rain.RainDrop
@@ -105,6 +106,8 @@ private class RainWorld {
     var idleSec = 0f      // сколько секунд никто не трогал экран
     var demoTimer = 0f    // авто-демо: тучка сама поливает
     var bloomedSinceRainbow = 0
+    var rainbowAwardPending = false
+    var unlockedRainbowEmitted by remember { mutableStateOf(false) }
     var ready = false
 
     fun spawnDrop() {
@@ -221,6 +224,7 @@ private class RainWorld {
                     val need = 5
                     if (bloomedSinceRainbow >= need && rainbowTimer <= 0f) {
                         rainbowTimer = RAINBOW_SECONDS
+                        rainbowAwardPending = true
                         bloomedSinceRainbow = 0
                         sounds.playRainbowChime()
                         sounds.playSun()
@@ -339,6 +343,7 @@ fun RainScreen(
     val haptics = rememberHaptics()
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val sounds = remember(soundPlayer) { RainSoundHelper(context, soundPlayer, soundManager) }
+    val scope = rememberCoroutineScope()
     val world = remember { RainWorld() }
     // Тихий фон дождя: громкость следует за «мокростью» (тучка включилась — шум плавно нарастает, ушла — стихает)
     val rainBed = remember { arrayOfNulls<com.example.shared.LoopHandle>(1) }
@@ -382,6 +387,11 @@ fun RainScreen(
                     sounds = sounds,
                     demoDelaySec = age.autoDemoIdleDelaySeconds
                 )
+                if (world.rainbowAwardPending && !unlockedRainbowEmitted) {
+                    unlockedRainbowEmitted = true
+                    world.rainbowAwardPending = false
+                    scope.launch { repository.unlockSticker(StickerCatalog.RAINBOW_ID) }
+                }
                 if (frame % 6L == 0L) {
                     val bed = rainBed[0]
                     if (world.wet > 0.05f) {

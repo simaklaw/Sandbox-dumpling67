@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
+import com.example.data.StickerCatalog
 import com.example.screens.Boxes.*
 import com.example.screens.Catapult.CatapultParticle
 import com.example.screens.Squish.SquishCatalog
@@ -46,6 +47,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.*
 import kotlin.random.Random
+import com.example.shared.ToyStickerIcon
 
 /**
  * Игра 2: «Кто в коробке?» (ШАГ 14)
@@ -98,6 +100,8 @@ fun BlindBoxScreen(
     }
 
     var lastSurpriseId by remember { mutableStateOf<String?>(null) }
+var showStickerCard by remember { mutableStateOf<String?>(null) }
+var surpriseStickerEmitted by remember { mutableStateOf(false) }
 
     // Floating particles
     val particles = remember { mutableStateListOf<CatapultParticle>() }
@@ -156,8 +160,11 @@ fun BlindBoxScreen(
                 soundManager.play("chime")
 
                 // Check all unlocked -> Grand Reward!
-                if (unlockedSurpriseIds.size >= maxSurprises) {
+                if (unlockedSurpriseIds.size >= maxSurprises && !surpriseStickerEmitted) {
+                    surpriseStickerEmitted = true
+                    coroutineScope.launch { repository.unlockSticker(StickerCatalog.SURPRISE_COLLECTION_ID) }
                     soundManager.play("fanfare_short")
+                    showStickerCard = StickerCatalog.SURPRISE_COLLECTION_ID
                     // Unlock a wardrobe item in Мялка
                     val squishUnlocked = prefs.getStringSet("squish_unlocked_items", emptySet()) ?: emptySet()
                     val lockedWardrobe = SquishCatalog.ALL_ITEMS.filter { it.id !in squishUnlocked }
@@ -457,6 +464,34 @@ private fun InteractiveGiftBoxCard(
                     modifier = Modifier.size(46.dp)
                 )
             }
+        }        // Новая наклейка: сверкающая карточка с иконкой
+        showStickerCard?.let { stickerId ->
+            val st = StickerCatalog.ALL.firstOrNull { it.id == stickerId }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center)
+            ) {
+                Surface(
+                    Modifier
+                        .size(320.dp)
+                        .background(Color(0xFFFCE4EC), RoundedCornerShape(24.dp))
+                        .border(BorderStroke(4.dp, Color(0xFFF06292)), RoundedCornerShape(24.dp))
+                        .align(Alignment.Center),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "Новая наклейка!", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        ToyStickerIcon(stickerId, modifier = Modifier.size(96.dp))
+                        st?.let {
+                            Text(text = it.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(text = it.description, fontSize = 12.sp, color = Color(0xFF6D4C41))
+                        }
+                    }
+                }
+            }
         }
+
+
     }
 }

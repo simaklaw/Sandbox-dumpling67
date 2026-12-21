@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 fun ToyStickerIcon(kind: String, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         when (kind) {
+            "stk_rainbow_garden" -> drawStickerRainbowGarden()
+            "stk_surprise_collection" -> drawStickerGiftBox()
+            "stk_shape_master" -> drawStickerShapeMaster()
             "stk_first_step" -> drawStickerDumpling()
             "stk_crispy_toast" -> drawStickerToast()
             "stk_ice_crystal" -> drawStickerSnowflake()
@@ -63,6 +66,107 @@ private fun DrawScope.stickerEye(cx: Float, cy: Float, r: Float) {
 
 private fun DrawScope.stickerBlush(cx: Float, cy: Float, r: Float) {
     drawCircle(Color(0xFFF58FA0).copy(alpha = 0.42f), r, Offset(cx, cy))
+}
+
+/** Радуга над цветком: награда «Дождика» за первый полный цикл роста. */
+private fun DrawScope.drawStickerRainbowGarden() {
+    val w = size.width
+    val h = size.height
+    val u = size.minDimension
+    val stroke = stickerStroke()
+    val bands = listOf(
+        Color(0xFFFF5252), Color(0xFFFFA53F), Color(0xFFFFE23F),
+        Color(0xFF5BDB82), Color(0xFF4FC3F7), Color(0xFF5C6BFF)
+    )
+
+    bands.forEachIndexed { i, color ->
+        val inset = i * u * 0.075f
+        drawArc(
+            color = color,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.08f + inset, h * 0.10f + inset),
+            size = Size(w * 0.84f - inset * 2f, h * 0.74f - inset * 2f),
+            style = Stroke(width = u * 0.078f, cap = StrokeCap.Round)
+        )
+    }
+    drawLine(Color(0xFF4FA043), Offset(w * 0.50f, h * 0.86f), Offset(w * 0.50f, h * 0.64f), u * 0.055f, cap = StrokeCap.Round)
+    drawOval(Color(0xFF6BCB5A), Offset(w * 0.365f, h * 0.71f), Size(w * 0.13f, h * 0.075f))
+    drawOval(Color(0xFF4FA043), Offset(w * 0.505f, h * 0.745f), Size(w * 0.13f, h * 0.075f))
+
+    for (k in 0 until 5) {
+        val angle = kotlin.math.PI * 2.0 * k / 5.0 - kotlin.math.PI / 2.0
+        val px = w * 0.50f + kotlin.math.cos(angle).toFloat() * u * 0.105f
+        val py = h * 0.58f + kotlin.math.sin(angle).toFloat() * u * 0.105f
+        drawCircle(Color(0xFFFF7AB6), u * 0.075f, Offset(px, py))
+        drawCircle(StickerInk, u * 0.075f, Offset(px, py), style = stroke)
+    }
+    drawCircle(Color(0xFFFFD84D), u * 0.085f, Offset(w * 0.50f, h * 0.58f))
+    drawCircle(StickerInk, u * 0.085f, Offset(w * 0.50f, h * 0.58f), style = stroke)
+    stickerEye(w * 0.455f, h * 0.57f, u * 0.032f)
+    stickerEye(w * 0.545f, h * 0.57f, u * 0.032f)
+}
+
+/** Коробочка с бантами: награда за полную коллекцию героев «Сюрпризов». */
+private fun DrawScope.drawStickerGiftBox() {
+    val w = size.width
+    val h = size.height
+    val u = size.minDimension
+    val stroke = stickerStroke()
+    val box = Color(0xFFFF8FC7)
+    val ribbon = Color(0xFFFFD84D)
+
+    drawOval(ribbon, Offset(w * 0.18f, h * 0.10f), Size(w * 0.29f, h * 0.18f))
+    drawOval(StickerInk, Offset(w * 0.18f, h * 0.10f), Size(w * 0.29f, h * 0.18f), style = stroke)
+    drawOval(ribbon, Offset(w * 0.53f, h * 0.10f), Size(w * 0.29f, h * 0.18f))
+    drawOval(StickerInk, Offset(w * 0.53f, h * 0.10f), Size(w * 0.29f, h * 0.18f), style = stroke)
+
+    drawRoundRect(Color(0xFFFF6CAD), Offset(w * 0.13f, h * 0.31f), Size(w * 0.74f, h * 0.16f), CornerRadius(u * 0.06f, u * 0.06f))
+    drawRoundRect(StickerInk, Offset(w * 0.13f, h * 0.31f), Size(w * 0.74f, h * 0.16f), CornerRadius(u * 0.06f, u * 0.06f), style = stroke)
+    drawRoundRect(box, Offset(w * 0.19f, h * 0.47f), Size(w * 0.62f, h * 0.41f), CornerRadius(u * 0.06f, u * 0.06f))
+    drawRoundRect(StickerInk, Offset(w * 0.19f, h * 0.47f), Size(w * 0.62f, h * 0.41f), CornerRadius(u * 0.06f, u * 0.06f), style = stroke)
+    drawRoundRect(ribbon, Offset(w * 0.455f, h * 0.31f), Size(w * 0.09f, h * 0.57f), CornerRadius(u * 0.03f, u * 0.03f))
+    drawCircle(ribbon, u * 0.065f, Offset(w * 0.50f, h * 0.24f))
+    drawCircle(StickerInk, u * 0.065f, Offset(w * 0.50f, h * 0.24f), style = stroke)
+
+    stickerEye(w * 0.39f, h * 0.62f, u * 0.045f)
+    stickerEye(w * 0.61f, h * 0.62f, u * 0.045f)
+    stickerBlush(w * 0.285f, h * 0.70f, u * 0.05f)
+    stickerBlush(w * 0.715f, h * 0.70f, u * 0.05f)
+    drawStarAt(w * 0.50f, h * 0.74f, u * 0.055f, Color.White)
+}
+
+/** Три фигуры сортировщика: награда высшего уровня, где цвет больше не подсказывает. */
+private fun DrawScope.drawStickerShapeMaster() {
+    val w = size.width
+    val h = size.height
+    val u = size.minDimension
+    val stroke = stickerStroke()
+
+    val heart = Path().apply {
+        moveTo(w * 0.695f, h * 0.33f)
+        cubicTo(w * 0.655f, h * 0.23f, w * 0.545f, h * 0.23f, w * 0.525f, h * 0.34f)
+        cubicTo(w * 0.505f, h * 0.45f, w * 0.58f, h * 0.525f, w * 0.695f, h * 0.63f)
+        cubicTo(w * 0.81f, h * 0.525f, w * 0.885f, h * 0.45f, w * 0.865f, h * 0.34f)
+        cubicTo(w * 0.845f, h * 0.23f, w * 0.735f, h * 0.23f, w * 0.695f, h * 0.33f)
+        close()
+    }
+    drawPath(heart, Color(0xFFFF7AB6))
+    drawPath(heart, StickerInk, style = stroke)
+
+    drawCircle(Color(0xFF56B9F5), u * 0.20f, Offset(w * 0.29f, h * 0.31f))
+    drawCircle(StickerInk, u * 0.20f, Offset(w * 0.29f, h * 0.31f), style = stroke)
+    stickerEye(w * 0.255f, h * 0.30f, u * 0.035f)
+    stickerEye(w * 0.325f, h * 0.30f, u * 0.035f)
+
+    drawRoundRect(Color(0xFFFFD84D), Offset(w * 0.13f, h * 0.55f), Size(w * 0.34f, h * 0.32f), CornerRadius(u * 0.07f, u * 0.07f))
+    drawRoundRect(StickerInk, Offset(w * 0.13f, h * 0.55f), Size(w * 0.34f, h * 0.32f), CornerRadius(u * 0.07f, u * 0.07f), style = stroke)
+    stickerEye(w * 0.265f, h * 0.69f, u * 0.035f)
+    stickerEye(w * 0.335f, h * 0.69f, u * 0.035f)
+
+    drawStarAt(w * 0.695f, h * 0.76f, u * 0.155f, Color(0xFFF2C14E))
+    drawStarAt(w * 0.695f, h * 0.76f, u * 0.155f, StickerInk, strokeOnly = true)
 }
 
 private fun DrawScope.drawStickerDumpling() {

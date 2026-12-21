@@ -25,7 +25,8 @@ import androidx.compose.ui.platform.testTag
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -64,11 +65,9 @@ fun MirrorBeadsScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer
 
     LaunchedEffect(Unit) { soundManager.preloadRaw((1..5).map { "bead_$it" }) }
     LaunchedEffect(Unit) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 for (k in 0 until store.count) {
                     val i = (store.head + k) % MAX_BEADS
                     if (store.age[i] < 1f) store.age[i] = (store.age[i] + dt * 5f).coerceAtMost(1f)

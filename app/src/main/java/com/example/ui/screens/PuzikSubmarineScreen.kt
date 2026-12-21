@@ -40,7 +40,8 @@ import com.example.R
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import com.example.shared.SoundManager
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
@@ -130,11 +131,9 @@ fun PuzikSubmarineScreen(repository: GameRepository, soundPlayer: SoundEffectPla
         world.sound = { n, v -> soundManager.playFxRaw(n, v) }
     }
     LaunchedEffect(Unit) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
                 tick++
             }

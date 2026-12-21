@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import com.example.shared.withFrameNanosEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -727,11 +729,9 @@ fun KastrulyaScreen(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.033f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 update(dt)
             }
         }

@@ -158,11 +158,9 @@ fun ConfettiOverlay(system: ConfettiSystem, modifier: Modifier = Modifier.fillMa
     var tick by mutableIntStateOf(0)
     system.density = if (rememberCalmMotion()) CALM_FACTOR else 1f
     LaunchedEffect(system.revision) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         while (system.alive()) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 system.step(dt)
                 tick++
             }

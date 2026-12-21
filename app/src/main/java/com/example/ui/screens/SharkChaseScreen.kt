@@ -2,7 +2,8 @@ package com.example.ui.screens
 
 import com.example.shared.IconText
 import com.example.shared.TablerIcons
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Icon
@@ -833,11 +834,9 @@ fun SharkChaseScreen(
     }
 
     LaunchedEffect(Unit) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.033f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.033f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 clock += dt
                 if (screen == SkScreen.PLAY) {
                     world.step(dt)

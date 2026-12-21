@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -223,11 +224,9 @@ fun JetBotScreen(
     LaunchedEffect(boxSize) {
         if (boxSize.width <= 0 || boxSize.height <= 0) return@LaunchedEffect
         if (ref.world == null) ref.world = JetWorld(logicalH())
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else min(0.05f, (now - last) / 1_000_000_000f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 tick(dt)
             }
         }

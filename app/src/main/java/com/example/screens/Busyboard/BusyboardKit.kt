@@ -1,6 +1,7 @@
 package com.example.screens.Busyboard
 
-import com.example.shared.withFrameNanosEco
+import com.example.shared.FrameDt
+import com.example.shared.withFrameDtEco
 import com.example.shared.ToyIconStar
 import android.os.SystemClock
 import androidx.compose.animation.core.LinearEasing
@@ -116,11 +117,9 @@ internal fun rememberBbTick(onFrame: (dt: Float) -> Boolean): BbTick {
     val tick = remember { BbTick() }
     val frame by rememberUpdatedState(onFrame)
     LaunchedEffect(Unit) {
-        var last = 0L
+        val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (isActive) {
-            withFrameNanosEco { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                last = now
+            withFrameDtEco(frameDt) { dt ->
                 if (frame(dt)) tick.bump()
             }
         }

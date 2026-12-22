@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -142,7 +141,10 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
     val h = size.height
     val u = wd.u
     drawRect(Brush.verticalGradient(listOf(Color(0xFF9ED9F1), Color(0xFFD8F0F0), Color(0xFFFFEBCB)), endY = h * 0.91f))
-    drawCircle(Color(0xB8FFF1C4), h * 0.075f, Offset(w * 0.12f, h * 0.13f))
+    val sunR = min(w, h) * 0.075f
+    val sunC = Offset(w * 0.82f, h * 0.12f)
+    drawCircle(Color(0x33FFF1C4), sunR * 1.7f, sunC)
+    drawCircle(Color(0xFFFFE9A8), sunR, sunC)
     for (i in 0..5) {
         val bx = w * (0.03f + i * 0.105f)
         val bh = h * (0.07f + (i % 3) * 0.025f)
@@ -185,10 +187,16 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
             quadraticTo(jet.x + jet.vx * jet.flight * 0.5f, jet.y + jet.vy * jet.flight * 0.5f,
                 jet.xAt(jet.flight), jet.yAt(jet.flight))
         }
-        val pulse = 0.85f + 0.15f * sin(wd.t * 20f)
-        drawPath(path, Color(0xFF48ABE7).copy(alpha = 0.66f * pulse), style = Stroke(8f * u, cap = StrokeCap.Round))
-        drawPath(path, Color(0xFFE2FAFF), style = Stroke(3f * u, cap = StrokeCap.Round,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f * u, 9f * u), -wd.t * 260f * u)))
+        val pulse = 0.9f + 0.1f * sin(wd.t * 20f)
+        drawPath(path, Color(0xFF6CC3F2).copy(alpha = 0.38f * pulse), style = Stroke(15f * u, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFF48ABE7).copy(alpha = 0.82f * pulse), style = Stroke(9f * u, cap = StrokeCap.Round))
+        drawPath(path, Color(0xFFD6F4FF).copy(alpha = 0.9f), style = Stroke(3.4f * u, cap = StrokeCap.Round))
+        for (k in 0 until 9) {
+            val sf = ((k / 9f + wd.t * 1.4f) % 1f) * jet.flight
+            val dx = jet.xAt(sf)
+            val dy = jet.yAt(sf) - 4f * u * sin(k * 2.3f + wd.t * 12f)
+            drawCircle(Color.White.copy(alpha = 0.85f), (2.2f + (k % 3) * 0.7f) * u, Offset(dx, dy))
+        }
     }
     for (drop in wd.drops) {
         if (drop.splash) {

@@ -102,7 +102,23 @@ private fun SandToolIcon(tool: SandTool, selected: Boolean, modifier: Modifier =
     when (tool) {
         SandTool.STAR -> ToyIconStar(modifier = modifier, color = if (selected) Color(0xFFFFD54F) else Color(0xFFF2B64A))
         SandTool.HEART -> Icon(TablerIcons.Heart, contentDescription = null, tint = Color(0xFFFF5B8F), modifier = modifier)
-        SandTool.CASTLE -> Icon(TablerIcons.Trophy, contentDescription = null, tint = ink, modifier = modifier)
+        SandTool.CASTLE -> Canvas(modifier) {
+            val w = size.width; val h = size.height
+            val wall = Color(0xFFB0A090); val roof = Color(0xFFE57373); val dark = Color(0xFF6D5A4A)
+            // стена с зубцами
+            drawRect(wall, Offset(w*0.14f, h*0.42f), Size(w*0.72f, h*0.46f))
+            for (i in 0..3) drawRect(wall, Offset(w*(0.14f + i*0.2f), h*0.30f), Size(w*0.12f, h*0.14f))
+            // средняя башня с флажком
+            drawRect(wall, Offset(w*0.38f, h*0.22f), Size(w*0.24f, h*0.30f))
+            drawLine(dark, Offset(w*0.50f, h*0.04f), Offset(w*0.50f, h*0.22f), w*0.04f)
+            drawPath(androidx.compose.ui.graphics.Path().apply {
+                moveTo(w*0.50f, h*0.04f); lineTo(w*0.72f, h*0.11f); lineTo(w*0.50f, h*0.18f); close()
+            }, roof)
+            // ворота и окошко
+            drawArc(dark, -180f, 180f, true, Offset(w*0.40f, h*0.58f), Size(w*0.20f, h*0.24f))
+            drawRect(dark, Offset(w*0.40f, h*0.70f), Size(w*0.20f, h*0.18f))
+            drawRect(dark, Offset(w*0.47f, h*0.30f), Size(w*0.06f, h*0.10f))
+        }
         SandTool.MUSHROOM -> Canvas(modifier) {
             val w = size.width; val h = size.height
             drawArc(Color(0xFFE53935), -180f, 180f, true, Offset(w*0.08f, h*0.10f), Size(w*0.84f, h*0.62f))

@@ -29,6 +29,10 @@ internal const val INTRO_FADE = 0.5f
 internal fun introFade(sinceEnd: Float): Float = (1f - sinceEnd / INTRO_FADE).coerceIn(0f, 1f)
 
 private val ENTER_AT = floatArrayOf(1f, 1.35f, 1.7f, 2.05f)
+// Время (с от начала падения героя) первого и второго касания земли у easeOutBounce на отрезке 0,8 с.
+private const val LAND_HIT1 = 0.8f * (1f / 2.75f)
+private const val LAND_HIT2 = 0.8f * (2f / 2.75f)
+private val LAND_RATE = floatArrayOf(1.0f, 1.12f, 1.26f, 1.41f)
 private val ACTOR_X = floatArrayOf(0.11f, 0.30f, 0.70f, 0.89f)
 private val ACTOR_H = floatArrayOf(1f, 0.78f, 0.78f, 1f)
 private val CONFETTI = listOf(Color(0xFFFF6678), Color(0xFFFFAA54), Color(0xFFFFD746), Color(0xFF61D599), Color(0xFF519DEB), Color(0xFFFF79B2))
@@ -120,6 +124,8 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
         var chime = false
         val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         var landed = false
+        val hit1 = BooleanArray(4)
+        val hit2 = BooleanArray(4)
         while (endAt < 0f || t - endAt < INTRO_FADE) {
             withFrameDtEco(frameDt) { dt ->
                 t += dt
@@ -133,8 +139,14 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                 if (logoWobble >= 0f) { logoWobble += dt; if (logoWobble > 1.2f) logoWobble = -1f }
                 if (!landed && t >= INTRO_ENTER_LOGO + 0.36f) {
                     landed = true
-                    soundManager.playFxRaw("intro_land", 0.8f)
                     sparks.burst(viewSize.width / 2f, viewSize.height * 0.25f, 12, u, true)
+                }
+                // «Пиль-пиль-пиль-пиль»: каждый герой при ударе о землю — нота выше предыдущей (в момент
+                // касания земли и слабее на втором отскоке). Если звук ещё не загрузился — пробуем на след. кадре.
+                for (i in 0 until 4) {
+                    val tt = t - ENTER_AT[i]
+                    if (!hit1[i] && tt >= LAND_HIT1) hit1[i] = soundManager.playFxRaw("intro_land", 0.85f, LAND_RATE[i]) || tt > LAND_HIT1 + 0.4f
+                    if (!hit2[i] && tt >= LAND_HIT2) hit2[i] = soundManager.playFxRaw("intro_land", 0.35f, LAND_RATE[i] * 1.5f) || tt > LAND_HIT2 + 0.3f
                 }
                 if (t >= INTRO_BUTTON_AT && endAt < 0f) {
                     idle += dt

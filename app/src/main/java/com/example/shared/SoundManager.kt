@@ -68,6 +68,16 @@ class SoundManager(
          */
         private const val RAW_STREAM_MIN_GAP_MS = 16L
 
+        /** Страница (индекс комнаты в MainActivity) -> группы SoundCatalog, которые она играет. */
+        private val ROOM_SOUND_GROUPS: Map<Int, List<String>> = mapOf(
+            0 to listOf("animals"), 1 to listOf("feeding", "animals"), 3 to listOf("squish"),
+            4 to listOf("archery"), 5 to listOf("runner"), 6 to listOf("grains"),
+            7 to listOf("balloons"), 9 to listOf("drawing"), 10 to listOf("busyboard"),
+            12 to listOf("pinball"), 16 to listOf("squish"), 20 to listOf("bubblewrap"),
+            21 to listOf("smeshinki"), 28 to listOf("zelik"), 37 to listOf("kastrulya"),
+            23 to listOf("animals")
+        )
+
         @Volatile
         private var instance: SoundManager? = null
 
@@ -223,6 +233,12 @@ class SoundManager(
     /**
      * Preloads all sound files for a specific screen group asynchronously with safe sequential pacing.
      */
+    /** Группы каталога, которые нужны комнате (кроме общих `shared`, они грузятся всегда). */
+    fun preloadForRoom(pageIndex: Int) {
+        val groups = ROOM_SOUND_GROUPS[pageIndex].orEmpty() + "shared"
+        for (g in groups) preload(g)
+    }
+
     fun preload(group: String) {
         if (!isSoundPoolSupported) return
         managerScope.launch(Dispatchers.IO) {
@@ -233,7 +249,7 @@ class SoundManager(
                     if (!isSoundPoolSupported) break
                     if (soundIdMap.containsKey(fileName)) continue
                     loadRawSoundFile(fileName)
-                    delay(25L) // короткий интервал между загрузками: достаточно, чтобы не перегружать декодер, и не тянет старт
+                    delay(8L) // короткий интервал между загрузками: достаточно, чтобы не перегружать декодер, и не тянет старт
                 }
             }
         }

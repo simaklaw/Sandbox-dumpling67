@@ -434,7 +434,7 @@ fun ScarecrowArcheryScreen(
                             if (isDraggingBow) {
                                 val pullDistance = bowDragOffsetPx.getDistance()
                                 val aimed = aimPull(bowDragOffsetPx)
-                                val pullDirection = if (pullDistance > 0f) upwardPull(aimed / pullDistance) else Offset(0f, 1f)
+                                val pullDirection = aimDirection(aimed, pullDistance)
                                 val power = (pullDistance / maxPullDistPx).coerceIn(0f, 1f)
 
                                 if (pullDistance >= minPullDistPx && reloadSec <= 0f) {
@@ -513,7 +513,7 @@ fun ScarecrowArcheryScreen(
             val pullDist = bowDragOffsetPx.getDistance()
             val power = (pullDist / MAX_PULL_DP.dp.toPx()).coerceIn(0f, 1f)
             if (isDraggingBow && pullDist >= 20.dp.toPx()) {
-                val pullDirection = upwardPull(aimPull(bowDragOffsetPx) / pullDist)
+                val pullDirection = aimDirection(aimPull(bowDragOffsetPx), pullDist)
                 val startPos = bCenter - pullDirection * 20f * density / 2.75f
                 drawDottedTrajectory(
                     startPos = startPos,

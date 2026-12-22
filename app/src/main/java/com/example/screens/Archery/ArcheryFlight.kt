@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 
 /** Физика в dp: на любой плотности экрана стрела летит одинаково. */
 const val GRAVITY_DP = 1120f // dp/с²
-const val MAX_PULL_DP = 150f
+const val MAX_PULL_DP = 120f
 const val MIN_PULL_DP = 28f
 
 /**
@@ -38,6 +38,18 @@ fun upwardPull(dir: Offset): Offset {
     val x = if (dir.x >= 0f) sqrt(1f - minY * minY) else -sqrt(1f - minY * minY)
     return Offset(x, minY)
 }
+
+/**
+ * Направление выстрела по натяжению: небольшой боковой сдвиг пальца заметно поворачивает стрелу
+ * (раньше малыши тянули почти строго вниз, и все стрелы летели в одну точку).
+ */
+fun aimDirection(pull: Offset, dist: Float): Offset {
+    if (dist <= 0f) return Offset(0f, 1f)
+    val d = Offset(pull.x / dist * AIM_SIDE_GAIN, pull.y / dist)
+    return upwardPull(d / d.getDistance())
+}
+
+const val AIM_SIDE_GAIN = 2.2f
 
 /** Минимальное расстояние от траектории до цели (цель может ехать со скоростью targetVx). */
 fun closestApproach(start: Offset, v0: Offset, g: Float, target: Offset, targetVx: Float): Float {

@@ -196,7 +196,7 @@ fun MainAppScreen(
     var activeScreenState by rememberSaveable(stateSaver = AppScreenStateSaver) {
         mutableStateOf<AppScreenState>(AppScreenState.Home)
     }
-    LaunchedEffect(Unit) { soundManager.preloadSpeech() }
+    LaunchedEffect(Unit) { soundManager.preloadSpeech(); soundManager.preload("shared") }
     // Прокрутка папок живёт здесь, выше смены экранов: вышел из игры — вернулся на то же место списка
     val worldGridStates = FolderType.values().associateWith { androidx.compose.foundation.lazy.grid.rememberLazyGridState() }
     var musicOn by remember { mutableStateOf(prefs.getBoolean("pref_music_enabled", true)) }
@@ -379,6 +379,9 @@ fun MainAppScreen(
                                 LaunchedEffect(screenState) { activeScreenState = AppScreenState.Home }
                                 Box(modifier = Modifier.fillMaxSize())
                             } else {
+                            // Звуки комнаты грузим сразу при входе, а не при первом тапе: иначе первые звуки
+                            // опаздывают, пропадают или играет синтетическая заглушка.
+                            LaunchedEffect(screenState.pageIndex) { soundManager.preloadForRoom(screenState.pageIndex) }
                             Column(modifier = Modifier.fillMaxSize()) {
                                 GameTopBar(
                                     title = screenState.title,

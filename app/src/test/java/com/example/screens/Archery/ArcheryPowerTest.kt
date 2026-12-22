@@ -32,3 +32,14 @@ class ArcheryPowerTest {
         assertTrue((out - v).getDistance() < 0.1f * v.getDistance())
     }
 }
+
+class ArcheryAimTest {
+    @Test
+    fun smallSideDragTurnsArrowNoticeably() {
+        val straight = aimDirection(Offset(0f, 100f), 100f)
+        val slight = aimDirection(Offset(15f, 99f), 100.1f)
+        val angle = Math.toDegrees(Math.atan2(slight.x.toDouble(), slight.y.toDouble()))
+        assertTrue(angle > 15.0)
+        assertTrue(straight.x == 0f)
+    }
+}

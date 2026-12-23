@@ -170,7 +170,7 @@ def ui():
 
 
 def menu_music():
-    """Спокойный вальсок 3/4: калимба ведёт, арфа перебирает, бас маримбы. Петля 32 такта без шва."""
+    """Спокойный вальсок 3/4: калимба ведёт, арфа перебирает, бас маримбы. Петля 16 тактов (30 с) без шва."""
     beat = 60.0 / 96
     bar = 3 * beat
     chords = [(48, 64, 67, 72), (45, 64, 69, 72), (41, 65, 69, 72), (43, 62, 67, 71),
@@ -178,17 +178,17 @@ def menu_music():
     a = [[76, 0, 79], [81, 79, 76], [77, 0, 81], [79, 0, 0], [76, 74, 72], [71, 0, 76], [77, 76, 74], [74, 0, 0]]
     b = [[84, 0, 83], [81, 0, 76], [77, 81, 84], [83, 79, 74], [79, 0, 76], [76, 79, 83], [81, 0, 77], [74, 71, 72]]
     notes = []
-    for i in range(32):
+    for i in range(16):
         t = i * bar
         bass, x, y, z = chords[i % 8]
         notes.append((t, bar * 0.9, MARIMBA, bass, 46))
         notes += [(t + beat, beat, HARP, x, 40), (t + beat * 1.5, beat, HARP, y, 36), (t + beat * 2, beat, HARP, z, 40)]
         part = a if (i // 8) % 2 == 0 else b
-        lead = KALIMBA if i < 16 else MUSICBOX
+        lead = KALIMBA if i < 8 else MUSICBOX
         for k, n in enumerate(part[i % 8]):
             if n:
                 notes.append((t + k * beat, beat * 1.4, lead, n, 66 if lead == KALIMBA else 54))
-    total = int(32 * bar * SR)
+    total = int(16 * bar * SR)
     x = render(notes, tail=3.0)
     loop = x[:total].copy()
     rest = x[total:total + total]

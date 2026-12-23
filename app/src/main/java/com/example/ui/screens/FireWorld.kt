@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -108,15 +109,18 @@ internal class FireWorld {
         val phase = ((CELEBRATION - joy) / CELEBRATION).coerceIn(0f, 1f)
         return if (joy <= 0f) 0f else abs(sin(phase * 4f * Math.PI.toFloat())) * zelikSize() * 0.13f * (1f - phase)
     }
-    fun zelikY() = h * 0.895f - zelikSize() * 0.827f - hop()
-    fun handX() = zelikX() + zelikSize() * 0.775f
-    fun handY() = zelikY() + zelikSize() * 0.525f
+    fun zelikY() = h * 0.895f - zelikSize() * FireZelikFrames.GROUND_V - hop()
+    fun handX() = zelikX() + zelikSize() * FireZelikFrames.MID_U
+    fun handY() = zelikY() + zelikSize() * FireZelikFrames.MID_V
+    /** Кадр спрайта (положение ствола); сопло — точка этого кадра, из неё и бьёт вода. */
+    var frame = 2
+        private set
     var dirX = 0.8f
         private set
     var dirY = -0.6f
         private set
-    fun muzzleX() = handX() + dirX * zelikSize() * 0.17f
-    fun muzzleY() = handY() + dirY * zelikSize() * 0.17f
+    fun muzzleX() = zelikX() + zelikSize() * FireZelikFrames.tipU[frame]
+    fun muzzleY() = zelikY() + zelikSize() * FireZelikFrames.tipV[frame]
     private val gravity get() = 1150f * u
     var jet: FireJet? = null
         private set
@@ -128,23 +132,28 @@ internal class FireWorld {
     }
 
     private fun makeJet(): FireJet? {
-        val dx = aimX - handX()
+        // За спину и под ноги не поливаем: цель всегда впереди ствола.
+        val tx = maxOf(aimX, handX() + zelikSize() * 0.3f)
+        val dx = tx - handX()
         val dy = aimY - handY()
         val distance = hypot(dx, dy)
-        val barrel = 0.17f * zelikSize()
-        if (distance <= barrel) return null
+        if (distance <= 0.17f * zelikSize()) return null
         // Raise the barrel by exactly the gravitational drop. Short shots need less arc.
         val flight = min(0.58f, distance / (950f * u))
-        val raisedY = dy - 0.5f * gravity * flight * flight
-        val length = hypot(dx, raisedY)
-        if (length <= barrel) return null
-        dirX = dx / length
-        dirY = raisedY / length
-        val speed = (length - barrel) / flight
+        val aimAngle = atan2(-(dy - 0.5f * gravity * flight * flight), dx) * 57.29578f
+        frame = FireZelikFrames.angle.indices.minBy { abs(FireZelikFrames.angle[it] - aimAngle) }
+        val x = muzzleX()
+        val y = muzzleY()
+        val vx = (tx - x) / flight
+        val vy = (aimY - y - 0.5f * gravity * flight * flight) / flight
+        val speed = hypot(vx, vy)
+        if (speed <= 0f) return null
+        dirX = vx / speed
+        dirY = vy / speed
         // Windows are side by side on the facade. A jet aimed at the far window
         // must not be intercepted by a nearer window in the 2D projection.
         val target = windows.indices.firstOrNull { inside(it, aimX, aimY) }
-        return FireJet(muzzleX(), muzzleY(), dirX * speed, dirY * speed, gravity, flight, target)
+        return FireJet(x, y, vx, vy, gravity, flight, target)
     }
 
     fun step(dt: Float) {
@@ -201,7 +210,7 @@ internal class FireWorld {
                 }
                 if (free.isNotEmpty()) {
                     flames.add(Flame(free[rnd.nextInt(free.size)]))
-                    sound("fire_spawn", 0.45f)
+                    sound("fz_spawn", 0.55f)
                 }
             }
         }
@@ -282,11 +291,14 @@ internal class FireWorld {
                 drops.add(Drop(rect[0] + rect[2] / 2f, rect[1] + rect[3] / 2f,
                     (rnd.nextFloat() - 0.5f) * 430f * u, -rnd.nextFloat() * 330f * u, 0.55f, true))
             }
-            sound("fire_out", 0.58f)
+            sound("fz_out", 0.75f)
             rescues.add(Rescue(flame.cell))
             val previous = out
             out = (out + 1).coerceAtMost(FIRE_GOAL)
-            if (previous < FIRE_GOAL && out == FIRE_GOAL) joy = CELEBRATION
+            if (previous < FIRE_GOAL && out == FIRE_GOAL) {
+                joy = CELEBRATION
+                sound("fz_cheer", 0.8f)
+            }
         }
     }
 }

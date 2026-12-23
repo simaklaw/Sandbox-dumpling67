@@ -138,3 +138,42 @@ fun computeLaunchVelocity(
     }
     return v
 }
+
+/** Точки на чучеле (в «dp чучела»), куда летят стрелы при простом нажатии: шляпа, голова, руки, туловище. */
+val TAP_TARGETS: List<Offset> = listOf(
+    Offset(0f, -88f), Offset(-20f, -36f), Offset(22f, -30f),
+    Offset(-100f, 23f), Offset(100f, 23f),
+    Offset(-22f, 16f), Offset(24f, 40f), Offset(-6f, 72f)
+)
+
+/** Случайная точка, не совпадающая с прошлой и не из той же части, что соседняя по списку. */
+fun pickTapTarget(last: Int, roll: Float): Int {
+    val choices = TAP_TARGETS.indices.filter { last < 0 || (TAP_TARGETS[it] - TAP_TARGETS[last]).getDistance() > 45f }
+    return choices[(roll * choices.size).toInt().coerceIn(0, choices.lastIndex)]
+}
+
+/** Скорость, с которой стрела из start окажется в target ровно через t секунд. */
+fun velocityToReach(start: Offset, target: Offset, t: Float, g: Float): Offset =
+    Offset((target.x - start.x) / t, (target.y - start.y) / t - 0.5f * g * t)
+
+/**
+ * Когда стрела должна воткнуться. Чучело плоское, поэтому стрела снизу иначе всегда застревала бы
+ * в нижнем краю туловища. Берём все моменты пролёта над чучелом и выбираем долю [depth] (0..1):
+ * слабый натяг втыкается ниже, сильный — выше. null — траектория мимо.
+ */
+fun planStickTime(start: Offset, v0: Offset, g: Float, center: Offset, targetVx: Float, u: Float, depth: Float): Float? {
+    val inside = ArrayList<Float>()
+    var p = start
+    var v = v0
+    var t = 0f
+    val dt = 1f / 180f
+    while (t < 2.4f) {
+        v = Offset(v.x, v.y + g * dt)
+        p = Offset(p.x + v.x * dt, p.y + v.y * dt)
+        t += dt
+        val hit = hitZoneAt(p.x - (center.x + targetVx * t), p.y - center.y, u) != null
+        if (hit) inside.add(t) else if (inside.isNotEmpty()) break
+    }
+    if (inside.isEmpty()) return null
+    return inside[(depth.coerceIn(0f, 1f) * inside.lastIndex).toInt()]
+}

@@ -151,7 +151,7 @@ fun ShapeSorterScreen(
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
     val feedback = remember(soundManager, haptics) { Feedback(soundManager, haptics) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { soundManager.preloadRaw(listOf("fx_popper", "fx_rocket", "fx_boom")) }
+    LaunchedEffect(Unit) { soundManager.preloadRaw(listOf("ss_confetti", "ss_pop", "ss_tada")) }
 
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
     var round by remember { mutableIntStateOf(0) }
@@ -219,17 +219,17 @@ var shapeMasterEmitted by remember { mutableStateOf(false) }
                             }
                         }
                         // хлопушки с двух сторон
-                        feedback.fire(FeedbackTier.BIG, "fx_popper") // один тик на всю хлопушку
+                        feedback.fire(FeedbackTier.BIG, "ss_confetti") // один тик на всю хлопушку
                         fx.cannons(sizePx.width.toFloat(), sizePx.height.toFloat())
                         delay(450)
                         // три залпа салюта
                         for (k in 0 until 3) {
-                            soundManager.play("fx_rocket", volume = 0.8f)
+                            soundManager.play("ss_pop", volume = 0.8f)
                             val bx = sizePx.width * (0.2f + 0.3f * k + (Math.random().toFloat() - 0.5f) * 0.1f)
                             val by = sizePx.height * (0.22f + Math.random().toFloat() * 0.16f)
                             fx.rocket(bx, sizePx.height.toFloat(), by)
                             delay(520)
-                            feedback.fire(FeedbackTier.MEDIUM, "fx_boom")
+                            feedback.fire(FeedbackTier.MEDIUM, "ss_tada")
                             fx.burst(bx, by)
                             delay(380)
                         }

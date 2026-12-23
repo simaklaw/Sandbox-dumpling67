@@ -119,13 +119,14 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
 
     // Заставка со звуком: появление логотипа, «приземление» и звон кнопки.
     LaunchedEffect(Unit) {
-        soundManager.preloadRaw(listOf("intro_logo_in", "intro_land", "intro_chime"))
+        soundManager.preloadRaw(listOf("intro_logo_in", "intro_land", "intro_chime", "intro_fall", "intro_go"))
         var logoSnd = false
         var chime = false
         val frameDt = FrameDt(firstDt = 0.016f, minDt = 0.001f, maxDt = 0.05f)
         var landed = false
         val hit1 = BooleanArray(4)
         val hit2 = BooleanArray(4)
+        val fell = BooleanArray(4)
         while (endAt < 0f || t - endAt < INTRO_FADE) {
             withFrameDtEco(frameDt) { dt ->
                 t += dt
@@ -145,6 +146,8 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                 // касания земли и слабее на втором отскоке). Если звук ещё не загрузился — пробуем на след. кадре.
                 for (i in 0 until 4) {
                     val tt = t - ENTER_AT[i]
+                    // Тихий «свист» в начале падения; не догружен вовремя — пропускаем, чтобы не опаздывал.
+                    if (!fell[i] && tt >= 0f) fell[i] = soundManager.playFxRaw("intro_fall", 0.5f, LAND_RATE[i]) || tt > 0.12f
                     if (!hit1[i] && tt >= LAND_HIT1) hit1[i] = soundManager.playFxRaw("intro_land", 0.85f, LAND_RATE[i]) || tt > LAND_HIT1 + 0.4f
                     if (!hit2[i] && tt >= LAND_HIT2) hit2[i] = soundManager.playFxRaw("intro_land", 0.35f, LAND_RATE[i] * 1.5f) || tt > LAND_HIT2 + 0.3f
                 }
@@ -169,6 +172,7 @@ fun IntroScreen(soundManager: SoundManager, onFinished: () -> Unit) {
                 idle = 0f
                 if (t >= INTRO_BUTTON_AT && (p - g.btnC).getDistance() <= g.btnR * 1.25f) {
                     sparks.burst(g.btnC.x, g.btnC.y, 24, u, true)
+                    soundManager.playFxRaw("intro_go", 0.85f)
                     endAt = t
                     return@detectTapGestures
                 }

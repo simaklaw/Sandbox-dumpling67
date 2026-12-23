@@ -47,7 +47,7 @@ class FireSteamTest {
         repeat(30) { world.step(0.04f) }
         assertTrue(world.steam.isEmpty())
         assertTrue(world.rescues.isEmpty())
-        assertEquals(1, sounds.count { it == "fire_out" })
+        assertEquals(1, sounds.count { it == "fz_out" })
     }
 
     @Test

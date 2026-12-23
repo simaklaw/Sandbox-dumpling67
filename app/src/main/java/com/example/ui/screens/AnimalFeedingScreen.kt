@@ -149,6 +149,11 @@ fun AnimalFeedingScreen(
         return favorites.random()
     }
 
+    LaunchedEffect(soundManager) {
+        soundManager.preloadRaw(listOf("fd_lap", "fd_crunch_1", "fd_crunch_2", "fd_crunch_3", "fd_munch_1",
+            "fd_munch_2", "fd_gulp", "fd_win", "fd_no", "fd_pop", "fd_tap", "fd_pick"))
+    }
+
     LaunchedEffect(selectedPetId) {
         if (!wantFoodMap.containsKey(selectedPetId)) {
             wantFoodMap[selectedPetId] = getFavoriteFoodForPet(selectedPetId)
@@ -255,12 +260,12 @@ fun AnimalFeedingScreen(
                 petState = PetState.CHEWING
                 val chewMs: Long
                 when (foodType) {
-                    "milk", "icecream" -> { soundManager.play("pet_lap", volume = 0.9f); chewMs = 880 }
-                    "bone", "carrot", "apple", "cookie" -> { soundManager.play("pet_crunch_${Random.nextInt(1, 4)}", volume = 1f); chewMs = 620 }
-                    else -> { soundManager.play("pet_munch_${Random.nextInt(1, 3)}", volume = 1f); chewMs = 640 }
+                    "milk", "icecream" -> { soundManager.playFxRaw("fd_lap", volume = 0.9f); chewMs = 880 }
+                    "bone", "carrot", "apple", "cookie" -> { soundManager.playFxRaw("fd_crunch_${Random.nextInt(1, 4)}", volume = 1f); chewMs = 620 }
+                    else -> { soundManager.playFxRaw("fd_munch_${Random.nextInt(1, 3)}", volume = 1f); chewMs = 640 }
                 }
                 delay(chewMs)
-                soundManager.play("pet_gulp", volume = 0.8f)
+                soundManager.playFxRaw("fd_gulp", volume = 0.8f)
                 delay(180)
 
                 // Фаза 3: довольное животное отвечает голосом
@@ -292,7 +297,7 @@ fun AnimalFeedingScreen(
                 if (nextSatiety >= 3) {
                     petState = PetState.FULL
                     isConfettiActive = true
-                    soundManager.play("fanfare_short")
+                    soundManager.playFxRaw("fd_win")
                     delay(2000)
                     // Reset satiety and start over!
                     satietyMap[selectedPetId] = 0
@@ -318,7 +323,7 @@ fun AnimalFeedingScreen(
 
             coroutineScope.launch {
                 petState = PetState.REFUSE
-                soundManager.play("soft_no")
+                soundManager.playFxRaw("fd_no")
                 delay(700)
                 petState = PetState.IDLE
             }
@@ -405,7 +410,7 @@ fun AnimalFeedingScreen(
                                 .plasticineClickable(haptics = haptics) {
                                     if (selectedPetId != id) {
                                         selectedPetId = id
-                                        soundManager.play("pop")
+                                        soundManager.playFxRaw("fd_pop")
                                         playPetVoice(soundManager, id)
                                         petState = PetState.IDLE
                                         consecutiveDeclines = 0
@@ -574,7 +579,7 @@ fun AnimalFeedingScreen(
                                     .pointerInput(selectedPetId, food, index) {
                                         detectTapGestures(
                                             onTap = {
-                                                soundManager.play("tap")
+                                                soundManager.playFxRaw("fd_tap")
                                                 haptics.vibrateShort()
                                                 startAutoFlight(index, food)
                                             }
@@ -586,7 +591,7 @@ fun AnimalFeedingScreen(
                                                 draggedFoodIndex = index
                                                 draggedFoodType = food
                                                 isDragging = true
-                                                soundManager.play("pickup")
+                                                soundManager.playFxRaw("fd_pick")
                                                 haptics.vibrateShort()
                                                 
                                                 val startWindowOffset = foodSlotPositions[index] ?: Offset.Zero

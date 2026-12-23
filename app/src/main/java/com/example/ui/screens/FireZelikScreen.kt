@@ -42,7 +42,7 @@ import com.example.shared.withFrameDtEco
 import kotlin.math.min
 import kotlin.math.sin
 
-private const val WATER_LOOP = "rain_loop"
+private const val WATER_LOOP = "fz_water_loop"
 
 private class HoseSound(private val manager: SoundManager) {
     private var handle: LoopHandle? = null
@@ -60,7 +60,7 @@ private class HoseSound(private val manager: SoundManager) {
             handle = manager.startLoop(WATER_LOOP)
         }
         val loop = handle ?: return
-        level = (level + dt * (if (active) 2.2f else -1.6f)).coerceIn(0f, 0.21f)
+        level = (level + dt * (if (active) 2.2f else -1.6f)).coerceIn(0f, 0.3f)
         if (!active && level == 0f) stop() else manager.setLoopVolume(loop, level)
     }
 
@@ -80,7 +80,7 @@ fun FireZelikScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) 
     val owner = LocalLifecycleOwner.current
     val density = LocalDensity.current.density
     val world = remember(density) { FireWorld() }
-    val zelik = ImageBitmap.imageResource(R.drawable.puzik_poses)
+    val zelik = ImageBitmap.imageResource(R.drawable.fz_zelik)
     var tick by remember { mutableIntStateOf(0) }
 
     DisposableEffect(owner, world, hose) {
@@ -98,13 +98,19 @@ fun FireZelikScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) 
         }
     }
     LaunchedEffect(world, manager, hose) {
-        manager.preloadRaw(listOf("fire_spawn", "fire_out", WATER_LOOP,
+        manager.preloadRaw(listOf("fz_spawn", "fz_out", "fz_cheer", "fz_siren", WATER_LOOP,
             "rain_drop1", "rain_drop2", "rain_drop3", "rain_drop4"))
         world.sound = { name, volume -> manager.playFxRaw(name, volume) }
+        var siren = false // мягкая «уи-уа» один раз при входе, когда звук уже загрузился
+        var sirenWait = 0f
         val frameDt = FrameDt(firstDt = 0f, minDt = 0f, maxDt = 0.05f)
         while (true) {
             withFrameDtEco(frameDt) { dt ->
                 world.step(dt)
+                if (!siren) {
+                    sirenWait += dt
+                    siren = manager.playFxRaw("fz_siren", 0.5f) || sirenWait > 2f
+                }
                 hose.update(world.jet != null, dt)
                 tick++
             }
@@ -180,28 +186,14 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         }
     }
     drawFireCrew(wd, zelik)
-    wd.jet?.let { jet ->
-        // A quadratic Bézier represents the constant-gravity trajectory exactly.
-        val path = Path().apply {
-            moveTo(jet.x, jet.y)
-            quadraticTo(jet.x + jet.vx * jet.flight * 0.5f, jet.y + jet.vy * jet.flight * 0.5f,
-                jet.xAt(jet.flight), jet.yAt(jet.flight))
-        }
-        val pulse = 0.9f + 0.1f * sin(wd.t * 20f)
-        drawPath(path, Color(0xFF6CC3F2).copy(alpha = 0.38f * pulse), style = Stroke(15f * u, cap = StrokeCap.Round))
-        drawPath(path, Color(0xFF48ABE7).copy(alpha = 0.82f * pulse), style = Stroke(9f * u, cap = StrokeCap.Round))
-        drawPath(path, Color(0xFFD6F4FF).copy(alpha = 0.9f), style = Stroke(3.4f * u, cap = StrokeCap.Round))
-        for (k in 0 until 9) {
-            val sf = ((k / 9f + wd.t * 1.4f) % 1f) * jet.flight
-            val dx = jet.xAt(sf)
-            val dy = jet.yAt(sf) - 4f * u * sin(k * 2.3f + wd.t * 12f)
-            drawCircle(Color.White.copy(alpha = 0.85f), (2.2f + (k % 3) * 0.7f) * u, Offset(dx, dy))
-        }
-    }
+    wd.jet?.let { drawWater(it, wd.t, wd.u) }
     for (drop in wd.drops) {
         if (drop.splash) {
-            val alpha = (drop.life * 2.2f).coerceIn(0f, 0.9f)
-            drawCircle(Color(0xFF4DAFE8).copy(alpha = alpha), 3.2f * u, Offset(drop.x, drop.y))
+            // брызги вытянуты по направлению полёта — это капли, а не горошины
+            val alpha = (drop.life * 2.6f).coerceIn(0f, 0.9f)
+            val head = Offset(drop.x, drop.y)
+            drawLine(Color(0xFF6CC3F2).copy(alpha = alpha), head - Offset(drop.vx, drop.vy) * 0.028f, head, 3.6f * u, StrokeCap.Round)
+            drawCircle(Color.White.copy(alpha = alpha * 0.8f), 1.2f * u, head)
         }
     }
     for (i in 0 until FIRE_GOAL) {
@@ -210,6 +202,62 @@ private fun DrawScope.drawFireWorld(wd: FireWorld, zelik: ImageBitmap) {
         drawCircle(if (i < wd.out) Color(0xFFFFC94F) else Color(0xA6FFFFFF), 5.5f * u, Offset(x, y))
         if (i < wd.out) drawCircle(Color(0xBFFFFFFF), 1.6f * u, Offset(x - 1.4f * u, y - 1.7f * u))
     }
+}
+
+/**
+ * Струя воды: сужающаяся у ствола и расширяющаяся к концу лента по баллистической дуге, с рябью по краям,
+ * бегущими бликами, отрывающимися каплями и пеной там, куда бьёт.
+ */
+private fun DrawScope.drawWater(jet: FireJet, t: Float, u: Float) {
+    val n = 28
+    val points = Array(n + 1) { i -> val s = jet.flight * i / n; Offset(jet.xAt(s), jet.yAt(s)) }
+    val normals = Array(n + 1) { i ->
+        val d = points[minOf(i + 1, n)] - points[maxOf(i - 1, 0)]
+        val len = d.getDistance().coerceAtLeast(0.001f)
+        Offset(-d.y / len, d.x / len)
+    }
+    fun ribbon(scale: Float, wobble: Float): Path {
+        fun half(i: Int, side: Float): Float {
+            val k = i / n.toFloat()
+            val ripple = sin(k * 23f - t * 26f + side * 1.9f) * 0.22f + sin(k * 51f - t * 41f + side) * 0.12f
+            return (3.6f + 7.4f * k) * u * scale * (1f + ripple * wobble * k)
+        }
+        return Path().apply {
+            moveTo(points[0].x, points[0].y)
+            for (i in 0..n) { val p = points[i] + normals[i] * half(i, 1f); lineTo(p.x, p.y) }
+            for (i in n downTo 0) { val p = points[i] - normals[i] * half(i, -1f); lineTo(p.x, p.y) }
+            close()
+        }
+    }
+    val from = points[0]
+    val to = points[n]
+    drawPath(ribbon(1.45f, 1.4f), Brush.linearGradient(listOf(Color(0x558FD3F7), Color(0x338FD3F7)), from, to))
+    drawPath(ribbon(1f, 1f), Brush.linearGradient(listOf(Color(0xF23FA6E8), Color(0xD96CC3F2), Color(0x9EA9DCF7)), from, to))
+    drawPath(ribbon(0.42f, 1.2f), Brush.linearGradient(listOf(Color(0xF2E8F8FF), Color(0x99E8F8FF)), from, to))
+    // блики бегут от ствола к цели
+    for (k in 0 until 14) {
+        val a = ((k * 0.0714f + t * 1.9f) % 1f)
+        val i = (a * (n - 2)).toInt()
+        val shift = sin(k * 2.7f) * (2f + 6f * a) * u
+        drawLine(Color.White.copy(alpha = 0.75f), points[i] + normals[i] * shift, points[i + 2] + normals[i + 2] * shift,
+            (1.3f + (k % 3) * 0.5f) * u, StrokeCap.Round)
+    }
+    // отрывающиеся капли у конца струи
+    for (k in 0 until 16) {
+        val a = 0.45f + 0.55f * ((k * 0.618f + t * 1.7f) % 1f)
+        val i = (a * n).toInt().coerceAtMost(n)
+        val spread = sin(k * 4.1f + t * 3f) * 22f * u * a * a
+        drawCircle(Color(0xFF8FD3F7).copy(alpha = 0.85f - a * 0.4f), (1.6f + (k % 4) * 0.6f) * u,
+            points[i] + normals[i] * spread + Offset(0f, 6f * u * a * a))
+    }
+    // пена в точке удара
+    for (k in 0 until 7) {
+        val phase = (t * 2.6f + k / 7f) % 1f
+        val angle = k * 0.9f + t * 0.7f
+        val c = to + Offset(kotlin.math.cos(angle), sin(angle)) * ((5f + 17f * phase) * u)
+        drawCircle(Color(0xFFD6F4FF).copy(alpha = 0.75f * (1f - phase)), (3f + 6f * phase) * u, c)
+    }
+    drawCircle(Color.White.copy(alpha = 0.6f), (7f + sin(t * 30f) * 1.5f) * u, to)
 }
 
 private fun DrawScope.drawHouse(wd: FireWorld) {

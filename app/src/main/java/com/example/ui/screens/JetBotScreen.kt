@@ -284,16 +284,6 @@ fun JetBotScreen(
             }
         }
 
-        // ── Домик «выйти из игры»: заметный и в полёте (внизу слева, чтобы не мешать пальцу), и на экранах ──
-        if (onExit != null && phase == JB_PLAY) {
-            com.example.shared.HomeButton(
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 14.dp),
-                haptics = haptics,
-                size = 52.dp,
-                onClick = onExit
-            )
-        }
-
         // ── Экраны: старт, «ещё раз», победа ──
         if (phase != JB_PLAY) {
             Box(

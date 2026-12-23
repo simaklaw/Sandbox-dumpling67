@@ -77,9 +77,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFunStamp(kind: 
         when (kind) {
             StampKind.PAW -> {
                 val c = Color(0xFF8D6E63)
-                drawOval(c, Offset(-24f, 2f), Size(48f, 36f))
-                for (fx in listOf(-32f, -12f, 12f, 32f)) drawOval(c, Offset(fx - 8f, -36f), Size(16f, 24f))
-                drawOval(ink, Offset(-24f, 2f), Size(48f, 36f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                val line = androidx.compose.ui.graphics.drawscope.Stroke(sw)
+                drawOval(c, Offset(-25f, -2f), Size(50f, 40f))
+                drawOval(ink, Offset(-25f, -2f), Size(50f, 40f), style = line)
+                for ((tx, ty) in listOf(-31f to -14f, -13f to -30f, 13f to -30f, 31f to -14f)) {
+                    drawOval(c, Offset(tx - 8f, ty - 10f), Size(16f, 20f))
+                    drawOval(ink, Offset(tx - 8f, ty - 10f), Size(16f, 20f), style = line)
+                }
             }
             StampKind.STAR -> {
                 val star = androidx.compose.ui.graphics.Path()
@@ -237,30 +241,14 @@ fun FingerPaintingScreen(
     var paperColorIndex by remember { mutableIntStateOf(0) }
     val currentPaperColor = PAPER_COLORS[paperColorIndex]
 
-    val roomDecors = remember {
-        listOf(
-            DecorSpec(DecorKind.PLANT, 0.08f, 0.45f, 76f),
-            DecorSpec(DecorKind.SUN, 0.90f, 0.12f, 72f, reaction = DecorReaction.SMILE),
-            DecorSpec(DecorKind.STAR, 0.12f, 0.18f, 56f, reaction = DecorReaction.SPIN),
-            DecorSpec(DecorKind.FLOWER, 0.92f, 0.45f, 60f),
-            DecorSpec(DecorKind.BIRD, 0.90f, 0.28f, 58f),
-            DecorSpec(DecorKind.FISH, 0.08f, 0.30f, 60f)
-        )
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(Color(0xFFFFF3E0)) // ровный фон: декор за листом путал
             .statusBarsPadding()
             .navigationBarsPadding()
             .testTag("finger_painting_screen")
     ) {
-        // 1. Vector 3-Layer Scene Background: ROOM
-        SceneBackground(theme = SceneTheme.ROOM)
-
-        // 2. Harmless room decor layer
-        DecorLayer(items = roomDecors)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -268,7 +256,7 @@ fun FingerPaintingScreen(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // TOP BAR: Home space, Paper Color Toggle, Clear Sponge & Undo Buttons
+            // Верх: цвет бумаги слева; отмена, крупный лист и корзина справа
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -280,14 +268,11 @@ fun FingerPaintingScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Home button space (80 dp)
-                    Spacer(modifier = Modifier.size(80.dp))
-
                     // Кнопка цвета бумаги
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(56.dp)
                             .border(BorderStroke(3.dp, ColorInk), ShapeButton)
                             .background(currentPaperColor, ShapeButton)
                             .clip(ShapeButton)
@@ -298,12 +283,7 @@ fun FingerPaintingScreen(
                             }
                             .testTag("paper_color_button")
                     ) {
-                        Canvas(Modifier.size(28.dp)) {
-                            val w = size.width; val h = size.height
-                            drawRoundRect(ColorInk, Offset(w*0.22f, h*0.12f), Size(w*0.56f, h*0.76f), androidx.compose.ui.geometry.CornerRadius(w*0.10f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.09f))
-                            drawLine(ColorInk, Offset(w*0.34f, h*0.40f), Offset(w*0.66f, h*0.40f), w*0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
-                            drawLine(ColorInk, Offset(w*0.34f, h*0.60f), Offset(w*0.60f, h*0.60f), w*0.07f, androidx.compose.ui.graphics.StrokeCap.Round)
-                        }
+                        PaintIcon(PaintIcons.paper, Modifier.size(40.dp), tint = PAPER_COLORS[(paperColorIndex + 1) % PAPER_COLORS.size])
                     }
                 }
 
@@ -312,7 +292,7 @@ fun FingerPaintingScreen(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(56.dp)
                             .border(BorderStroke(3.dp, ColorInk), ShapeButton)
                             .background(ColorWhite, ShapeButton)
                             .clip(ShapeButton)
@@ -320,19 +300,14 @@ fun FingerPaintingScreen(
                                 undoLastAction()
                             }
                     ) {
-                        Canvas(Modifier.size(28.dp)) {
-                            val w = size.width; val h = size.height
-                            drawArc(ColorInk, -200f, 220f, false, Offset(w*0.28f, h*0.26f), Size(w*0.48f, h*0.48f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.10f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                            val ah = androidx.compose.ui.graphics.Path().apply { moveTo(w*0.14f, h*0.42f); lineTo(w*0.34f, h*0.48f); lineTo(w*0.22f, h*0.66f); close() }
-                            drawPath(ah, ColorInk)
-                        }
+                        PaintIcon(PaintIcons.undo, Modifier.size(40.dp))
                     }
 
                     // Увеличить / уменьшить окно рисования
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(56.dp)
                             .border(BorderStroke(3.dp, ColorInk), ShapeButton)
                             .background(if (expanded) ColorYellow else ColorWhite, ShapeButton)
                             .clip(ShapeButton)
@@ -342,41 +317,23 @@ fun FingerPaintingScreen(
                             }
                             .testTag("expand_canvas_button")
                     ) {
-                        Canvas(Modifier.size(28.dp)) {
-                            val w = size.width; val h = size.height
-                            val sw3 = w * 0.11f
-                            if (expanded) {
-                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.20f, h*0.20f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.42f, h*0.20f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(ColorInk, Offset(w*0.42f, h*0.42f), Offset(w*0.20f, h*0.42f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.80f, h*0.80f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.58f, h*0.80f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(ColorInk, Offset(w*0.58f, h*0.58f), Offset(w*0.80f, h*0.58f), sw3, androidx.compose.ui.graphics.StrokeCap.Round)
-                            } else {
-                                drawRoundRect(ColorInk, Offset(w*0.20f, h*0.20f), Size(w*0.60f, h*0.60f), androidx.compose.ui.geometry.CornerRadius(w*0.12f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw3))
-                            }
-                        }
+                        PaintIcon(if (expanded) PaintIcons.collapse else PaintIcons.expand, Modifier.size(36.dp))
                     }
 
                     // Clear Sponge button (72 dp target)
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(56.dp)
                             .border(BorderStroke(3.dp, ColorInk), ShapeButton)
-                            .background(ColorYellow, ShapeButton)
+                            .background(ColorWhite, ShapeButton)
                             .clip(ShapeButton)
                             .plasticineClickable(haptics = haptics) {
                                 triggerClearCanvas()
                             }
                             .testTag("clear_canvas_button")
                     ) {
-                        Canvas(Modifier.size(30.dp)) {
-                            val w = size.width; val h = size.height
-                            drawRoundRect(Color(0xFF8FE388), Offset(w*0.08f, h*0.18f), Size(w*0.84f, h*0.64f), androidx.compose.ui.geometry.CornerRadius(w*0.14f))
-                            drawRoundRect(ColorInk, Offset(w*0.08f, h*0.18f), Size(w*0.84f, h*0.64f), androidx.compose.ui.geometry.CornerRadius(w*0.14f), style = androidx.compose.ui.graphics.drawscope.Stroke(w*0.08f))
-                            drawCircle(Color.White.copy(alpha = 0.6f), w*0.06f, Offset(w*0.32f, h*0.42f)); drawCircle(Color.White.copy(alpha = 0.6f), w*0.05f, Offset(w*0.58f, h*0.58f)); drawCircle(Color.White.copy(alpha = 0.6f), w*0.04f, Offset(w*0.70f, h*0.36f))
-                        }
+                        PaintIcon(PaintIcons.clear, Modifier.size(40.dp))
                     }
                 }
             }
@@ -480,7 +437,7 @@ fun FingerPaintingScreen(
                                     isRainbowActive = !isRainbowActive
                                     soundManager.play("magic")
                                 }
-                        ) { androidx.compose.material3.Icon(com.example.shared.TablerIcons.Rainbow, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFE91E63), modifier = Modifier.size(26.dp)) }
+                        ) { PaintIcon(PaintIcons.rainbow, Modifier.size(32.dp)) }
                     }
                 } else {
                 // Компактная панель: ряд 1 — кисти (или штампы) и размеры, ряд 2 — цвета и радуга
@@ -491,6 +448,19 @@ fun FingerPaintingScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (selectedBrushMode == CanvasBrushMode.ANIMAL_STAMP) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .border(BorderStroke(2.dp, ColorInk), ShapeButton)
+                                .background(ColorWhite, ShapeButton)
+                                .clip(ShapeButton)
+                                .plasticineClickable(haptics = haptics) {
+                                    selectedBrushMode = CanvasBrushMode.PASTEL_COLOR
+                                    soundManager.play("chime")
+                                }
+                                .testTag("back_to_brush_button")
+                        ) { PaintIcon(PaintIcons.brush, Modifier.size(34.dp), tint = selectedColor) }
                         FUN_STAMPS.forEach { stamp ->
                             val isSelected = selectedStamp == stamp
                             Box(
@@ -528,37 +498,30 @@ fun FingerPaintingScreen(
                                         soundManager.play("chime")
                                     }
                             ) {
-                                when (mode) {
-                                    CanvasBrushMode.ANIMAL_STAMP -> FunStampIcon(StampKind.PAW, Modifier.size(30.dp))
-                                    CanvasBrushMode.NEON_GLOW -> Icon(TablerIcons.Sparkles, contentDescription = null, tint = Color(0xFFD500F9), modifier = Modifier.size(28.dp))
-                                    CanvasBrushMode.MAGIC_BUBBLES -> Canvas(Modifier.size(28.dp)) {
-                                        drawCircle(Color(0xFF81D4FA), size.minDimension * 0.34f, Offset(size.width * 0.38f, size.height * 0.42f))
-                                        drawCircle(Color(0xFFFFF59D), size.minDimension * 0.22f, Offset(size.width * 0.68f, size.height * 0.30f))
-                                        drawCircle(Color(0xFFCE93D8), size.minDimension * 0.16f, Offset(size.width * 0.62f, size.height * 0.68f))
-                                    }
-                                    else -> Canvas(Modifier.size(28.dp)) {
-                                        val bw = size.width; val bh = size.height
-                                        drawLine(Color(0xFF8D6E63), Offset(bw * 0.30f, bh * 0.86f), Offset(bw * 0.62f, bh * 0.30f), bw * 0.16f, androidx.compose.ui.graphics.StrokeCap.Round)
-                                        drawCircle(Color(0xFFFF5B8F), bw * 0.18f, Offset(bw * 0.68f, bh * 0.22f))
-                                    }
+                                val icon = when (mode) {
+                                    CanvasBrushMode.ANIMAL_STAMP -> PaintIcons.stamp
+                                    CanvasBrushMode.NEON_GLOW -> PaintIcons.neon
+                                    CanvasBrushMode.MAGIC_BUBBLES -> PaintIcons.bubbles
+                                    else -> PaintIcons.brush
                                 }
+                                PaintIcon(icon, Modifier.size(36.dp), tint = selectedColor)
                             }
                         }
                         if (small) {
-                            listOf(14f to 10.dp, 28f to 18.dp, 48f to 28.dp).forEach { (size, dotR) ->
+                            listOf(14f to PaintIcons.thin, 28f to PaintIcons.medium, 48f to PaintIcons.thick).forEach { (size, line) ->
                                 val isSelected = strokeWidth == size
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .size(42.dp)
                                         .border(BorderStroke(if (isSelected) 3.5.dp else 1.5.dp, if (isSelected) ColorInk else ColorInk.copy(alpha = 0.3f)), CircleShape)
-                                        .background(if (isSelected) ColorYellow else ColorWhite, CircleShape)
+                                        .background(if (isSelected) ColorYellow.copy(alpha = 0.5f) else ColorWhite, CircleShape)
                                         .clip(CircleShape)
                                         .plasticineClickable(haptics = haptics) {
                                             strokeWidth = size
                                             soundManager.play("pop")
                                         }
-                                ) { Box(Modifier.size(dotR).clip(CircleShape).background(ColorInk)) }
+                                ) { PaintIcon(line, Modifier.size(34.dp), tint = selectedColor) }
                             }
                         }
                     }
@@ -597,7 +560,7 @@ fun FingerPaintingScreen(
                                 isRainbowActive = !isRainbowActive
                                 soundManager.play("magic")
                             }
-                    ) { Icon(TablerIcons.Rainbow, contentDescription = null, tint = Color(0xFFE91E63), modifier = Modifier.size(if (small) 24.dp else 30.dp)) }
+                    ) { PaintIcon(PaintIcons.rainbow, Modifier.size(if (small) 28.dp else 36.dp)) }
                 }
                 }
             }

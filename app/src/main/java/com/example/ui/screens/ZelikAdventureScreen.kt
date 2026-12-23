@@ -2578,7 +2578,7 @@ fun ZelikAdventureScreen(
             "boom" -> soundPlayer.playCatapultCrashLand()
             "boom_small" -> soundManager.play("zb_boom", volume = 0.7f)
             "hit" -> soundPlayer.playPop(1.3f)
-            "coin" -> soundManager.play("zb_coin", volume = 0.7f, rate = 0.95f + Random.nextFloat() * 0.13f)
+            "coin" -> soundManager.playFxRaw("toy_coin", 0.8f, 0.97f + Random.nextFloat() * 0.08f) // как в «Дамплинге»
             "heal" -> soundPlayer.playSparkleChime()
             "hurt" -> { soundManager.play("zb_ouch", volume = 0.9f); soundPlayer.vibrateSquishDeform() }
             "fall" -> soundPlayer.playComicalFallWobble()
@@ -2616,7 +2616,7 @@ fun ZelikAdventureScreen(
 
     LaunchedEffect(Unit) {
         soundManager.preloadRaw(listOf("zb_roar", "zb_hurt", "zb_rocket", "zb_fire", "zb_charge", "zb_dash", "zb_slam", "zb_shock",
-            "zb_summon", "zb_phase", "zb_coin", "zb_coinrain", "zb_victory", "zb_down", "zb_ouch", "zb_boom"))
+            "zb_summon", "zb_phase", "zb_coin", "zb_coinrain", "zb_victory", "zb_down", "zb_ouch", "zb_boom", "toy_coin"))
     }
 
     LaunchedEffect(Unit) {

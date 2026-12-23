@@ -20,7 +20,9 @@ data class FlyingArrow(
     var angleDeg: Float,
     var ageSec: Float = 0f,
     /** След за стрелой: последние позиции (новые в конце). */
-    val trail: ArrayDeque<Offset> = ArrayDeque()
+    val trail: ArrayDeque<Offset> = ArrayDeque(),
+    /** С какой секунды полёта стрела может воткнуться (null — при первом касании). */
+    val stickAtSec: Float? = null
 )
 
 /**

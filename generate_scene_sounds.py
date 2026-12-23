@@ -17,6 +17,8 @@
   * grain_pour_loop, grain_scoop_loop — сыплющаяся крупа: мягкое «шшш» (шум в узкой полосе, живая дрожь громкости, бесшовная петля). Ни колокольчика, ни тональных щелчков.
 
 Правила как у generate_polish_sounds.py: мягкая атака, пик ≤0,66, без клиппинга.
+room_enter и sm3_* теперь делает generate_sf2_sounds.py — отсюда они не пересобираются.
+
 Запуск:  python3 generate_scene_sounds.py       (нужны numpy, scipy, ffmpeg)
 """
 import os
@@ -624,7 +626,6 @@ def s_pl_zap():       # магнит/связь: искорка вверх
 
 def jobs():
     j = {
-        "room_enter": s_room_enter,
         "intro_music": s_intro_music,
         "intro_land": s_intro_land,
         "intro_spark": s_intro_spark,
@@ -635,17 +636,6 @@ def jobs():
         "intro_hero3": s_intro_hero3,
         "intro_hero4": s_intro_hero4,
         "intro_play": s_intro_play,
-        "sm3_boop": s_boop,
-        "sm3_skin": s_skin,
-        "sm3_pel_hello": s_pel_hello,
-        "sm3_pel_joy": s_pel_joy,
-        "sm3_pel_wow": s_pel_wow,
-        "sm3_pel_laugh": s_pel_laugh,
-        "sm3_pel_sleep": s_pel_sleep,
-        "sm3_pel_wink": s_pel_wink,
-        "sm3_pel_love": s_pel_love,
-        "sm3_pel_yawn": s_pel_yawn,
-        "sm3_pel_sad": s_pel_sad,
         "kc_flour": k_flour, "kc_meat": k_meat, "kc_egg": k_egg, "kc_greens": k_greens, "kc_cheese": k_cheese,
         "kc_splash": k_splash, "kc_whoosh": k_whoosh, "kc_boil": k_boil, "kc_stir": k_stir, "kc_bell": k_bell,
         "kc_sparkle": k_sparkle, "kc_sad": k_sad, "kc_sigh": k_sigh, "kc_yum": k_yum, "kc_clink": k_clink, "kc_pop": k_pop,
@@ -669,8 +659,6 @@ def jobs():
         j[f"bead_{i + 1}"] = (lambda m=m: s_bead(m))
     for i, m in enumerate(NUM_MIDI):
         j[f"num_{i + 1:02d}"] = (lambda m=m: s_num(m))
-    j["fire_spawn"] = s_fire_spawn
-    j["fire_out"] = s_fire_out
     for n_, f_ in (("thump", s_pl_thump), ("pluck", s_pl_pluck), ("whoosh", s_pl_whoosh),
                    ("boom", s_pl_boom), ("tick", s_pl_tick), ("zap", s_pl_zap)):
         j["pl_" + n_] = f_
@@ -680,8 +668,6 @@ def jobs():
     j["frog_ribbit"] = s_frog_ribbit
     j["frog_happy"] = s_frog_happy
     j["frog_buzz"] = s_frog_buzz
-    for i, m in enumerate((79, 83, 86)):
-        j[f"sm3_pet{i + 1}"] = (lambda m=m: s_pet(m))
     return j
 
 

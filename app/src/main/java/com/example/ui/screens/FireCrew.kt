@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -15,65 +16,33 @@ import androidx.compose.ui.unit.IntSize
 private val ink = Color(0xFF354861)
 private val steel = Color(0xFFB4CED5)
 private val stripe = Color(0xFFFFF1B6)
-private val coat = Color(0xFFE85B35)
-private val hoseDark = Color(0xFF52467C)
-private val hoseLight = Color(0xFFAC90E7)
+// цвета шланга совпадают с запечённым в спрайте (tools/alien_model/render/fire.html)
+private val hose = Color(0xFFD9AC5C)
+private val hoseShade = Color(0xFF9A6A2A)
+private val reelDark = Color(0xFF9A6A2A)
+private val reelLight = Color(0xFFE6B866)
 
+/** Зелик — готовый кадр с каской, курткой и стволом в обеих лапках; здесь дорисовывается только шланг по земле. */
 internal fun DrawScope.drawFireCrew(world: FireWorld, zelik: ImageBitmap) {
     val s = world.zelikSize()
     val origin = Offset(world.zelikX(), world.zelikY())
-    val hand = Offset(world.handX(), world.handY())
-    val direction = Offset(world.dirX, world.dirY)
-    val nozzle = Offset(world.muzzleX(), world.muzzleY())
     val coupling = drawEngine(world)
     val ground = world.h * 0.895f
-    drawOval(Color(0x36314C54), Offset(origin.x + 0.29f * s, ground - 0.025f * s), Size(0.42f * s, 0.055f * s))
-    val hose = Path().apply {
+    drawOval(Color(0x36314C54), Offset(origin.x + 0.34f * s, ground - 0.028f * s), Size(0.40f * s, 0.06f * s))
+    val end = origin + Offset(FireZelikFrames.HOSE_U * s, FireZelikFrames.HOSE_V * s)
+    val path = Path().apply {
         moveTo(coupling.x, coupling.y)
-        cubicTo(coupling.x + s * 0.045f, world.truckBase(), hand.x + s * 0.06f, world.truckBase(), hand.x + s * 0.065f, ground)
-        cubicTo(hand.x + s * 0.09f, hand.y + s * 0.11f, hand.x - direction.x * s * 0.09f, hand.y - direction.y * s * 0.09f, hand.x, hand.y)
+        cubicTo(coupling.x + s * 0.18f, coupling.y + s * 0.02f, coupling.x - s * 0.05f, end.y + s * 0.05f, end.x + s * 0.02f, end.y)
     }
-    for (layer in 0..2) {
-        val color = when (layer) { 0 -> hoseDark; 1 -> hoseLight; else -> Color(0x66FFFFFF) }
-        val width = when (layer) { 0 -> 0.079f; 1 -> 0.055f; else -> 0.014f }
-        drawPath(hose, color, style = Stroke(width * s, cap = StrokeCap.Round))
-    }
-    drawCircle(ink, s * 0.054f, coupling)
-    drawCircle(steel, s * 0.041f, coupling)
-    drawCircle(hoseDark, s * 0.028f, coupling)
+    drawPath(path, hoseShade, style = Stroke(0.062f * s, cap = StrokeCap.Round))
+    drawPath(path, hose, style = Stroke(0.048f * s, cap = StrokeCap.Round))
+    drawCircle(ink, s * 0.045f, coupling)
+    drawCircle(steel, s * 0.032f, coupling)
+    val cell = FireZelikFrames.SIZE
     val side = s.toInt().coerceAtLeast(1)
-    drawImage(zelik, srcOffset = IntOffset(256, 256), srcSize = IntSize(256, 256),
-        dstOffset = IntOffset(origin.x.toInt(), origin.y.toInt()), dstSize = IntSize(side, side))
-    drawUniform(origin, s)
-    val support = hand + direction * (s * 0.085f)
-    drawSleeve(origin + Offset(0.59f, 0.58f) * s, support, s, Color(0xFFB94A36))
-    drawSleeve(origin + Offset(0.40f, 0.62f) * s, hand, s, coat)
-    val back = hand - direction * (s * 0.036f)
-    drawLine(ink, back, nozzle, s * 0.079f, cap = StrokeCap.Round)
-    drawLine(steel, back, nozzle, s * 0.049f, cap = StrokeCap.Round)
-    drawLine(ink, nozzle - direction * (s * 0.017f), nozzle, s * 0.062f)
-    drawCircle(Color(0xFF9EEDFF), s * 0.017f, nozzle)
-    drawGlove(support, direction, s * 0.041f)
-    drawGlove(hand, direction, s * 0.047f)
-}
-
-private fun DrawScope.drawSleeve(start: Offset, end: Offset, s: Float, color: Color) {
-    val elbow = start + (end - start) * 0.42f + Offset(0f, s * 0.083f)
-    val cloth = Path().apply { moveTo(start.x, start.y); quadraticTo(elbow.x, elbow.y, end.x, end.y) }
-    drawPath(cloth, ink, style = Stroke(s * 0.087f, cap = StrokeCap.Round))
-    drawPath(cloth, color, style = Stroke(s * 0.068f, cap = StrokeCap.Round))
-    val cuff = end + (elbow - end) * 0.47f
-    val forearm = end - elbow
-    val normal = Offset(-forearm.y, forearm.x) * (s * 0.03f / forearm.getDistance().coerceAtLeast(1f))
-    drawLine(stripe, cuff - normal, cuff + normal, s * 0.019f, cap = StrokeCap.Round)
-}
-
-private fun DrawScope.drawGlove(center: Offset, forward: Offset, radius: Float) {
-    val thumb = center - Offset(-forward.y, forward.x) * (radius * 0.67f)
-    drawCircle(Color(0xFF9B5426), radius * 1.12f, center)
-    drawCircle(Color(0xFFFFBF42), radius, center)
-    drawCircle(Color(0xFFFFD170), radius * 0.5f, thumb)
-    drawCircle(stripe, radius * 0.21f, thumb - Offset(radius * 0.1f, radius * 0.09f))
+    drawImage(zelik, srcOffset = IntOffset(world.frame % 4 * cell, world.frame / 4 * cell), srcSize = IntSize(cell, cell),
+        dstOffset = IntOffset(origin.x.toInt(), origin.y.toInt()), dstSize = IntSize(side, side),
+        filterQuality = FilterQuality.High)
 }
 
 /** Local coordinates in units of truck width. The pump outlet is the hose's first point. */
@@ -100,8 +69,8 @@ private fun DrawScope.drawEngine(world: FireWorld): Offset {
     panel(0.405f, 0.149f, 0.165f, 0.159f, 0.016f, steel)
     for (i in 0..2) panel(0.42f, 0.18f + i * 0.04f, 0.135f, 0.012f, 0.005f, ink)
     val reel = p(0.706f, 0.23f)
-    drawCircle(hoseDark, 0.112f * s, reel)
-    drawCircle(hoseLight, 0.082f * s, reel, style = Stroke(0.024f * s))
+    drawCircle(reelDark, 0.112f * s, reel)
+    drawCircle(reelLight, 0.082f * s, reel, style = Stroke(0.024f * s))
     drawCircle(stripe, 0.036f * s, reel)
     for (i in 0..6) {
         val x = 0.36f + 0.09f * i
@@ -116,28 +85,4 @@ private fun DrawScope.drawEngine(world: FireWorld): Offset {
         drawCircle(Color.White, 0.027f * s, wheel)
     }
     return p(0.91f, 0.26f)
-}
-
-private fun DrawScope.drawUniform(origin: Offset, s: Float) {
-    fun p(x: Float, y: Float) = origin + Offset(x * s, y * s)
-    val helmet = Color(0xFFFFB52E)
-    val helmetPath = Path().apply {
-        moveTo(p(0.35f, 0.325f).x, p(0f, 0.325f).y)
-        quadraticTo(p(0.36f, 0.225f).x, p(0f, 0.225f).y, p(0.5f, 0f).x, p(0f, 0.225f).y)
-        quadraticTo(p(0.64f, 0f).x, p(0f, 0.225f).y, p(0.65f, 0f).x, p(0f, 0.325f).y)
-        close()
-    }
-    drawPath(helmetPath, helmet)
-    drawRoundRect(Color(0xFFE58A22), p(0.335f, 0.312f), Size(s * 0.33f, s * 0.032f), CornerRadius(s * 0.016f))
-    drawCircle(stripe, s * 0.025f, p(0.5f, 0.282f))
-    drawCircle(coat, s * 0.013f, p(0.5f, 0.282f))
-    drawRoundRect(coat, p(0.38f, 0.572f), Size(s * 0.24f, s * 0.17f), CornerRadius(s * 0.026f))
-    for (i in 0..1) {
-        val y = 0.635f + 0.055f * i
-        drawLine(stripe, p(0.395f, y), p(0.605f, y), s * 0.023f, cap = StrokeCap.Round)
-        val x = 0.395f + i * 0.115f
-        drawRoundRect(ink, p(x, 0.765f), Size(s * 0.095f, s * 0.062f), CornerRadius(s * 0.022f))
-        drawLine(stripe, p(x + 0.01f, 0.795f), p(x + 0.085f, 0.795f), s * 0.01f, cap = StrokeCap.Round)
-    }
-    drawLine(Color(0xFFB94432), p(0.5f, 0.575f), p(0.5f, 0.74f), s * 0.01f)
 }

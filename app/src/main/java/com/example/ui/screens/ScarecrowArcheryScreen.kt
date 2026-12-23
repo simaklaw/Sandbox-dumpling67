@@ -142,14 +142,17 @@ fun ScarecrowArcheryScreen(
         while (particles.size > 40) particles.removeAt(0)
     }
 
-    fun shoot(from: Offset, velocity: Offset, power: Float) {
+    var lastTapTarget by remember { mutableStateOf(-1) }
+
+    fun shoot(from: Offset, velocity: Offset, power: Float, stickAtSec: Float? = null) {
         if (flyingArrows.size >= MAX_FLYING) flyingArrows.removeAt(0)
         flyingArrows.add(
             FlyingArrow(
                 id = System.nanoTime(),
                 position = from,
                 velocity = velocity,
-                angleDeg = atan2(velocity.y, velocity.x) * 180f / PI.toFloat()
+                angleDeg = atan2(velocity.y, velocity.x) * 180f / PI.toFloat(),
+                stickAtSec = stickAtSec
             )
         )
         reloadSec = RELOAD_SEC
@@ -217,7 +220,10 @@ fun ScarecrowArcheryScreen(
                             val ang = (scarecrowWobbleAngle.value + idleSwayDeg + scarecrowSpinAngle.value) * PI.toFloat() / 180f
                             val lx = dx * cos(ang) + dy * sin(ang)
                             val ly = -dx * sin(ang) + dy * cos(ang)
-                            val zone = hitZoneAt(lx, ly, u)
+                            // Стрела с назначенной точкой не застревает раньше времени; промах по точке — обычная проверка.
+                            val stickAt = arrow.stickAtSec
+                            val arrowT = arrow.ageSec - dt + sdt * (s + 1)
+                            val zone = if (stickAt != null && arrowT < stickAt) null else hitZoneAt(lx, ly, u)
                             if (zone != null) {
                                 arrow.angleDeg = atan2(arrow.velocity.y, arrow.velocity.x) * 180f / PI.toFloat()
                                 val head = zone == HitZone.HEAD
@@ -378,12 +384,14 @@ fun ScarecrowArcheryScreen(
                     onTap = {
                         // Лёгкий режим: тап по экрану — стрела сама летит в чучело
                         if (reloadSec <= 0f && bowCenterPx != Offset.Zero && scarecrowCenterPx != Offset.Zero) {
-                            val tf = 0.55f
                             val gp = GRAVITY_DP * dens
-                            val tx = scarecrowCenterPx.x + scarecrowVxPx * tf + (Random.nextFloat() - 0.5f) * 50f * dens / 2.75f
-                            val ty = scarecrowCenterPx.y + (Random.nextFloat() - 0.5f) * 40f * dens / 2.75f
+                            val idx = pickTapTarget(lastTapTarget, Random.nextFloat())
+                            lastTapTarget = idx
+                            val local = TAP_TARGETS[idx] * (dens * scarecrowScale)
+                            val tf = 0.52f + Random.nextFloat() * 0.14f
+                            val target = scarecrowCenterPx + local + Offset(scarecrowVxPx * tf, 0f)
                             val p0 = bowCenterPx
-                            shoot(p0, Offset((tx - p0.x) / tf, (ty - p0.y) / tf - 0.5f * gp * tf), 0.8f)
+                            shoot(p0, velocityToReach(p0, target, tf, gp), 0.8f, stickAtSec = tf - 0.01f)
                         }
                     },
                     onPress = {
@@ -443,7 +451,11 @@ fun ScarecrowArcheryScreen(
                                         start, pullDirection, power, GRAVITY_DP * dens, bowCenterPx.y,
                                         scarecrowCenterPx, scarecrowVxPx, scarecrowScale, dens
                                     )
-                                    shoot(start, v, power)
+                                    val stick = planStickTime(
+                                        start, v, GRAVITY_DP * dens, scarecrowCenterPx, scarecrowVxPx,
+                                        dens * scarecrowScale, (power + (Random.nextFloat() - 0.5f) * 0.5f)
+                                    )
+                                    shoot(start, v, power, stickAtSec = stick)
                                     vibDir = pullDirection
                                     vibAmpPx = pullDistance * 0.55f
                                     vibT = 0f

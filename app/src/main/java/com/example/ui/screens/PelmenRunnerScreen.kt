@@ -119,7 +119,6 @@ fun PelmenRunnerScreen(
     var maxDistanceMeters by remember { mutableIntStateOf(0) }
     var isPaused by remember { mutableStateOf(false) }
     var showPhysicsDebugOverlay by remember { mutableStateOf(false) }
-    var isSoundMuted by remember { mutableStateOf(!runnerSoundManager.isEnabled) }
     var gameTimeSeconds by remember { mutableFloatStateOf(0f) }
 
     // Particles and Popups
@@ -869,33 +868,6 @@ fun PelmenRunnerScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Biome Chip
-                    val (biomeIconKind, biomeLabel, biomeBg) = when (currentBiomeState) {
-                        RunnerBiome.ICE_FREEZER -> Triple("ice", "Лед", Color(0xFFE0F7FA))
-                        RunnerBiome.STEAM_CLOUDS -> Triple("cloud", "Чайная Гора", Color(0xFFF3E5F5))
-                        else -> Triple("pan", "Кухня 67", Color(0xFFFFF9C4))
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = biomeBg,
-                        border = BorderStroke(2.dp, ColorInk),
-                        shadowElevation = 4.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ToyStickerIcon(biomeIconKind, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = biomeLabel,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp,
-                                color = ColorInk
-                            )
-                        }
-                    }
-
                     // Distance badge
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -939,69 +911,13 @@ fun PelmenRunnerScreen(
                             )
                         }
                     }
-
-                    // High score badge
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = ColorYellow,
-                        border = BorderStroke(2.dp, ColorInk),
-                        shadowElevation = 4.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            androidx.compose.material3.Icon(com.example.shared.TablerIcons.Trophy, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFFA000), modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "$currentHighScore",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 15.sp,
-                                color = ColorInk
-                            )
-                        }
-                    }
                 }
 
-                // Controls (Sticker Book, Debug Toggle, Sound, Pause, Reset) - 72dp child-friendly touch targets
+                // Только пауза (и сетка в debug): лишние кнопки убраны, альбом открывается из окна новой наклейки и паузы
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 📖 Toddler-Friendly Sticker Album Button (72dp)
-                    Surface(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        showStickerBookDialog = true
-                                        runnerSoundManager.playUiTap()
-                                    }
-                                )
-                            }
-                            .testTag("runner_sticker_book_button"),
-                        shape = CircleShape,
-                        color = Color(0xFFCE93D8),
-                        border = BorderStroke(3.dp, ColorInk),
-                        shadowElevation = 6.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                androidx.compose.material3.Icon(com.example.shared.TablerIcons.Book, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFF5D4037), modifier = Modifier.size(29.dp))
-                                Text(
-                                    text = "$unlockedStickerCount/${allStickers.size.coerceAtLeast(12)}",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = ColorInk
-                                )
-                            }
-                        }
-                    }
                     // 🔬 Отладочная сетка JBox2D: только в debug-сборках (малышам не показываем)
                     if (BuildConfig.DEBUG) {
                         Surface(
@@ -1039,56 +955,6 @@ fun PelmenRunnerScreen(
                         }
                     }
 
-                    // 🔊 Toddler-Friendly Sound Toggle (72dp)
-                    val soundButtonScale by animateFloatAsState(
-                        targetValue = if (isSoundMuted) 0.94f else 1.0f,
-                        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
-                        label = "soundButtonScale"
-                    )
-                    Surface(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .graphicsLayer {
-                                scaleX = soundButtonScale
-                                scaleY = soundButtonScale
-                            }
-                            .clip(CircleShape)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        val enabled = runnerSoundManager.toggleSound()
-                                        isSoundMuted = !enabled
-                                        haptics.click()
-                                    }
-                                )
-                            }
-                            .testTag("runner_sound_toggle"),
-                        shape = CircleShape,
-                        color = if (!isSoundMuted) Color(0xFFFFD54F) else Color(0xFFECEFF1),
-                        border = BorderStroke(3.dp, if (!isSoundMuted) ColorInk else Color(0xFF90A4AE)),
-                        shadowElevation = 6.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (!isSoundMuted) com.example.shared.TablerIcons.Volume else com.example.shared.TablerIcons.VolumeOff,
-                                    contentDescription = if (!isSoundMuted) "Выключить звук" else "Включить звук",
-                                    tint = if (!isSoundMuted) ColorInk else Color(0xFF78909C),
-                                    modifier = Modifier.size(30.dp)
-                                )
-                                Text(
-                                    text = if (!isSoundMuted) "ЗВУК" else "ТИХО",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = if (!isSoundMuted) ColorInk else Color(0xFF78909C)
-                                )
-                            }
-                        }
-                    }
-
                     // Pause button (72dp)
                     Surface(
                         modifier = Modifier
@@ -1115,40 +981,6 @@ fun PelmenRunnerScreen(
                                 contentDescription = if (isPaused) "Resume" else "Pause",
                                 tint = ColorInk,
                                 modifier = Modifier.size(36.dp)
-                            )
-                        }
-                    }
-
-                    // Reset button (72dp)
-                    Surface(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        runnerSoundManager.playReset()
-                                        physicsEngine.reset()
-                                        distanceMeters = 0
-                                        coinsCollected = 0
-                                        dumplingsCollected = 0
-                                        particles.clear()
-                                        popups.clear()
-                                    }
-                                )
-                            }
-                            .testTag("runner_reset_button"),
-                        shape = CircleShape,
-                        color = ColorWhite,
-                        border = BorderStroke(3.dp, ColorInk),
-                        shadowElevation = 6.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = com.example.shared.TablerIcons.Refresh,
-                                contentDescription = com.example.shared.i18n.tr("Заново"),
-                                tint = ColorInk,
-                                modifier = Modifier.size(34.dp)
                             )
                         }
                     }

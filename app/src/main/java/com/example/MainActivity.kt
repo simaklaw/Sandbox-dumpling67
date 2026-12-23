@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.ui.draw.clipToBounds
 import com.example.ads.findActivity
 import android.content.Context
 import android.os.Bundle
@@ -196,7 +197,7 @@ fun MainAppScreen(
     var activeScreenState by rememberSaveable(stateSaver = AppScreenStateSaver) {
         mutableStateOf<AppScreenState>(AppScreenState.Home)
     }
-    LaunchedEffect(Unit) { soundManager.preloadSpeech(); soundManager.preload("shared") }
+    LaunchedEffect(Unit) { soundManager.preloadSpeech(); soundManager.preload("shared"); soundManager.preloadRaw(listOf("room_enter", "room_exit")) }
     // Прокрутка папок живёт здесь, выше смены экранов: вышел из игры — вернулся на то же место списка
     val worldGridStates = FolderType.values().associateWith { androidx.compose.foundation.lazy.grid.rememberLazyGridState() }
     var musicOn by remember { mutableStateOf(prefs.getBoolean("pref_music_enabled", true)) }
@@ -295,7 +296,7 @@ fun MainAppScreen(
         }
     }
     val leaveGame: (Int) -> Unit = { pageIndex ->
-        soundManager.play("transition")
+        soundManager.playFxRaw("room_exit", 0.8f)
         exitGame(pageIndex)
     }
 
@@ -387,11 +388,12 @@ fun MainAppScreen(
                                     title = screenState.title,
                                     haptics = haptics,
                                     onHome = {
-                                        soundManager.play("transition")
+                                        soundManager.playFxRaw("room_exit", 0.8f)
                                         exitGame(screenState.pageIndex)
                                     }
                                 )
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                // clipToBounds: холсты игр не должны закрашивать верхнюю полоску с «домиком»
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                                 when (screenState.pageIndex) {
                                     0 -> AnimalRoomScreen(repository = repository, soundPlayer = soundPlayer)
                                     1 -> AnimalFeedingScreen(repository = repository, soundPlayer = soundPlayer)
@@ -447,7 +449,7 @@ fun MainAppScreen(
                                     49 -> ClawGameScreen(repository = repository, soundPlayer = soundPlayer)
                                     50 -> JetBotScreen(
                                         repository = repository, soundPlayer = soundPlayer,
-                                        onExit = { soundManager.play("transition"); exitGame(50) }
+                                        onExit = { soundManager.playFxRaw("room_exit", 0.8f); exitGame(50) }
                                     )
                                     51 -> CookScreen(repository = repository, soundPlayer = soundPlayer)
                                     52 -> HyperTrackScreen(repository = repository, soundPlayer = soundPlayer)

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Фоновая музыка меню: одна мягкая мелодия `res/raw/menu_music.ogg` (её делает `generate_menu_music.py`),
+ * Фоновая музыка меню: одна мягкая мелодия `res/raw/menu_music.ogg` (её делает `generate_sf2_sounds.py`),
  * играет MediaPlayer по кругу. Раньше музыка синтезировалась на лету через AudioTrack и звучала «роботом».
  *
  * Все вызовы идут с главного потока. Без [Context] (тесты) менеджер молчит: состояние есть, звука нет.

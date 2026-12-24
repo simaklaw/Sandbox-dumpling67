@@ -127,6 +127,20 @@ android {
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"\"")
     }
 
+    // Подпись релиза: ключ хранится вне репозитория (секреты CI или переменные окружения).
+    // Без них релиз собирается неподписанным — так CI проверяет, что он вообще собирается.
+    val releaseStore = System.getenv("RELEASE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Только демо-блоки Яндекса: боевые ID в debug не используются, чтобы не накручивать показы и не ловить блокировку.
@@ -138,7 +152,7 @@ android {
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20423624-2\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Подпись релиза: ключи хранить ВНЕ репозитория и подключать через переменные окружения/CI-секреты
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

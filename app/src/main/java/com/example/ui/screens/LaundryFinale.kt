@@ -170,7 +170,8 @@ fun LaundryFinale(
                 if (appear <= 0f) return@forEachIndexed
                 val fly = ((t - FLY_FROM - i * FLY_STEP) / FLY_DUR).coerceIn(0f, 1f)
                 val from = Offset(hangX(i), ropeY(hangX(i)) + itemSz * 0.5f)
-                val to = Offset(basket.x + (rnd(i, 3) - 0.5f) * w * 0.3f, basket.y - w * 0.035f - (i % 2) * w * 0.03f)
+                // в корзине вещи лежат веером в два ряда и видны все
+                val to = Offset(basket.x + ((i + 0.5f) / n - 0.5f) * w * 0.4f, basket.y - w * 0.04f - (i % 2) * w * 0.05f)
                 val k = ease(fly)
                 val pos = Offset(
                     from.x + (to.x - from.x) * k,
@@ -196,7 +197,7 @@ fun LaundryFinale(
                 val rise = 1f - popIn(party / 0.7f)
                 val beat = party * 6.5f
                 // мини-Зелик слева
-                friend(imgs.zelik, Offset(w * 0.18f, base), w * 0.30f, w * 0.30f, IntSize(imgs.zelik.width / 3, imgs.zelik.width / 3), beat + 1.1f, rise * h * 0.4f)
+                friend(imgs.zelik, Offset(w * 0.18f, base), w * 0.37f, w * 0.37f, IntSize(imgs.zelik.width / 3, imgs.zelik.width / 3), beat + 1.1f, rise * h * 0.4f)
                 // «кузнечик» справа
                 val fh = w * 0.34f
                 friend(imgs.funny, Offset(w * 0.82f, base), fh * imgs.funny.width / imgs.funny.height, fh, IntSize(imgs.funny.width, imgs.funny.height), beat + 2.4f, rise * h * 0.4f)

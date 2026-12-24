@@ -1799,29 +1799,31 @@ fun GrainPouringScreen(
         // Время на экране уже накоплено в world.time (секунды сессии).
         // ──────────────────────────────────────────────────────────────────
         when (ev) {
-            "lift" -> { world.everLifted++; soundManager.playFxRaw("kc_clink", 0.55f, 1.0f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "lower" -> { stopPour(); soundManager.playFxRaw("kc_pop", 0.55f, 0.9f) }
-            "empty" -> soundManager.play("boing", volume = 0.5f)
+            "lift" -> { world.everLifted++; soundManager.playFxRaw("grain_lift", 0.6f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "lower" -> { stopPour(); soundManager.playFxRaw("grain_lower", 0.7f) }
+            "empty" -> soundManager.playFxRaw("grain_spill", 0.8f)
             "pourStart" -> { stopPour(); loopHandle = soundManager.startLoop("grain_pour_" + GRAIN_SOUND_KEYS[world.typeIdx.coerceIn(0, GRAIN_SOUND_KEYS.lastIndex)]) }
-            "done" -> { stopPour(); stars++; soundPlayer.playChime(1.2f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "milestone" -> { soundPlayer.playPop(1.5f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "nightOn" -> { night = true; soundPlayer.playPop(0.9f) }
-            "nightOff" -> { night = false; soundPlayer.playPop(1.3f) }
+            "done" -> { stopPour(); stars++; soundManager.playFxRaw("grain_done", 0.8f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "milestone" -> { soundManager.playFxRaw("grain_star", 0.6f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "nightOn" -> { night = true; soundManager.playFxRaw("grain_night", 0.7f) }
+            "nightOff" -> { night = false; soundManager.playFxRaw("grain_day", 0.7f) }
             // ── v5: пасхалки, «сочность» и мир-который-отвечает ──────────
-            "treasure" -> { soundPlayer.playChime(1.7f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "rainbow" -> soundPlayer.playChime(1.3f)
-            "butterfly" -> { soundPlayer.playPop(1.6f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "firefly" -> soundPlayer.playPop(1.1f)
-            "goldReward" -> { stopPour(); stars++; soundPlayer.playChime(1.9f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-            "sun" -> soundPlayer.playPop(1.35f)
-            "moon" -> soundPlayer.playPop(0.85f)
-            "cloud" -> soundManager.play("boing", volume = 0.35f)
-            "heapPoke" -> soundManager.play("boing", volume = 0.4f)
+            "treasure" -> { soundManager.playFxRaw("grain_treasure", 0.75f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "rainbow" -> soundManager.playFxRaw("grain_rainbow", 0.7f)
+            "butterfly" -> { soundManager.playFxRaw("grain_flutter", 0.6f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "firefly" -> soundManager.playFxRaw("grain_firefly", 0.55f)
+            "goldReward" -> { stopPour(); stars++; soundManager.playFxRaw("grain_gold", 0.8f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "sun" -> soundManager.playFxRaw("grain_sun", 0.65f)
+            "moon" -> soundManager.playFxRaw("grain_moon", 0.65f)
+            "cloud" -> soundManager.playFxRaw("grain_cloud", 0.6f)
+            "heapPoke" -> soundManager.playFxRaw("grain_poke_" + GRAIN_SOUND_KEYS[world.typeIdx.coerceIn(0, GRAIN_SOUND_KEYS.lastIndex)], 0.75f, 0.95f + Random.nextFloat() * 0.1f)
         }
     }
 
     LaunchedEffect(Unit) {
-        soundManager.preloadRaw(GRAIN_SOUND_KEYS.map { "grain_pour_$it" } + listOf("kc_clink", "kc_pop"))
+        soundManager.preloadRaw(GRAIN_SOUND_KEYS.map { "grain_pour_$it" } + GRAIN_SOUND_KEYS.map { "grain_poke_$it" } +
+            listOf("grain_lift", "grain_lower", "grain_spill", "grain_done", "grain_gold", "grain_star", "grain_treasure", "grain_rainbow",
+                "grain_night", "grain_day", "grain_flutter", "grain_firefly", "grain_sun", "grain_moon", "grain_cloud", "grain_switch"))
     }
 
     DisposableEffect(Unit) {
@@ -1888,7 +1890,7 @@ fun GrainPouringScreen(
                             typeIdx = idx
                             stopPour()
                             world.reset(idx)
-                            soundPlayer.playPop(1.2f)
+                            soundManager.playFxRaw("grain_switch", 0.65f)
                         },
                     contentAlignment = Alignment.Center
                 ) { GrainKindIcon(t.kind) }

@@ -397,7 +397,7 @@ fun RainScreen(
                     val bed = rainBed[0]
                     if (world.wet > 0.05f) {
                         if (bed == null) rainBed[0] = soundManager.startLoop("rain_loop")
-                        else soundManager.setLoopVolume(bed, (world.wet * 0.26f).coerceIn(0f, 0.26f))
+                        else soundManager.setLoopVolume(bed, (world.wet * 0.5f).coerceIn(0f, 0.5f))
                     } else if (bed != null) {
                         soundManager.stopLoop(bed, 500); rainBed[0] = null
                     }

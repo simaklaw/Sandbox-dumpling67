@@ -19,7 +19,10 @@ class RainSoundHelper(
 
     init {
         // Грузим заранее: первый тап не должен упасть в запасной «поп».
-        soundManager.preloadRaw((1..4).map { "rain_drop$it" } + "rain_splash" + "rain_loop")
+        soundManager.preloadRaw(
+            (1..4).map { "rain_drop$it" } +
+                listOf("rain_splash", "rain_pat", "rain_loop", "rain_rainbow", "rain_butterfly", "rain_sun", "rain_night")
+        )
     }
 
     /**
@@ -31,14 +34,14 @@ class RainSoundHelper(
         if (now - lastDropTimestamp < 300L) return
         lastDropTimestamp = now
         dropNote = (dropNote + 1 + Random.nextInt(2)) % 4
-        soundManager.playFxRaw("rain_drop${dropNote + 1}", volume = 0.32f, rate = 0.98f + Random.nextFloat() * 0.04f)
+        soundManager.playFxRaw("rain_drop${dropNote + 1}", volume = 0.45f, rate = 0.98f + Random.nextFloat() * 0.04f)
     }
 
     fun playSplashSoft() {
         val now = System.currentTimeMillis()
         if (now - lastSplashTimestamp < 420L) return
         lastSplashTimestamp = now
-        soundManager.playFxRaw("rain_splash", volume = 0.4f, rate = 0.96f + Random.nextFloat() * 0.08f)
+        soundManager.playFxRaw("rain_splash", volume = 0.55f, rate = 0.96f + Random.nextFloat() * 0.08f)
     }
 
     private var lastGrassTimestamp = 0L
@@ -48,12 +51,11 @@ class RainSoundHelper(
         val now = System.currentTimeMillis()
         if (now - lastGrassTimestamp < 260L) return
         lastGrassTimestamp = now
-        soundManager.playFxRaw("rain_splash", volume = 0.16f, rate = 1.25f + Random.nextFloat() * 0.2f)
+        soundManager.playFxRaw("rain_pat", volume = 0.3f, rate = 0.9f + Random.nextFloat() * 0.3f)
     }
 
     fun playRainbowChime() {
-        val played = soundManager.play("rainbow_chime")
-        if (!played) soundEffectPlayer.playChime(1.2f)
+        soundManager.playFxRaw("rain_rainbow", volume = 0.75f)
     }
 
     fun playFrog() {
@@ -67,17 +69,14 @@ class RainSoundHelper(
     }
 
     fun playButterfly() {
-        val played = soundManager.play("decor_butterfly")
-        if (!played) soundEffectPlayer.playChime()
+        soundManager.playFxRaw("rain_butterfly", volume = 0.6f)
     }
 
     fun playSun() {
-        val played = soundManager.play("decor_sun")
-        if (!played) soundEffectPlayer.playChime()
+        soundManager.playFxRaw("rain_sun", volume = 0.6f)
     }
 
     fun playNight() {
-        val played = soundManager.play("decor_star")
-        if (!played) soundEffectPlayer.playChime(0.8f)
+        soundManager.playFxRaw("rain_night", volume = 0.7f)
     }
 }

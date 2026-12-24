@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,11 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 
@@ -34,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shared.*
-import kotlinx.coroutines.delay
 
 /** Рисованная луна с кратерами. */
 @Composable
@@ -77,25 +73,10 @@ fun RestTimerOverlay(
     onParentUnlock: () -> Unit
 ) {
     val haptics = rememberHaptics()
-    val progress = remember { Animatable(0f) }
-    var isSunPressed by remember { mutableStateOf(false) }
 
     LaunchedEffect(visible) {
         if (visible) {
             soundManager.play("lullaby_short", volume = 0.5f)
-        }
-    }
-
-    LaunchedEffect(isSunPressed) {
-        if (isSunPressed) {
-            progress.animateTo(1f, animationSpec = tween(3000, easing = LinearEasing))
-            if (isSunPressed && progress.value >= 0.99f) {
-                haptics.vibrate(50)
-                soundManager.play("chime")
-                onParentUnlock()
-            }
-        } else {
-            progress.snapTo(0f)
         }
     }
 
@@ -108,6 +89,12 @@ fun RestTimerOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF1E1C2E).copy(alpha = 0.96f))
+                // касания не должны проходить в экран под оверлеем
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center
@@ -154,7 +141,7 @@ fun RestTimerOverlay(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Глазки отдыхают.\nУдерживайте солнышко 3 секунды, чтобы продолжить.",
+                    text = "Глазки отдыхают.\nПродолжить может взрослый.",
                     style = PlayTypography.bodyLarge,
                     fontSize = 16.sp,
                     color = Color.White.copy(alpha = 0.7f),
@@ -163,7 +150,7 @@ fun RestTimerOverlay(
 
                 Spacer(modifier = Modifier.height(36.dp))
 
-                // Кнопка-солнышко: удержание 3 секунды для родителя
+                // Кнопка-солнышко: открывает родительский замок
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -171,27 +158,13 @@ fun RestTimerOverlay(
                         .clip(CircleShape)
                         .background(ColorYellow, CircleShape)
                         .border(3.dp, ColorWhite, CircleShape)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    isSunPressed = true
-                                    tryAwaitRelease()
-                                    isSunPressed = false
-                                }
-                            )
+                        .clickable {
+                            haptics.vibrate(50)
+                            onParentUnlock()
                         }
                         .testTag("rest_timer_unlock_sun")
                 ) {
                     RestSun()
-
-                    if (isSunPressed) {
-                        CircularProgressIndicator(
-                            progress = { progress.value },
-                            color = ColorInk,
-                            strokeWidth = 5.dp,
-                            modifier = Modifier.size(84.dp)
-                        )
-                    }
                 }
             }
         }

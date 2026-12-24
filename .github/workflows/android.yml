@@ -51,6 +51,15 @@ jobs:
         run: |
           gradle :app:testDebugUnitTest --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log"
 
+      - name: Снимки сцен в лог
+        run: |
+          for f in app/build/shots/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 200 "$f"
+            echo "SHOT-END"
+          done
+
       - name: Проверка громкости звуков
         id: sound
         run: |

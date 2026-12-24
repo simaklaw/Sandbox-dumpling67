@@ -209,6 +209,7 @@ class SoundManager(
                     setOnLoadCompleteListener { _, sampleId, status ->
                         if (status == 0) {
                             loadedSoundIds.add(sampleId)
+                            startPendingLoops(sampleId)
                             consecutiveLoadFailures = 0
                         } else {
                             consecutiveLoadFailures++
@@ -681,6 +682,21 @@ class SoundManager(
 
         activeLoops[handle] = null
         return handle
+    }
+
+    /** false — петлю уже остановили (пауза приложения, потеря аудиофокуса): хэндл надо выбросить и запустить заново. */
+    fun isLoopActive(handle: LoopHandle): Boolean = activeLoops.containsKey(handle)
+
+    /** Петли, запрошенные до того, как файл догрузился, начинают играть сразу после загрузки. */
+    private fun startPendingLoops(sampleId: Int) {
+        val waiting = synchronized(activeLoops) {
+            activeLoops.keys.filter { it.soundId == sampleId && it.streamId == 0 && !it.isFadingOut }
+        }
+        for (h in waiting) {
+            requestAudioFocus()
+            val v = h.currentVolume.coerceIn(0f, 1f)
+            h.streamId = soundPool?.play(sampleId, v, v, 1, -1, 1.0f) ?: 0
+        }
     }
 
     /**

@@ -174,6 +174,10 @@ fun AnimalFeedingScreen(
 
     // Coordinates of mouth & food items for collision and flying
     var mouthCenterScreen by remember { mutableStateOf(Offset.Zero) }
+    // позиции измеряются в координатах окна, а рисуем внутри экрана, который ниже полоски «домика»
+    var rootPos by remember { mutableStateOf(Offset.Zero) }
+    // пока зверь ест, новое угощение не берётся (иначе корутины и звуки накладывались)
+    var busy by remember { mutableStateOf(false) }
     val foodSlotPositions = remember { mutableStateMapOf<Int, Offset>() }
     val foodSlotTypes = remember { mutableStateMapOf<String, Int>() }
 
@@ -245,12 +249,15 @@ fun AnimalFeedingScreen(
 
     // Perform actual feeding logic
     fun executeFeeding(foodType: String) {
+        if (busy) return
         lastUserActionTime = System.currentTimeMillis()
+        val petId = selectedPetId
         val isFavorite = if (!ageProfile.allowRefusal) true else isFavoriteFood(selectedPetId, foodType)
 
         if (isFavorite) {
             consecutiveDeclines = 0
             showTutorialHint = false
+            busy = true
             coroutineScope.launch {
                 // Фаза 1: рот открывается
                 petState = PetState.MOUTH_OPEN
@@ -270,10 +277,10 @@ fun AnimalFeedingScreen(
 
                 // Фаза 3: довольное животное отвечает голосом
                 petState = PetState.HAPPY
-                val currentSatiety = satietyMap[selectedPetId] ?: 0
+                val currentSatiety = satietyMap[petId] ?: 0
                 val nextSatiety = (currentSatiety + 1).coerceAtMost(3)
-                satietyMap[selectedPetId] = nextSatiety
-                playPetVoice(soundManager, selectedPetId)
+                satietyMap[petId] = nextSatiety
+                playPetVoice(soundManager, petId)
                 haptics.vibrate(30)
 
                 repeat(15) {
@@ -281,8 +288,8 @@ fun AnimalFeedingScreen(
                         RewardParticle(
                             id = Random.nextLong(),
                             kind = if (Random.nextBoolean()) FeedRewardSymbol.HEART else FeedRewardSymbol.STAR,
-                            startX = mouthCenterScreen.x,
-                            startY = mouthCenterScreen.y,
+                            startX = mouthCenterScreen.x - rootPos.x,
+                            startY = mouthCenterScreen.y - rootPos.y,
                             velocityX = Random.nextFloat() * 14f - 7f,
                             velocityY = Random.nextFloat() * -16f - 5f
                         )
@@ -291,7 +298,7 @@ fun AnimalFeedingScreen(
 
                 delay(400)
                 // Update favorite cloud
-                wantFoodMap[selectedPetId] = getFavoriteFoodForPet(selectedPetId)
+                wantFoodMap[petId] = getFavoriteFoodForPet(petId)
 
                 // Check Satiety limit of 3
                 if (nextSatiety >= 3) {
@@ -300,12 +307,13 @@ fun AnimalFeedingScreen(
                     soundManager.playFxRaw("fd_win")
                     delay(2000)
                     // Reset satiety and start over!
-                    satietyMap[selectedPetId] = 0
+                    satietyMap[petId] = 0
                     isConfettiActive = false
                 }
 
                 delay(400)
                 petState = PetState.IDLE
+                busy = false
             }
         } else {
             // Unfavorite food: Soft refusal and bounce back
@@ -332,6 +340,7 @@ fun AnimalFeedingScreen(
 
     // Automatic flight helper for Tap gesture
     fun startAutoFlight(foodIndex: Int, foodType: String) {
+        if (busy || isAutoFlying) return
         lastUserActionTime = System.currentTimeMillis()
         val startOffset = foodSlotPositions[foodIndex] ?: Offset.Zero
         val targetOffset = mouthCenterScreen
@@ -354,6 +363,7 @@ fun AnimalFeedingScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .onGloballyPositioned { rootPos = it.localToWindow(Offset.Zero) }
     ) {
         // Спокойный фон двора: одно небо, холмы и забор. Без разбросанных декораций:
         // раньше солнце рисовалось дважды, а вверху всё громоздилось друг на друга.
@@ -408,7 +418,7 @@ fun AnimalFeedingScreen(
                                 )
                                 .clip(CircleShape)
                                 .plasticineClickable(haptics = haptics) {
-                                    if (selectedPetId != id) {
+                                    if (selectedPetId != id && !busy) {
                                         selectedPetId = id
                                         soundManager.playFxRaw("fd_pop")
                                         playPetVoice(soundManager, id)
@@ -607,7 +617,7 @@ fun AnimalFeedingScreen(
                                                     dragOffset.y - mouthCenterScreen.y
                                                 )
                                                 // Soft tolerance area: 120% of zone
-                                                if (distanceToMouth < 240f) {
+                                                if (distanceToMouth < 96.dp.toPx()) {
                                                     executeFeeding(draggedFoodType)
                                                 } else {
                                                     draggedFoodIndex = -1
@@ -637,8 +647,8 @@ fun AnimalFeedingScreen(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            x = (dragOffset.x - 44.dp.toPx()).roundToInt(),
-                            y = (dragOffset.y - 44.dp.toPx() - 24.dp.toPx()).roundToInt() // Offset 24dp above finger
+                            x = (dragOffset.x - rootPos.x - 44.dp.toPx()).roundToInt(),
+                            y = (dragOffset.y - rootPos.y - 44.dp.toPx() - 24.dp.toPx()).roundToInt() // Offset 24dp above finger
                         )
                     }
                     .size(88.dp)
@@ -658,8 +668,8 @@ fun AnimalFeedingScreen(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            x = (autoFlightOffset.value.x - 44.dp.toPx()).roundToInt(),
-                            y = (autoFlightOffset.value.y - 44.dp.toPx()).roundToInt()
+                            x = (autoFlightOffset.value.x - rootPos.x - 44.dp.toPx()).roundToInt(),
+                            y = (autoFlightOffset.value.y - rootPos.y - 44.dp.toPx()).roundToInt()
                         )
                     }
                     .size(88.dp)
@@ -700,9 +710,10 @@ fun AnimalFeedingScreen(
             val targetIndex = foodSlotTypes[currentWantFood] ?: 0
             val startOffset = foodSlotPositions[targetIndex] ?: Offset(150f, 650f)
 
+            val hintDensity = androidx.compose.ui.platform.LocalDensity.current.density
             HintHand(
-                from = Offset(startOffset.x / 3f, startOffset.y / 3f),
-                to = Offset(mouthCenterScreen.x / 3f, mouthCenterScreen.y / 3f),
+                from = (startOffset - rootPos) / hintDensity,
+                to = (mouthCenterScreen - rootPos) / hintDensity,
                 mode = "drag",
                 delayMs = 100
             )

@@ -1,7 +1,6 @@
 package com.example
 
 import com.example.screens.Busyboard.BB_ROOMS
-import com.example.screens.Busyboard.BB_STARS
 import com.example.screens.Busyboard.BbElement
 import com.example.screens.Busyboard.BbGate
 import com.example.screens.Busyboard.BbGearTrain
@@ -12,70 +11,33 @@ import com.example.screens.Busyboard.bbAbacusDrag
 import com.example.screens.Busyboard.bbAbacusGlide
 import com.example.screens.Busyboard.bbStrikeVolume
 import com.example.screens.Busyboard.bbAbacusRowRight
-import com.example.screens.Busyboard.bbAward
-import com.example.screens.Busyboard.bbComplete
-import com.example.screens.Busyboard.bbCount
 import com.example.screens.Busyboard.bbCrossings
-import com.example.screens.Busyboard.bbHas
-import com.example.screens.Busyboard.bbMood
 import com.example.screens.Busyboard.bbNextHint
-import com.example.screens.Busyboard.bbRoomCount
-import com.example.screens.Busyboard.bbRoomSize
 import com.example.screens.Busyboard.bbWheelDecay
 import com.example.screens.Busyboard.bbWheelIndex
 import com.example.screens.Busyboard.bbXyloDone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Правила «Бизиборда»: звёзды, ограничитель звука, шестерёнки, счёты, колесо и электрощиток. */
+/** Правила «Бизиборда»: подсказки, ограничитель звука, шестерёнки, счёты, колесо и электрощиток. */
 class BusyboardRulesTest {
 
-    // ───── звёзды ─────
+    // ───── комнаты и подсказки ─────
 
     @Test
-    fun nineStarsAcrossThreeRooms() {
-        assertEquals(9, BB_STARS)
+    fun everyRoomHasElements() {
         assertEquals(3, BB_ROOMS)
-        assertEquals(9, (0 until BB_ROOMS).sumOf { bbRoomSize(it) })
-        // в каждой комнате есть хотя бы одна деталь
-        for (r in 0 until BB_ROOMS) assertTrue(bbRoomSize(r) > 0)
+        for (r in 0 until BB_ROOMS) assertTrue(BbElement.values().any { it.room == r })
     }
 
     @Test
-    fun starAwardIsIdempotentAndCounted() {
-        var m = 0
-        m = bbAward(m, BbElement.GEARS)
-        m = bbAward(m, BbElement.GEARS)
-        assertEquals(1, bbCount(m))
-        assertTrue(bbHas(m, BbElement.GEARS))
-        assertFalse(bbHas(m, BbElement.PANEL))
-        assertEquals(1, bbRoomCount(m, 1))
-        assertEquals(0, bbRoomCount(m, 0))
-    }
-
-    @Test
-    fun completeOnlyWhenEveryElementEarned() {
-        var m = 0
-        for (e in BbElement.values()) {
-            assertFalse(bbComplete(m))
-            m = bbAward(m, e)
-        }
-        assertTrue(bbComplete(m))
-        assertEquals(1f, bbMood(m), 0.0001f)
-        assertEquals(0f, bbMood(0), 0.0001f)
-    }
-
-    @Test
-    fun hintPointsAtFirstUnearnedElementOfTheRoom() {
+    fun hintCyclesThroughElementsOfTheRoom() {
         assertEquals(BbElement.LATCH, bbNextHint(0, 0))
-        val m = bbAward(0, BbElement.LATCH)
-        assertEquals(BbElement.SWITCH, bbNextHint(m, 0))
-        var all = 0
-        for (e in BbElement.values().filter { it.room == 2 }) all = bbAward(all, e)
-        assertNull(bbNextHint(all, 2))
+        assertEquals(BbElement.SWITCH, bbNextHint(0, 1))
+        assertEquals(BbElement.LATCH, bbNextHint(0, 4))
+        assertEquals(BbElement.PANEL, bbNextHint(2, 7))
     }
 
     @Test

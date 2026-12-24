@@ -3,6 +3,18 @@ package com.example.ui.screens
 import com.example.shared.TablerIcons
 import com.example.shared.IconText
 import androidx.compose.foundation.Canvas
+import kotlinx.coroutines.delay
+import com.example.shared.PuzikSprite
+import com.example.shared.PuzikPose
+import com.example.shared.PuzikCostumes
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,6 +91,11 @@ fun BubbleWrapScreen(
     var popAllRunning by remember { mutableStateOf(false) }
     val popAllQueue = remember { ArrayDeque<Int>() }
 
+    // финал: всё лопнуто — лист улетает вверх, приезжает новый, Пузик радуется
+    var finale by remember { mutableStateOf(false) }
+    val sheetShift = remember { Animatable(0f) } // в долях высоты доски
+    val puzikCostume = remember { PuzikCostumes.load(context) }
+
     fun layoutOf(sz: Size): Triple<Float, Float, Float> {
         val pad = 18f
         val cell = minOf((sz.width - pad * 2) / cols, (sz.height - pad * 2) / rows)
@@ -115,6 +132,26 @@ fun BubbleWrapScreen(
         popAllQueue.clear()
         sm.play("bw_rustle", volume = 0.9f)
         haptics.vibrateSquish()
+    }
+
+    LaunchedEffect(poppedCount == total) {
+        if (poppedCount != total) return@LaunchedEffect
+        delay(500)
+        finale = true
+        popAllQueue.clear()
+        sm.playFxRaw("fanfare_short", 0.85f)
+        haptics.vibrateSquish()
+        delay(1600)
+        sheetShift.animateTo(-1.1f, tween(700, easing = FastOutLinearInEasing))
+        newSheet() // счётчик обнулится, этот эффект перезапустится — въезд нового листа ниже
+    }
+    // newSheet() обнуляет счётчик и перезапускает эффект выше, поэтому лист въезжает отдельно
+    LaunchedEffect(poppedCount) {
+        if (finale && poppedCount == 0) {
+            sheetShift.snapTo(1.1f)
+            sheetShift.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 120f))
+            finale = false
+        }
     }
 
     // кадровый цикл
@@ -182,6 +219,7 @@ fun BubbleWrapScreen(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer { translationY = sheetShift.value * size.height }
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -237,6 +275,16 @@ fun BubbleWrapScreen(
                     }
                 }
             }
+        }
+
+        ConfettiSplashLayer(active = finale)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = finale,
+            enter = scaleIn(transformOrigin = TransformOrigin(0.5f, 1f)),
+            exit = scaleOut(transformOrigin = TransformOrigin(0.5f, 1f)),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            PuzikSprite(PuzikPose.JOY, Modifier.size(190.dp), puzikCostume)
         }
     }
 }

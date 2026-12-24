@@ -393,6 +393,7 @@ fun RainScreen(
                     scope.launch { repository.unlockSticker(StickerCatalog.RAINBOW_ID) }
                 }
                 if (frame % 6L == 0L) {
+                    if (rainBed[0]?.let { !soundManager.isLoopActive(it) } == true) rainBed[0] = null
                     val bed = rainBed[0]
                     if (world.wet > 0.05f) {
                         if (bed == null) rainBed[0] = soundManager.startLoop("rain_loop")

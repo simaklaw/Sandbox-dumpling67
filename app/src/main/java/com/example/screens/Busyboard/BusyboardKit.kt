@@ -2,7 +2,6 @@ package com.example.screens.Busyboard
 
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
-import com.example.shared.ToyIconStar
 import android.os.SystemClock
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -387,11 +386,10 @@ internal fun DrawScope.bbSymbol(kind: BbSymbol, cx: Float, cy: Float, sz: Float,
 
 // ───────────────────────── карточка детали ─────────────────────────
 
-/** Рамка детали: название сверху слева, звёздочка сверху справа, мягкое мигание рамки при подсказке. */
+/** Рамка детали: название сверху слева, мягкое мигание рамки при подсказке. */
 @Composable
 internal fun BbCard(
     title: String,
-    done: Boolean,
     hint: Boolean,
     tint: Color,
     modifier: Modifier = Modifier,
@@ -427,10 +425,6 @@ internal fun BbCard(
                 .padding(8.dp)
                 .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
                 .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-        ToyIconStar(
-            color = if (done) Color(0xFFF2B64A) else Color(0xFFBDB8CC),
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp)
         )
     }
 }

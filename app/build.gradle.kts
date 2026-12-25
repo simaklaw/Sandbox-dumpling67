@@ -146,10 +146,13 @@ android {
             // Только демо-блоки Яндекса: боевые ID в debug не используются, чтобы не накручивать показы и не ловить блокировку.
             buildConfigField("String", "AD_UNIT_APP_OPEN", "\"demo-appopenad-yandex\"")
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"demo-interstitial-yandex\"")
+            buildConfigField("String", "AD_UNIT_REWARDED", "\"demo-rewarded-yandex\"")
         }
         release {
             buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20423624-1\"")
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20423624-2\"")
+            // Блок «с вознаграждением» ещё не заведён: пока ID пустой, кнопки продолжения за рекламу в release нет.
+            buildConfigField("String", "AD_UNIT_REWARDED", "\"\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseStore != null) signingConfig = signingConfigs.getByName("release")

@@ -363,3 +363,4 @@ fz_out.ogg,P1,Зелик-пожарный,0.70,"огонёк потушен",(о
 fz_siren.ogg,P1,Зелик-пожарный,1.20,"мягкая сирена при входе",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
 fz_cheer.ogg,P1,Зелик-пожарный,1.10,"все огоньки потушены",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
 fz_water_loop.ogg,P1,Зелик-пожарный,2.00,"вода из шланга, петля (фильтрованный шум и капли)",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
+lw_party_loop.ogg,P1,Пузырьковая стиралка,5.45,"музыка танца в финале, петля",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да

@@ -135,4 +135,18 @@ class AdManagerTest {
         assertTrue(AdConfig.MIN_LAUNCH_BEFORE_FIRST_AD >= 2)
         assertFalse(AdConfig.EXIT_PROBABILITY > 0.5f)
     }
+
+    @Test
+    fun reviveIsFreeWithoutAdsAndNeedsNetworkOtherwise() {
+        val e = Env().apply { launches(10) }
+        assertEquals(ReviveOffer.AD, e.manager().reviveOffer())
+        e.online = false
+        assertEquals(ReviveOffer.NONE, e.manager().reviveOffer())
+        e.removed = true
+        assertEquals(ReviveOffer.FREE, e.manager().reviveOffer())
+        e.removed = false
+        e.online = true
+        e.provider = NoopProvider
+        assertEquals(ReviveOffer.NONE, e.manager().reviveOffer())
+    }
 }

@@ -674,7 +674,7 @@ fun CradleRoomScreen(
     }
 
     // ───────────────────────── интерфейс ─────────────────────────
-    val teddyImg = ImageBitmap.imageResource(R.drawable.sc_teddy)
+    val teddyImg = ImageBitmap.imageResource(R.drawable.sc_teddy_sit)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -742,31 +742,8 @@ fun CradleRoomScreen(
             // пол и коврик
             drawRect(Brush.verticalGradient(listOf(Color(0xFF5A4C6E), Color(0xFF3E3454)), startY = h * 0.8f, endY = h), Offset(0f, h * 0.8f), Size(w, h * 0.2f))
             drawOval(Color(0xFF8D82C8).copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.76f), Size(w * 0.84f, h * 0.1f))
-            // плюшевый мишка: мягкая игрушка, брошенная на коврик — лежит на боку, чуть завалившись, и едва заметно «дышит»
-            run {
-                val th = h * 0.115f
-                val tw = th * teddyImg.width / teddyImg.height
-                val breath = sin(t * 1.4f) * 0.012f
-                val cx = w * 0.80f
-                val cy = h * 0.835f
-                // мягкая тень под игрушкой
-                drawOval(Color(0xFF241C38).copy(alpha = 0.32f), Offset(cx - th * 0.62f, cy + th * 0.16f), Size(th * 1.24f, th * 0.30f))
-                withTransform({
-                    translate(cx, cy)
-                    rotate(if (asleep) -78f else -84f, pivot = Offset.Zero)
-                    scale(1f + breath, 1f - breath * 0.6f, pivot = Offset.Zero)
-                }) {
-                    drawImage(
-                        image = teddyImg,
-                        srcOffset = IntOffset.Zero,
-                        srcSize = IntSize(teddyImg.width, teddyImg.height),
-                        dstOffset = IntOffset((-tw / 2f).toInt(), (-th / 2f).toInt()),
-                        dstSize = IntSize(tw.toInt(), th.toInt()),
-                        alpha = if (asleep) 0.9f else 1f,
-                        filterQuality = FilterQuality.High
-                    )
-                }
-            }
+            // плюшевый мишка сидит на коврике, привалившись спиной к подушке, и едва заметно «дышит»
+            crTeddy(teddyImg, t, asleep)
 
             // мобиль
             val mp = mobilePos()
@@ -1109,6 +1086,44 @@ fun CradleRoomScreen(
 }
 
 // ───────────────────────── рисование ─────────────────────────
+
+/** Мишка справа от кроватки: подушка у стены, тень под лапами и сам мишка, откинувшийся на неё. Всё выше панели предметов. */
+private fun DrawScope.crTeddy(img: ImageBitmap, t: Float, asleep: Boolean) {
+    val w = size.width
+    val h = size.height
+    val th = h * 0.118f
+    val tw = th * img.width / img.height
+    val seat = Offset(w * 0.885f, h * 0.829f)
+    // подушка у стены, за спиной мишки
+    val pw = tw * 0.98f
+    val ph = th * 0.80f
+    val pc = Offset(w * 0.905f, seat.y - th * 0.50f)
+    drawOval(Color(0xFF241C38).copy(alpha = 0.28f), Offset(pc.x - pw * 0.55f, pc.y + ph * 0.38f), Size(pw * 1.1f, ph * 0.28f))
+    withTransform({ rotate(13f, pc) }) {
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFFF3C9DA), Color(0xFFB97FA6)), startY = pc.y - ph / 2f, endY = pc.y + ph / 2f),
+            Offset(pc.x - pw / 2f, pc.y - ph / 2f), Size(pw, ph), CornerRadius(ph * 0.34f)
+        )
+        drawRoundRect(
+            Color.White.copy(alpha = 0.35f), Offset(pc.x - pw * 0.41f, pc.y - ph * 0.39f), Size(pw * 0.82f, ph * 0.78f),
+            CornerRadius(ph * 0.26f), style = Stroke(ph * 0.025f)
+        )
+    }
+    // тень там, где мишка касается пола: тёмная под попой, мягкая вокруг лап
+    drawOval(Color(0xFF241C38).copy(alpha = 0.22f), Offset(seat.x - tw * 0.62f, seat.y - th * 0.11f), Size(tw * 1.24f, th * 0.19f))
+    drawOval(Color(0xFF241C38).copy(alpha = 0.38f), Offset(seat.x - tw * 0.40f, seat.y - th * 0.09f), Size(tw * 0.80f, th * 0.11f))
+    val breath = sin(t * 1.4f) * 0.012f
+    withTransform({
+        rotate(if (asleep) 15f else 9f, seat) // засыпая, клонится сильнее
+        scale(1f + breath * 0.5f, 1f - breath, seat)
+    }) {
+        drawImage(
+            image = img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height),
+            dstOffset = IntOffset((seat.x - tw / 2f).toInt(), (seat.y - th).toInt()),
+            dstSize = IntSize(tw.toInt(), th.toInt()), filterQuality = FilterQuality.High
+        )
+    }
+}
 
 private fun DrawScope.crStar(c: Offset, r: Float, color: Color, rot: Float) {
     val p = Path()

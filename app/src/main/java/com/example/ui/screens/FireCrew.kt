@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
@@ -30,9 +31,10 @@ internal fun DrawScope.drawFireCrew(world: FireWorld, zelik: ImageBitmap) {
     val ground = world.h * 0.895f
     drawOval(Color(0x36314C54), Offset(origin.x + 0.34f * s, ground - 0.028f * s), Size(0.40f * s, 0.06f * s))
     val end = origin + Offset(FireZelikFrames.HOSE_U * s, FireZelikFrames.HOSE_V * s)
+    // от катушки влево к краю машины и плавной петлёй вверх, в хвост шланга из спрайта (он входит горизонтально)
     val path = Path().apply {
         moveTo(coupling.x, coupling.y)
-        cubicTo(coupling.x + s * 0.18f, coupling.y + s * 0.02f, coupling.x - s * 0.05f, end.y + s * 0.05f, end.x + s * 0.02f, end.y)
+        cubicTo(coupling.x - s * 0.24f, coupling.y, end.x - s * 0.11f, end.y, end.x + s * 0.02f, end.y)
     }
     drawPath(path, hoseShade, style = Stroke(0.062f * s, cap = StrokeCap.Round))
     drawPath(path, hose, style = Stroke(0.048f * s, cap = StrokeCap.Round))
@@ -45,8 +47,18 @@ internal fun DrawScope.drawFireCrew(world: FireWorld, zelik: ImageBitmap) {
         filterQuality = FilterQuality.High)
 }
 
-/** Local coordinates in units of truck width. The pump outlet is the hose's first point. */
+/** Машина кабиной к дому, катушкой к Зелику. Возвращает точку катушки, откуда тянется шланг. */
 private fun DrawScope.drawEngine(world: FireWorld): Offset {
+    val w = world.truckWidth()
+    val left = world.truckX()
+    val top = world.truckBase() - 0.55f * w
+    // рисунок сделан кабиной влево и отражается целиком
+    withTransform({ scale(-1f, 1f, Offset(left + w / 2f, top)) }) { drawEngineBody(world) }
+    return Offset(left + w * (1f - 0.706f), top + w * 0.31f)
+}
+
+/** Local coordinates in units of truck width, cab to the left. */
+private fun DrawScope.drawEngineBody(world: FireWorld) {
     val s = world.truckWidth()
     val left = world.truckX()
     val top = world.truckBase() - 0.55f * s
@@ -84,5 +96,4 @@ private fun DrawScope.drawEngine(world: FireWorld): Offset {
         drawCircle(steel, 0.061f * s, wheel)
         drawCircle(Color.White, 0.027f * s, wheel)
     }
-    return p(0.91f, 0.26f)
 }

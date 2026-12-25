@@ -1,13 +1,16 @@
 package com.example.ui.screens
 
 import android.annotation.SuppressLint
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.example.ads.Revive
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import java.io.ByteArrayInputStream
@@ -36,6 +39,7 @@ fun HyperTrackScreen(
     soundPlayer: SoundEffectPlayer
 ) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { Revive.prepare(context) }
 
     WebGameHost("Гипертрасса", Color(0xFF72F5FF)) { ready ->
         WebView(context).apply {
@@ -48,6 +52,17 @@ fun HyperTrackScreen(
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+            // мост для продолжения после гибели: страница локальная, методы отдают только «что предложить»
+            val web = this
+            addJavascriptInterface(object {
+                @JavascriptInterface
+                fun offer(): String = Revive.offer(context).name
+
+                @JavascriptInterface
+                fun revive() {
+                    web.post { Revive.run(context) { web.post { web.evaluateJavascript("window.htRevive&&htRevive()", null) } } }
+                }
+            }, "AndroidRevive")
             webViewClient = object : WebViewClient() {
                 override fun onPageCommitVisible(view: WebView, url: String) {
                     if (url == HT_URL) ready()

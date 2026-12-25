@@ -224,6 +224,7 @@ h1.title{font:400 clamp(34px,8.2vw,74px)/1 var(--disp);margin:11px 0 5px;letter-
 .seg button:hover{color:var(--text);filter:brightness(1.35);border-color:rgba(139,92,246,.5)}
 .seg button.act{color:var(--cyan);border-color:var(--cyan);background:rgba(10,42,64,.45);
   box-shadow:0 0 15px rgba(34,224,255,.24)}
+#btnRevive small{display:block;font-size:.6em;letter-spacing:.08em;opacity:.85}
 #diffSeg button[data-d="zen"].act{color:#9fd8ff;border-color:#9fd8ff;background:rgba(20,44,74,.45)}
 #diffSeg button[data-d="calm"].act{color:var(--green);border-color:var(--green);background:rgba(18,60,42,.45)}
 #diffSeg button[data-d="wild"].act{color:var(--red);border-color:var(--red);background:rgba(62,10,26,.45)}
@@ -595,6 +596,7 @@ body.touch[data-mode="run"] #touch,body.touch[data-mode="count"] #touch{display:
   <div id="missionResult"></div>
   <div id="ovEarn"></div>
   <div class="btnrow">
+    <button class="bigbtn" id="btnRevive" style="display:none">ПРОДОЛЖИТЬ ▶</button>
     <button class="bigbtn" id="btnAgain">ЕЩЁ РАЗ</button>
     <button class="ghostbtn" id="btnMenuO">В МЕНЮ</button>
   </div>
@@ -1377,7 +1379,7 @@ function autoQuality(dt){
 const DIFFS={
   zen:{label:'ДЗЕН',base:16,max:32,r0:1.25,r1:.85,hull:99,desc:'Без гибели. Тренировка и созерцание.',zen:true},
   calm:{label:'СПОКОЙНЫЙ',base:19,max:42,r0:1.08,r1:.68,hull:3,desc:'3 корпуса, мягкий разгон, редкие ловушки.'},
-  norm:{label:'ГИПЕРТРАССА',base:20,max:50,r0:1.04,r1:.62,hull:3,desc:'3 корпуса, плавный разгон.'},
+  norm:{label:'ГИПЕРТРАССА',base:20,max:50,r0:1.04,r1:.62,hull:1,desc:'1 жизнь, скорость растёт без конца.'},
   wild:{label:'БЕЗУМНЫЙ',base:31,max:78,r0:.82,r1:.44,hull:1,desc:'1 корпус. Максимальная плотность. Реакция на пределе.'}
 };
 const SKINS=[
@@ -1407,7 +1409,7 @@ const UPGS=[
   {k:'tank',n:'БАК',max:5,costs:[300,600,1000,1600,2400],d:'Форсаж копится быстрее (+12% за ур.)'},
   {k:'magnet',n:'МАГНИТ',max:5,costs:[250,500,900,1400,2000],d:'Магнит длится дольше (+1.5 с за ур.)'},
   {k:'dash',n:'РЫВОК',max:5,costs:[300,600,1000,1600,2400],d:'Быстрее перезарядка рывка (−0.5 с за ур.)'},
-  {k:'armor',n:'БРОНЯ',max:3,costs:[800,1800,3500],d:'Ур.1: щит на старте · Ур.3: +1 корпус'}
+  {k:'armor',n:'БРОНЯ',max:1,costs:[800],d:'Щит на старте'}
 ];
 let diffKey='norm';/* режим один: меню упрощено */
 let bests=LS.get('hl3_bests',{}),credits=LS.get('hl3_credits',0);
@@ -2001,8 +2003,8 @@ function buildShip(){
   });
 
   /* крылья: стреловидная дельта, строится для +x и зеркалится */
-  function wing(side){
-    const g=new THREE.Group();g.scale.x=side;shipG.add(g);
+  function wing(side){ /* крылья укорочены, чтобы не входить в стены соседней полосы */
+    const g=new THREE.Group();g.scale.x=side*WING_K;shipG.add(g);
     const s=new THREE.Shape();
     s.moveTo(0,-.72);s.lineTo(1.98,.22);s.lineTo(2.10,.60);s.lineTo(1.35,.74);s.lineTo(.35,.62);s.lineTo(0,.48);s.closePath();
     const eg=new THREE.ExtrudeGeometry(s,{depth:.09,bevelEnabled:true,bevelThickness:.025,bevelSize:.03,bevelSegments:3,curveSegments:4});
@@ -2119,6 +2121,7 @@ function applySkin(i){
 
 /* ═══════════════ POOLS ═══════════════ */
 const LANES=[-3,0,3];
+const WING_K=.56,WING_HALF=2.4*WING_K;
 const GEO={},MAT={};
 const obstacles=[],orbs=[],pickups=[];
 function buildPools(){
@@ -2774,7 +2777,7 @@ function resetRun(){
   /* трасса дня: детерминированный генератор, иначе обычный Math.random */
   RNG=dailyRun?mulberry32(dailySeed()):Math.random;
   const D=DIFFS[diffKey];
-  const hullN=D.hull+(D.zen?0:(upg.armor>=3?1:0));
+  const hullN=D.hull;
   Object.assign(G,{dist:0,distNoHit:0,score:0,speed:D.base,effSpeed:D.base,sector:1,heat:0,mult:1,maxMult:1,
     orbsGot:0,shield:upg.armor>=1,invuln:0,ts:1,shake:0,lane:1,x:0,vx:0,y:SHIP_BASE,vy:0,grounded:true,jumpBuf:0,
     jumpHold:0,jumpHeld:false,coyote:0,sliding:false,slideT:0,dive:false,boost:0,boosting:false,
@@ -2782,7 +2785,7 @@ function resetRun(){
     deathT:0,heatGrace:0,trailAcc:0,dmgPulse:0,hull:hullN,maxHull:hullN,hitTaken:false,boostCount:0,
     magnet:0,x2:0,slow:0,clean:0,near:0,camRoll:0,
     bt:0,btCd:0,hitstop:0,dashCd:0,ghost:0,lastDir:1,dashCount:0,fovKick:0,
-    bossSkip:0,bossKills:0,bossSeen:{}});
+    bossSkip:0,bossKills:0,bossSeen:{},revives:0,paid:null});
   G.best=bests[bestKey()]||0;orbStreak=0;rollMissions();
   obstacles.forEach(o=>{o.active=false;o.g.visible=false;});
   orbs.forEach(o=>{o.active=false;o.g.visible=false;});
@@ -2836,13 +2839,18 @@ function die(){
 }
 function gameOver(){
   const sc=Math.floor(G.score),key=bestKey(),prev=Math.max(G.best||0,0),isRec=sc>prev;
-  if(isRec){bests[key]=sc;LS.set('hl3_bests',bests);if(!dailyRun)TOT.recs++;}
+  if(isRec){bests[key]=sc;LS.set('hl3_bests',bests);if(!dailyRun&&!G.revives)TOT.recs++;G.best=sc;}
   const earn=Math.floor(sc/140)+G.missionsDone*50+G.orbsGot+G.bossKills*150;
-  credits+=earn;LS.set('hl3_credits',credits);
-  TOT.orbs+=G.orbsGot;TOT.clean+=G.clean;TOT.near+=G.near;TOT.boosts+=G.boostCount;
-  TOT.dist+=Math.floor(G.dist);TOT.runs++;TOT.bosses+=G.bossKills;LS.set('hl3_tot',TOT);
-  dailyAdd('dist',Math.floor(G.dist));dailyAdd('orbs',G.orbsGot);
-  dailyAdd('clean',G.clean);dailyAdd('near',G.near);dailyAdd('boosts',G.boostCount);
+  /* после продолжения тот же заезд не засчитывается второй раз: начисляется только прибавка */
+  const P=G.paid||{earn:0,orbs:0,clean:0,near:0,boosts:0,dist:0,bosses:0};
+  const now={earn:earn,orbs:G.orbsGot,clean:G.clean,near:G.near,boosts:G.boostCount,dist:Math.floor(G.dist),bosses:G.bossKills};
+  const d={};for(const k in now)d[k]=now[k]-P[k];
+  credits+=d.earn;LS.set('hl3_credits',credits);
+  TOT.orbs+=d.orbs;TOT.clean+=d.clean;TOT.near+=d.near;TOT.boosts+=d.boosts;
+  TOT.dist+=d.dist;if(!G.paid)TOT.runs++;TOT.bosses+=d.bosses;LS.set('hl3_tot',TOT);
+  dailyAdd('dist',d.dist);dailyAdd('orbs',d.orbs);
+  dailyAdd('clean',d.clean);dailyAdd('near',d.near);dailyAdd('boosts',d.boosts);
+  G.paid=now;
   const D=DIFFS[diffKey];
   $('stats').innerHTML=[
     ['Счёт',fmt(sc),'cyan'],['Рекорд',fmt(Math.max(prev,sc)),'gold'],
@@ -2861,7 +2869,35 @@ function gameOver(){
   $('recordBadge').classList.toggle('on',isRec);
   setMode('over');updateMenuChips();buildSkinRow();buildUpgRow();checkAchs();
   if(isRec){SFX.record();burst(0,2.5,-2,70,[0xffd75e,0xffffff,0xffb020],10,1.5,3,4);}
+  reviveButton();
 }
+/* ═══════ продолжение после гибели (ролик показывает приложение) ═══════ */
+const REVIVES_PER_RUN=3;
+let reviveTimer=0;
+function reviveButton(){
+  const b=$('btnRevive'),A=window.AndroidRevive;
+  clearInterval(reviveTimer);
+  const upd=()=>{
+    const o=(A&&G.mode==='over'&&G.revives<REVIVES_PER_RUN)?A.offer():'NONE';
+    b.style.display=o==='NONE'?'none':'';
+    b.innerHTML=o==='AD'?'ПРОДОЛЖИТЬ ▶<small>смотреть рекламу</small>':'ПРОДОЛЖИТЬ ▶';
+    if(G.mode!=='over')clearInterval(reviveTimer);
+  };
+  upd();reviveTimer=setInterval(upd,1000); /* ролик мог ещё не загрузиться */
+}
+window.htRevive=function(){
+  if(G.mode!=='over')return;
+  clearInterval(reviveTimer);
+  G.revives++;G.hull=1;G.invuln=3.5;G.shield=false;G.hitTaken=true;G.boosting=false;G.dmgPulse=0;G.roll=0;
+  obstacles.forEach(o=>{o.active=false;o.g.visible=false;});
+  bossReset();applyBiome('lane');G.spawnAcc=0;G.nextGap=60;
+  G.lane=1;G.x=0;G.vx=0;G.y=SHIP_BASE;G.vy=0;G.grounded=true;G.sliding=false;
+  shipG.visible=true;shipG.position.set(0,SHIP_BASE,0);shipG.rotation.set(0,0,0);shipG.scale.set(1,1,1);
+  shipShadow.visible=true;if(shipGlow)shipGlow.visible=true;shipLight.intensity=1.6;
+  ensureAudio();engineOn();buildHull();refreshHUD(true);updateBonusRow();
+  G.cdT=0;G.cdStage=-1;setMode('count');
+  $('cdNum').textContent='3';$('cdNum').classList.remove('tick');void $('cdNum').offsetWidth;$('cdNum').classList.add('tick');
+};
 
 /* ═══════════════ PATTERNS (все случайности через seeded RNG) ═══════════════ */
 function freeLane(a,b){return lch([0,1,2].filter(i=>i!==a&&i!==b));}
@@ -3237,7 +3273,9 @@ function shipPhysics(dt){
   const sy=G.sliding?.40:1;shipG.scale.y=damp(shipG.scale.y,sy,16,dt);
   /* banking from lateral velocity */
   const bank=clamp(-G.vx*.052,-.72,.72);
-  G.bankS=damp(G.bankS||0,bank,12,dt);G.roll=damp(G.roll||0,0,5,dt);shipG.rotation.z=G.bankS+G.roll;
+  G.bankS=damp(G.bankS||0,bank,12,dt);G.roll=damp(G.roll||0,0,5,dt);/* крен не больше, чем позволяет высота: кончик крыла не уходит под дорогу */
+  const maxRoll=Math.asin(clamp((G.y-.14)/WING_HALF,0,1));
+  shipG.rotation.z=clamp(G.bankS+G.roll,-maxRoll,maxRoll);
   shipG.rotation.y=damp(shipG.rotation.y,bank*.42,10,dt);
   const pitch=G.grounded?(G.sliding?.16:0):clamp(-G.vy*.038,-.5,.5);
   shipG.rotation.x=damp(shipG.rotation.x,pitch,12,dt);
@@ -3290,6 +3328,7 @@ function nearMiss(o,sx,z){
   const b=32*G.mult;addScore(b);addHeat(2);gainBoost(4);
   G.near++;missionProgress('near',1);popup('ВПРИТИРКУ +'+b,'p-risk');SFX.risk();
   burst(o.x+(sx>o.x?1.4:-1.4),1.4,z,7,[0xffd75e,0xffffff],5,.4,1.8,3);
+  sparks(sx+(o.x>sx?WING_HALF:-WING_HALF),G.y,-.2,18,{speed:[4,12],life:[.2,.5],grav:14});
   if(G.btCd<=0&&!RM){G.bt=.16;G.btCd=.8;G.fovKick=Math.max(G.fovKick,5);SFX.whoosh();}
 }
 let ringHinted=false;
@@ -3395,7 +3434,8 @@ function collisions(){
 function runSim(dt){
   const D=DIFFS[diffKey];
   const slowK=G.slow>0?.52:1;
-  G.speed=Math.min(D.max,D.base+G.dist*(D.max-D.base)/2700);
+  /* до 2700 м — прежний разгон до D.max, дальше скорость растёт всё время, без потолка */
+  G.speed=G.dist<2700?D.base+G.dist*(D.max-D.base)/2700:D.max+8*Math.sqrt((G.dist-2700)/1000);
   if(G.boosting){G.boost-=27*dt;if(G.boost<=0){G.boost=0;G.boosting=false;SFX.boostOff();}}
   G.effSpeed=G.speed*(G.boosting?1.52:1)*slowK;
   const dz=G.effSpeed*dt;
@@ -3581,7 +3621,7 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('.panel,.mpanel,.
 function bindBtn(id,fn){$(id).addEventListener('click',()=>{ensureAudio();SFX.click();fn();});}
 bindBtn('btnStart',()=>{dailyRun=false;startRun();});
 bindBtn('btnDaily',()=>{dailyRun=true;startRun();});
-bindBtn('btnAgain',startRun);bindBtn('btnRestartP',startRun);
+bindBtn('btnAgain',startRun);bindBtn('btnRevive',()=>{if(window.AndroidRevive)AndroidRevive.revive();});bindBtn('btnRestartP',startRun);
 bindBtn('btnResume',doResume);bindBtn('btnMenuP',toMenu);bindBtn('btnMenuO',toMenu);bindBtn('btnPause',doPause);
 $('btnMute').addEventListener('click',()=>{ensureAudio();setMute(!muted);SFX.click();});
 $('btnMuteM').addEventListener('click',()=>{ensureAudio();setMute(!muted);SFX.click();});

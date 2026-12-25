@@ -164,16 +164,15 @@ private class GrainType(
     val grainR: Float,       // радиус «зёрнышка», dp
     val reposeDeg: Float,    // угол естественного откоса, градусы
     val pourAtDeg: Float,    // наклон банки, при котором крупа начинает сыпаться
-    val flowPerSec: Float,   // скорость пересыпания (доля банки в секунду при полном наклоне)
     val particlesPerJar: Int // сколько зёрен визуально «в одной банке»
 )
 
 private val GRAIN_TYPES = listOf(
-    GrainType("Песок", 0, Color(0xFFEACB86), Color(0xFFB98F3A), Color(0xFFF7E7B8), Color(0xFFE6C27A), true, 1.4f, 34f, 40f, 0.32f, 800),
-    GrainType("Рис", 1, Color(0xFFFDF6E3), Color(0xFFCFC6A0), Color(0xFFFFFFFF), Color(0xFFAED581), false, 2.4f, 32f, 38f, 0.28f, 380),
-    GrainType("Гречка", 2, Color(0xFF96603A), Color(0xFF59331B), Color(0xFFB07B4F), Color(0xFF9E7B52), false, 2.2f, 31f, 38f, 0.28f, 480),
-    GrainType("Горох", 3, Color(0xFF93C960), Color(0xFF4E7F26), Color(0xFFC4E39A), Color(0xFFA5D6A7), false, 4.2f, 24f, 34f, 0.20f, 200),
-    GrainType("Чечевица", 4, Color(0xFFE06A48), Color(0xFF9E3520), Color(0xFFF0937A), Color(0xFFEF9A73), false, 3.2f, 28f, 36f, 0.24f, 280)
+    GrainType("Песок", 0, Color(0xFFEACB86), Color(0xFFB98F3A), Color(0xFFF7E7B8), Color(0xFFE6C27A), true, 1.4f, 34f, 40f, 800),
+    GrainType("Рис", 1, Color(0xFFFDF6E3), Color(0xFFCFC6A0), Color(0xFFFFFFFF), Color(0xFFAED581), false, 2.4f, 32f, 38f, 380),
+    GrainType("Гречка", 2, Color(0xFF96603A), Color(0xFF59331B), Color(0xFFB07B4F), Color(0xFF9E7B52), false, 2.2f, 31f, 38f, 480),
+    GrainType("Горох", 3, Color(0xFF93C960), Color(0xFF4E7F26), Color(0xFFC4E39A), Color(0xFFA5D6A7), false, 4.2f, 24f, 34f, 200),
+    GrainType("Чечевица", 4, Color(0xFFE06A48), Color(0xFF9E3520), Color(0xFFF0937A), Color(0xFFEF9A73), false, 3.2f, 28f, 36f, 280)
 )
 
 // ============================================================================
@@ -183,6 +182,7 @@ private val GRAIN_TYPES = listOf(
 private const val COLS = 26           // столбиков рельефа крупы в банке
 private const val TCOLS = 64          // столбиков рельефа крупы на столе
 private const val JARS = 3            // сколько банк на столе
+private const val POUR_SECONDS = 2f // полная банка пересыпается за это время
 private const val MAX_TILT_DEG = 68f // наклон банки по умолчанию (одиночный тап)
 private val DEG2RAD = (PI / 180.0).toFloat()
 private val RAD2DEG = 57.29578f
@@ -263,6 +263,7 @@ private class FallingGrain(
     val r: Float,        // радиус, px
     val shade: Float,    // 0..1 — оттенок зерна
     var bounces: Int,    // сколько раз подпрыгнуло
+    var target: Int = -1, // банка, в которую летит зерно: мимо не промахивается
     val golden: Boolean = false // пасхалка: редкое золотое зёрнышко
 )
 
@@ -287,7 +288,10 @@ private class JarState {
     var tilt = 0f        // 0..1(+) — пружинная анимация наклона
     var tiltVel = 0f
     var level = 0f       // уровень крупы в поднятой банке, 0..1
-    var hoverX = 0f       // x зависания (управляется свайпом); при tilt→0 банка съезжает к базе
+    var hoverX = 0f       // x зависания (свайп или цель); при lift→0 банка съезжает к базе
+    var goalX = 0f        // куда банка плавно едет после тапа по цели
+    var lift = 0f         // 0..1 — банка поднята (прямо, без наклона)
+    var liftVel = 0f
     var dir = 1f         // −1..+1, пружинно анимируется
     var dirVel = 0f
     val heights = FloatArray(COLS)
@@ -327,6 +331,7 @@ private class PourWorld(val dp: Float) {
     val tableHeights = FloatArray(TCOLS) // кучки крупы на столе
     var lifted = -1          // индекс поднятой банки, -1 — все на столе
     var pouring = false
+    var aim = -1             // банка-цель: пока её нет, поднятая банка стоит прямо и не сыплет
     var dragging = false     // пользователь тянет поднятую банку
     var tiltBoost = 0f       // добавка наклона от вертикального свайпа
 
@@ -396,9 +401,9 @@ private class PourWorld(val dp: Float) {
         jars[1].setFlat(0f, 2)
         jars[2].setFlat(0f, 3)
         jars[0].dir = 1f; jars[1].dir = 1f; jars[2].dir = -1f
-        for (j in jars) { j.tilt = 0f; j.tiltVel = 0f; j.dirVel = 0f; j.happy = 0f; j.boing = -1f }
+        for (j in jars) { j.tilt = 0f; j.tiltVel = 0f; j.lift = 0f; j.liftVel = 0f; j.dirVel = 0f; j.happy = 0f; j.boing = -1f }
         for (i in tableHeights.indices) tableHeights[i] = 0f
-        lifted = -1; pouring = false; dragging = false; tiltBoost = 0f
+        lifted = -1; pouring = false; aim = -1; dragging = false; tiltBoost = 0f
         grains.clear(); confetti.clear(); puffs.clear()
         emitAcc = 0f; starPhase = -1f; starAt = -1
         heapPulse = 0f; rainbowT = -1f
@@ -429,10 +434,10 @@ private class PourWorld(val dp: Float) {
     private fun liftY() = floorY - jh - 30f * dp
 
     /** Позиция центра банки: на столе — база; поднятая — зависание.
-     *  Интерполяция идёт по tilt, поэтому при опускании банка плавно
+     *  Интерполяция идёт по lift, поэтому при опускании банка плавно
      *  съезжает с неба обратно на своё место, без телепортации. */
     fun center(i: Int): Offset {
-        val e = jars[i].tilt.coerceIn(0f, 1f)
+        val e = jars[i].lift.coerceIn(0f, 1f)
         val fromX = baseCx(i); val fromY = baseCy()
         return Offset(fromX + (jars[i].hoverX - fromX) * e, fromY + (liftY() - fromY) * e)
     }
@@ -440,6 +445,22 @@ private class PourWorld(val dp: Float) {
     fun offset(i: Int): Offset {
         val c = center(i)
         return Offset(c.x - baseCx(i), c.y - baseCy())
+    }
+
+    /** Где зависнуть банке [i], чтобы её губа оказалась над горлышком банки [j]. */
+    private fun aimX(i: Int, j: Int): Float {
+        val side = if (baseCx(j) > baseCx(i)) 1f else -1f
+        return baseCx(j) - side * (jw * 0.30f * cos(maxTiltRad) + jh / 2f * sin(maxTiltRad))
+    }
+
+    private fun setAim(j: Int) {
+        if (j == aim) return
+        aim = j
+        stopPouring()
+    }
+
+    private fun stopPouring() {
+        if (pouring) { pouring = false; onEvent("pourStop") }
     }
 
     /** Знак угла — направление наклона (для средней банки — плавное). */
@@ -517,6 +538,8 @@ private class PourWorld(val dp: Float) {
                     lifted = best
                     jars[best].level = vol
                     jars[best].hoverX = baseCx(best)
+                    jars[best].goalX = baseCx(best)
+                    aim = -1
                     jars[best].boing = 0f // «сочность»: упругий squash-stretch
                     onEvent("lift")
                 } else {
@@ -529,18 +552,16 @@ private class PourWorld(val dp: Float) {
                 handled = true
                 lowerLifted(); onEvent("lower")
             } else {
-                // тап по любой другой банке тоже запускает пересыпание
+                // тап по другой банке — поднятая едет к ней, наклоняется и сыплет
                 for (j in jars.indices) {
-                    if (j != i && hitBase(j, p) && !pouring) {
+                    if (j != i && hitBase(j, p)) {
                         handled = true
-                        pouring = true
-                        emitAcc = 0f
-                        shake = 0.16f; shakeJar = i // микро-встряска при старте
-                        if (Random.nextFloat() < 0.10f) { rainbowT = time; onEvent("rainbow") }
-                        lastLandJar = j
-                        lastLandX = baseCx(j)
-                        lastLandY = floorY - jh * 0.3f
-                        onEvent("pourStart")
+                        if (jars[j].volume() >= 0.995f) {
+                            shake = 0.5f; shakeJar = j; onEvent("empty")
+                        } else {
+                            setAim(j)
+                            jars[i].goalX = aimX(i, j)
+                        }
                         break
                     }
                 }
@@ -649,16 +670,27 @@ private class PourWorld(val dp: Float) {
     fun dragBy(dx: Float, dy: Float) {
         if (dragging && lifted >= 0 && w > 0f) {
             jars[lifted].hoverX = (jars[lifted].hoverX + dx).coerceIn(w * 0.12f, w * 0.88f)
-            tiltBoost = (tiltBoost - dy / (h * 0.35f)).coerceIn(-0.45f, 0.20f)
+            jars[lifted].goalX = jars[lifted].hoverX
+            tiltBoost = (tiltBoost - dy / (h * 0.35f)).coerceIn(-0.25f, 0.18f)
+            // Цель выбирается сама, когда банку подвели к другой; отвели — струя прекращается.
+            var near = -1
+            var best = jw * 0.55f
+            for (j in jars.indices) if (j != lifted && jars[j].volume() < 0.995f) {
+                val d = abs(jars[lifted].hoverX - aimX(lifted, j))
+                if (d < best) { best = d; near = j }
+            }
+            setAim(near)
         }
     }
 
     fun dragEnd() {
+        if (dragging && lifted >= 0 && aim >= 0) jars[lifted].goalX = aimX(lifted, aim)
         dragging = false
     }
 
     private fun lowerLifted() {
         pouring = false
+        aim = -1
         tiltBoost = 0f
         dragging = false
         rainbowT = -1f
@@ -699,16 +731,8 @@ private class PourWorld(val dp: Float) {
 
     // ---------------------------------------------------------------- физика
 
-    /** Скорость потока (доля банки в секунду) при данном угле и остатке крупы. */
-    private fun flowAt(angleDeg: Float, srcLevel: Float): Float {
-        val t = type
-        if (angleDeg < t.pourAtDeg) return 0f
-        val k = ((angleDeg - t.pourAtDeg) / (80f - t.pourAtDeg)).coerceIn(0f, 1f)
-        val head = 0.35f + 0.65f * srcLevel.coerceIn(0f, 1f) // чем меньше крупы, тем слабее струя
-        val sputter = 0.85f + 0.15f * sin(time * 11f) * sin(time * 5.3f) // живое «шуршание»
-        val calm = 1f - 0.35f * nightMix // ночью крупа льётся медленнее
-        return t.flowPerSec * (0.25f + 0.75f * k * k) * head * sputter * calm
-    }
+    /** Скорость потока (доля банки в секунду): полная банка — ровно за [POUR_SECONDS]. */
+    private fun flowAt(angleDeg: Float): Float = if (angleDeg < type.pourAtDeg) 0f else 1f / POUR_SECONDS
 
     /** Максимальный перепад между соседними столбиками (угол откоса). */
     private fun jarMaxDiff(): Float {
@@ -767,6 +791,7 @@ private class PourWorld(val dp: Float) {
         val srcIdx = lifted
         if (jars[srcIdx].level <= 0.004f) jars[srcIdx].level = 0f
         pouring = false
+        aim = -1
         tiltBoost = 0f
         dragging = false
         rainbowT = -1f
@@ -860,7 +885,15 @@ private class PourWorld(val dp: Float) {
         // Пружинный наклон: плавный подъём с лёгким overshoot.
         for (i in jars.indices) {
             val j = jars[i]
-            val target = if (lifted == i) (1f + tiltBoost).coerceIn(0.50f, 1.18f) else 0f
+            // Сначала банка поднимается прямо; наклоняется только над выбранной целью.
+            val liftT = if (lifted == i) 1f else 0f
+            j.liftVel += (liftT - j.lift) * 120f * dt
+            j.liftVel *= max(0f, 1f - 14f * dt)
+            j.lift = (j.lift + j.liftVel * dt).coerceIn(0f, 1.05f)
+            if (lifted == i && !dragging) j.hoverX += (j.goalX - j.hoverX) * min(1f, 9f * dt)
+            val over = lifted == i && aim >= 0 && aim != i && j.lift > 0.85f &&
+                abs(j.hoverX - aimX(i, aim)) < jw * 0.6f
+            val target = if (over) (1f + tiltBoost).coerceIn(0.75f, 1.18f) else 0f
             j.tiltVel += (target - j.tilt) * 120f * dt
             j.tiltVel *= max(0f, 1f - 14f * dt)
             j.tilt += j.tiltVel * dt
@@ -870,7 +903,9 @@ private class PourWorld(val dp: Float) {
 
             // Направление наклона: крайние банки льют к центру, средняя —
             // разворачивается туда, куда её тянут (с гистерезисом от дрожи).
-            val dirT = when (i) {
+            val dirT = if (lifted == i && aim >= 0 && aim != i) {
+                if (baseCx(aim) > baseCx(i)) 1f else -1f
+            } else when (i) {
                 0 -> 1f
                 2 -> -1f
                 else -> when {
@@ -886,7 +921,9 @@ private class PourWorld(val dp: Float) {
 
         // Наклонился достаточно — крупа потекла сама (прямая причинность).
         // ВАЖНО: |угол| — иначе правая банка (наклон влево) не льётся.
-        if (lifted >= 0 && !pouring && abs(angleDeg(lifted)) >= type.pourAtDeg) {
+        if (lifted >= 0 && !pouring && aim >= 0 && abs(angleDeg(lifted)) >= type.pourAtDeg &&
+            abs(lipPos(lifted).x - baseCx(aim)) < jw * 0.45f
+        ) {
             pouring = true
             emitAcc = 0f
             shake = 0.16f; shakeJar = lifted // микро-встряска при старте
@@ -894,7 +931,7 @@ private class PourWorld(val dp: Float) {
                 rainbowT = time
                 onEvent("rainbow")
             }
-            lastLandJar = nearestOther(lifted, lipPos(lifted).x)
+            lastLandJar = aim
             lastLandX = baseCx(lastLandJar)
             lastLandY = floorY - jh * 0.3f
             onEvent("pourStart")
@@ -903,25 +940,30 @@ private class PourWorld(val dp: Float) {
         // Поток.
         if (pouring && lifted >= 0) {
             val src = jars[lifted]
-            val flow = flowAt(abs(angleDeg(lifted)), src.level)
+            val flow = flowAt(abs(angleDeg(lifted)))
             if (flow > 0f) {
                 val amt = min(flow * dt, src.level)
                 if (amt > 0f) {
                     src.level = max(0f, src.level - amt)
                     emitAcc += amt * type.particlesPerJar
                     val lip = lipPos(lifted)
-                    val s = jars[lifted].dir
+                    val innerW = jw - 8f * dp
+                    val drop = max(20f * dp, surfaceY(aim, baseCx(aim)) - lip.y)
+                    val fall = sqrt(2f * drop / (1700f * dp))
                     while (emitAcc >= 1f) {
                         emitAcc -= 1f
+                        val gx = lip.x + (Random.nextFloat() - 0.5f) * 7f * dp
+                        val tx = baseCx(aim) + (Random.nextFloat() - 0.5f) * innerW * 0.5f
                         grains.add(
                             FallingGrain(
-                                x = lip.x + (Random.nextFloat() - 0.5f) * 7f * dp,
+                                x = gx,
                                 y = lip.y + Random.nextFloat() * 4f * dp,
-                                vx = s * (35f + Random.nextFloat() * 65f) * dp * (0.35f + jars[lifted].tilt * 0.65f),
+                                vx = (tx - gx) / fall,
                                 vy = (Random.nextFloat() * 30f - 8f) * dp,
                                 r = type.grainR * dp * (0.8f + Random.nextFloat() * 0.5f),
                                 shade = Random.nextFloat(),
                                 bounces = 0,
+                                target = aim,
                                 golden = Random.nextFloat() < 0.007f // пасхалка!
                             )
                         )
@@ -944,12 +986,18 @@ private class PourWorld(val dp: Float) {
             p.x += p.vx * dt
             p.y += p.vy * dt
             var landed = false
+            if (p.target >= 0 && p.y > floorY - jh - 6f * dp) {
+                val half = (jw - 8f * dp) * 0.44f
+                p.x = p.x.coerceIn(baseCx(p.target) - half, baseCx(p.target) + half)
+            }
             for (j in jars.indices) {
+                if (p.target >= 0 && j != p.target) continue
                 if (j == lifted) continue // поднятая банка в воздухе — в неё не сыпем
                 val sy = surfaceY(j, p.x)
                 if (sy > 0f && p.y >= sy) {
                     if (jars[j].volume() >= 0.995f) {
                         // Банка полна: зерно скатывается с горки наружу — на стол.
+                        p.target = -1
                         val away = if (p.x < baseCx(j)) -1f else 1f
                         p.vx = away * (60f + Random.nextFloat() * 90f) * dp
                         if (p.vy > 250f * dp) {
@@ -1052,7 +1100,8 @@ private class PourWorld(val dp: Float) {
     /** Индекс банки-подсказки (−1 — не показывать): куда тапнуть/потянуть. */
     fun hint(): Int {
         return when {
-            lifted >= 0 && !pouring -> lifted
+            lifted >= 0 && !pouring && aim < 0 -> jars.indices.filter { it != lifted && jars[it].volume() < 0.995f }
+                .minByOrNull { abs(baseCx(it) - baseCx(lifted)) } ?: -1
             lifted == -1 -> {
                 var full = -1
                 var fv = 0.03f
@@ -1340,8 +1389,8 @@ private fun DrawScope.drawHeap(world: PourWorld, type: GrainType) {
 
 /** Тень под банкой: остаётся на столе под банкой и тает при подъёме. */
 private fun DrawScope.drawJarShadow(world: PourWorld, i: Int, dp: Float) {
-    val cx = if (world.jars[i].tilt > 0.02f) world.jars[i].hoverX else world.baseCx(i)
-    val e = world.jars[i].tilt.coerceIn(0f, 1f)
+    val cx = if (world.jars[i].lift > 0.02f) world.jars[i].hoverX else world.baseCx(i)
+    val e = world.jars[i].lift.coerceIn(0f, 1f)
     val a = 0.18f * (1f - 0.55f * e)
     val r = world.jw * (0.75f - 0.25f * e)
     val c = Offset(cx, world.floorY - 2f * dp)
@@ -1800,6 +1849,7 @@ fun GrainPouringScreen(
         // ──────────────────────────────────────────────────────────────────
         when (ev) {
             "lift" -> { world.everLifted++; soundManager.playFxRaw("grain_lift", 0.6f); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            "pourStop" -> stopPour()
             "lower" -> { stopPour(); soundManager.playFxRaw("grain_lower", 0.7f) }
             "empty" -> soundManager.playFxRaw("grain_spill", 0.8f)
             "pourStart" -> { stopPour(); loopHandle = soundManager.startLoop("grain_pour_" + GRAIN_SOUND_KEYS[world.typeIdx.coerceIn(0, GRAIN_SOUND_KEYS.lastIndex)]) }

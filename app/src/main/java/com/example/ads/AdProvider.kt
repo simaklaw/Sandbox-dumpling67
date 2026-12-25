@@ -5,7 +5,8 @@ import android.app.Activity
 enum class AdTrigger { LAUNCH, EXIT }
 
 /** APP_OPEN — при входе в приложение (главный экран), INTERSTITIAL — после выхода из игры. */
-enum class AdFormat { APP_OPEN, INTERSTITIAL }
+/** REWARDED — только по нажатию на кнопку «продолжить за рекламу» после гибели в игре. */
+enum class AdFormat { APP_OPEN, INTERSTITIAL, REWARDED }
 
 /**
  * Источник рекламы (Яндекс или заглушка). Решение «показывать ли» принимает [AdManager]; провайдер лишь сообщает,
@@ -24,6 +25,12 @@ interface AdProvider {
      * [onFinished] — закрыта или не показалась.
      */
     fun show(activity: Activity, format: AdFormat, onShown: () -> Unit, onFinished: () -> Unit)
+
+    /** Подгрузить ролик «за продолжение». */
+    fun preloadRewarded(activity: Activity) {}
+
+    /** Показать ролик. [onFinished] получает true, только если просмотр засчитан. */
+    fun showRewarded(activity: Activity, onShown: () -> Unit, onFinished: (rewarded: Boolean) -> Unit) = onFinished(false)
 }
 
 /** Рекламы нет: если SDK выключен (`ADS_ENABLED=false`) и во всех тестах. */

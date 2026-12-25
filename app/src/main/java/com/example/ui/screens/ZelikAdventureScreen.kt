@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ads.AdConfig
+import com.example.ads.Revive
+import com.example.ads.ReviveOffer
+import kotlinx.coroutines.delay
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
 import androidx.compose.foundation.Canvas
@@ -468,6 +472,7 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
     fun startLevel(n: Int) {
         level = n
         levelDone = false
+        revives = 0
         val rng = Random(n * 1337 + Random.nextInt(99999))
         levelLength = 8200f + n * 1500f
         arenaLeft = levelLength - 700f
@@ -708,6 +713,17 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
         hp = PLAYER_MAX_HP
         camX = px - vw / 2f
         camY = py - vh * 0.6f
+    }
+
+    /** Продолжений после гибели на этом уровне (не больше [AdConfig.REVIVES_PER_RUN]). */
+    var revives = 0
+        private set
+
+    /** Вернуться в бой с одной жизнью с того же места: враги и монеты остаются как были. */
+    fun revive() {
+        revives++
+        lives = 1
+        respawn()
     }
 
     fun restartLevel() {
@@ -2540,6 +2556,7 @@ fun ZelikAdventureScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
+    LaunchedEffect(Unit) { Revive.prepare(context) }
     val density = LocalDensity.current.density
     val frames = rememberZFrames()
     val fireA = rememberFireA()
@@ -2906,6 +2923,26 @@ fun ZelikAdventureScreen(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
+                    // продолжение после гибели: за просмотр рекламы (без рекламы, если она отключена покупкой)
+                    var offer by remember { mutableStateOf(ReviveOffer.NONE) }
+                    LaunchedEffect(won) {
+                        while (!won) {
+                            offer = Revive.offer(context)
+                            delay(1000) // ролик мог ещё не загрузиться
+                        }
+                    }
+                    if (!won && offer != ReviveOffer.NONE && (world?.revives ?: 0) < AdConfig.REVIVES_PER_RUN) {
+                        KitLongButton(
+                            R.drawable.ui_btn_long_green,
+                            if (offer == ReviveOffer.AD) "Продолжить (реклама)" else "Продолжить ▶",
+                            210.dp, 13.sp
+                        ) {
+                            Revive.run(context) {
+                                world?.revive()
+                                screen = ZScreen.PLAY
+                            }
+                        }
+                    }
                     KitLongButton(R.drawable.ui_btn_long_green, if (won) "Дальше ▶" else "Ещё раз ↻", 160.dp, 14.sp) {
                         val cur = world
                         if (cur != null) {

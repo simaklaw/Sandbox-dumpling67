@@ -2,6 +2,9 @@ package com.example.ads
 
 enum class SkipReason { ADS_REMOVED, NO_PROVIDER, OFFLINE, TOO_EARLY, COOLDOWN, DAILY_LIMIT, HOME_DAILY_LIMIT, PROBABILITY }
 
+/** NONE — продолжения нет (нет сети или ролик не загружен), AD — за просмотр рекламы, FREE — реклама отключена. */
+enum class ReviveOffer { NONE, AD, FREE }
+
 sealed interface AdDecision {
     data class Show(val format: AdFormat) : AdDecision
     data class Skip(val reason: SkipReason) : AdDecision
@@ -20,7 +23,8 @@ interface AdStateStore {
  * Единая точка решений о показе рекламы. Не показывает: при купленном `remove_ads`, без провайдера, офлайн,
  * в первые запуски, чаще кулдауна, сверх дневного лимита, на главном чаще раза в сутки, при выходе из игры —
  * с вероятностью [AdConfig.EXIT_PROBABILITY]. Показ в игровой комнате и «при успехе» не предусмотрен вообще:
- * есть только два триггера, оба вне игрового процесса.
+ * есть только два триггера, оба вне игрового процесса. Отдельно — ролик за продолжение после гибели
+ * (только по нажатию кнопки, см. [reviveOffer]).
  */
 class AdManager(
     private val store: AdStateStore,
@@ -34,6 +38,31 @@ class AdManager(
     /** Вызывать один раз за запуск процесса (из `onCreate`): считает запуски. */
     fun onAppLaunch() {
         store.launchCount = store.launchCount + 1
+    }
+
+    /**
+     * Что предложить после гибели. Это добровольный показ по кнопке, поэтому суточный лимит и пауза между показами
+     * на него не действуют. Купившим `remove_ads` продолжение достаётся без рекламы.
+     */
+    fun reviveOffer(): ReviveOffer = when {
+        adsRemoved() -> ReviveOffer.FREE
+        online() && provider.isAvailable(AdFormat.REWARDED) -> ReviveOffer.AD
+        else -> ReviveOffer.NONE
+    }
+
+    /** Подгрузка ролика заранее; в самый первый запуск приложения рекламы нет. */
+    fun preloadRewarded(activity: android.app.Activity) {
+        if (adsRemoved() || !online() || store.launchCount <= 1) return
+        provider.preloadRewarded(activity)
+    }
+
+    /** [onGranted] вызывается только после засчитанного просмотра. Сразу после ролика реклама при выходе не показывается. */
+    fun showRewarded(activity: android.app.Activity, onGranted: () -> Unit) {
+        if (reviveOffer() != ReviveOffer.AD) return
+        provider.showRewarded(activity, onShown = { store.lastShownMs = now() }, onFinished = { rewarded ->
+            if (rewarded) onGranted()
+            preloadRewarded(activity)
+        })
     }
 
     fun decide(trigger: AdTrigger): AdDecision {

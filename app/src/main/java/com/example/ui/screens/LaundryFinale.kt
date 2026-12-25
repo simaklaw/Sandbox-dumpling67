@@ -62,7 +62,7 @@ private const val HANG_STEP = 0.25f
 private const val FLY_FROM = 2.6f
 private const val FLY_STEP = 0.36f
 private const val FLY_DUR = 0.7f
-private const val PARTY_AT = 5.6f
+internal const val PARTY_AT = 5.6f
 private const val BUTTON_AT = 8.0f
 private const val AUTO_END = 24f
 

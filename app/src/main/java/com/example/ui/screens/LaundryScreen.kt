@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.shared.LoopHandle
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
 import android.content.Context
@@ -231,7 +232,8 @@ private fun lwEase(t: Float): Float { val k = t.coerceIn(0f, 1f); return k * k *
 @Composable
 fun LaundryScreen(
     repository: GameRepository,
-    soundPlayer: SoundEffectPlayer
+    soundPlayer: SoundEffectPlayer,
+    onParty: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
@@ -245,7 +247,7 @@ fun LaundryScreen(
                 "lw2_kiss", "wl_drop", "wl_open", "wl_pin", "wl_pop", "wl_pop2", "wl_powder",
                 "wl_sparkle", "wl_splash", "wl_wash", "wl_win", "fanfare_short",
                 *(1..8).map { "xyl_$it" }.toTypedArray(), *(1..6).map { "bw_pop_$it" }.toTypedArray(),
-                "lw2_drop", "lw2_open", "lw2_pin", "lw2_powder", "lw2_start", "lw2_stain", "lw2_success", "lw2_reward", "lw2_wash_loop"
+                "lw2_drop", "lw2_open", "lw2_pin", "lw2_powder", "lw2_start", "lw2_stain", "lw2_success", "lw2_reward", "lw2_wash_loop", "lw_party_loop"
             )
         )
     }
@@ -1140,6 +1142,23 @@ fun LaundryScreen(
 
         // финал: бельё в корзину и праздник втроём
         if (uiStage == ST_DONE) {
+            // танец идёт под свою музыку, даже если фоновая выключена; фоновую на это время глушим
+            val party by rememberUpdatedState(onParty)
+            var music by remember { mutableStateOf<LoopHandle?>(null) }
+            DisposableEffect(Unit) {
+                onDispose {
+                    music?.let { sm.stopLoop(it) }
+                    party(false)
+                }
+            }
+            LaunchedEffect(Unit) {
+                delay((PARTY_AT * 1000).toLong())
+                party(true)
+                while (true) {
+                    if (music?.let { sm.isLoopActive(it) } != true) music = sm.startLoop("lw_party_loop")
+                    delay(400)
+                }
+            }
             LaundryFinale(
                 kinds = remember { m.items.map { it.kind } },
                 washed = washed,

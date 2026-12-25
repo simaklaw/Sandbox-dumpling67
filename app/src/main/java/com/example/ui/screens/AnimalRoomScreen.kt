@@ -58,9 +58,9 @@ data class AnimalSoundCardItem(
 
 private val AR_COW = AnimalSoundCardItem("animal_cow", "Коровка", "voice_name_cow", R.drawable.ra_cow, listOf("ar_moo", "ar_moo2"), Color(0xFFE8F5E9), Color(0xFF81C784))
 private val AR_DOG = AnimalSoundCardItem("animal_dog", "Собачка", "voice_name_dog", R.drawable.ra_dog, listOf("ar_bark"), Color(0xFFFFF8E1), Color(0xFFFFB300))
-private val AR_CAT = AnimalSoundCardItem("animal_cat", "Кошечка", "voice_name_cat", R.drawable.ra_cat, listOf("ar_meow", "ar_mwa"), Color(0xFFFBE9E7), Color(0xFFFF8A65))
+private val AR_CAT = AnimalSoundCardItem("animal_cat", "Кошечка", "voice_name_cat", R.drawable.ra_cat, listOf("ar_meow"), Color(0xFFFBE9E7), Color(0xFFFF8A65))
 private val AR_PIG = AnimalSoundCardItem("animal_pig", "Свинка", "voice_name_pig", R.drawable.ra_pig, listOf("ar_oink1", "ar_oink2", "ar_oink3", "ar_squeal"), Color(0xFFFCE4EC), Color(0xFFF48FB1))
-private val AR_SHEEP = AnimalSoundCardItem("animal_sheep", "Барашек", "voice_name_sheep", R.drawable.ra_sheep, listOf("ar_baa", "ar_baa2", "ar_lamb"), Color(0xFFE0F2F1), Color(0xFF80CBC4))
+private val AR_SHEEP = AnimalSoundCardItem("animal_sheep", "Барашек", "voice_name_sheep", R.drawable.ra_sheep, listOf("ar_baa", "ar_baa2"), Color(0xFFE0F2F1), Color(0xFF80CBC4))
 private val AR_GOAT = AnimalSoundCardItem("animal_goat", "Козочка", "voice_name_sheep", R.drawable.ra_goat, listOf("ar_bleat"), Color(0xFFECEFF1), Color(0xFF90A4AE))
 private val AR_CHICK = AnimalSoundCardItem("animal_chick", "Цыплёнок", "voice_name_chick", R.drawable.ra_chicken, listOf("ar_peeps"), Color(0xFFFFFDE7), Color(0xFFFFCA28))
 private val AR_ZEBRA = AnimalSoundCardItem("animal_horse", "Зебра", "voice_name_cow", R.drawable.ra_zebra, listOf("ar_whinny"), Color(0xFFEFEBE9), Color(0xFFA1887F))
@@ -69,8 +69,8 @@ val FULL_ANIMAL_SOUND_LIST = listOf(AR_COW, AR_DOG, AR_CAT, AR_PIG, AR_SHEEP, AR
 
 
 private val AR_ALL_SOUNDS = listOf(
-    "ar_moo", "ar_moo2", "ar_bark", "ar_meow", "ar_mwa", "ar_oink1", "ar_oink2", "ar_oink3", "ar_squeal",
-    "ar_baa", "ar_baa2", "ar_lamb", "ar_bleat", "ar_peeps", "ar_whinny"
+    "ar_moo", "ar_moo2", "ar_bark", "ar_meow", "ar_oink1", "ar_oink2", "ar_oink3", "ar_squeal",
+    "ar_baa", "ar_baa2", "ar_bleat", "ar_peeps", "ar_whinny"
 )
 
 /**

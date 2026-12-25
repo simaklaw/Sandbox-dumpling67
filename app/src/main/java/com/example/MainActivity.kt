@@ -425,7 +425,11 @@ fun MainAppScreen(
                                     35 -> SharkChaseScreen(repository = repository, soundPlayer = soundPlayer)
                                     36 -> VeggieCuttingScreen(repository = repository, soundPlayer = soundPlayer)
                                     37 -> KastrulyaScreen(repository = repository, soundPlayer = soundPlayer)
-                                    38 -> LaundryScreen(repository = repository, soundPlayer = soundPlayer)
+                                    38 -> LaundryScreen(
+                                        repository = repository,
+                                        soundPlayer = soundPlayer,
+                                        onParty = { on -> if (on) viewModel.musicManager.hold("laundry") else viewModel.musicManager.unhold("laundry") }
+                                    )
                                     39 -> {
                                         // Колыбелька играет свою колыбельную: фоновую мелодию на это время ставим на паузу
                                         DisposableEffect(Unit) {

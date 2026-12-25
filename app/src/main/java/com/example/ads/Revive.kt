@@ -1,16 +1,18 @@
 package com.example.ads
 
 import android.content.Context
+import com.example.shared.ReviveGate
+import com.example.shared.ReviveOffer
 
-/** Продолжение после гибели для игр: что предложить и как выдать. Все решения принимает [AdManager]. */
-object Revive {
-    fun prepare(context: Context) {
+/** Продолжение после гибели через рекламу: все решения принимает [AdManager]. */
+class AdReviveGate(private val context: Context) : ReviveGate {
+    override fun prepare() {
         context.findActivity()?.let { AdServices.manager(it).preloadRewarded(it) }
     }
 
-    fun offer(context: Context): ReviveOffer = AdServices.manager(context).reviveOffer()
+    override fun offer(): ReviveOffer = AdServices.manager(context).reviveOffer()
 
-    fun run(context: Context, onGranted: () -> Unit) {
+    override fun run(onGranted: () -> Unit) {
         val activity = context.findActivity() ?: return
         val manager = AdServices.manager(activity)
         when (manager.reviveOffer()) {

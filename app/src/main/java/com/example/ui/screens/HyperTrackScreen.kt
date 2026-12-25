@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.example.ads.Revive
+import com.example.shared.LocalReviveGate
 import com.example.audio.SoundEffectPlayer
 import com.example.data.GameRepository
 import java.io.ByteArrayInputStream
@@ -39,7 +39,8 @@ fun HyperTrackScreen(
     soundPlayer: SoundEffectPlayer
 ) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { Revive.prepare(context) }
+    val reviveGate = LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
 
     WebGameHost("Гипертрасса", Color(0xFF72F5FF)) { ready ->
         WebView(context).apply {
@@ -56,11 +57,11 @@ fun HyperTrackScreen(
             val web = this
             addJavascriptInterface(object {
                 @JavascriptInterface
-                fun offer(): String = Revive.offer(context).name
+                fun offer(): String = reviveGate.offer().name
 
                 @JavascriptInterface
                 fun revive() {
-                    web.post { Revive.run(context) { web.post { web.evaluateJavascript("window.htRevive&&htRevive()", null) } } }
+                    web.post { reviveGate.run { web.post { web.evaluateJavascript("window.htRevive&&htRevive()", null) } } }
                 }
             }, "AndroidRevive")
             webViewClient = object : WebViewClient() {

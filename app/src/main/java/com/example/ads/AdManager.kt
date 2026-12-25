@@ -1,9 +1,10 @@
 package com.example.ads
 
+import com.example.shared.ReviveOffer
+
 enum class SkipReason { ADS_REMOVED, NO_PROVIDER, OFFLINE, TOO_EARLY, COOLDOWN, DAILY_LIMIT, HOME_DAILY_LIMIT, PROBABILITY }
 
 /** NONE — продолжения нет (нет сети или ролик не загружен), AD — за просмотр рекламы, FREE — реклама отключена. */
-enum class ReviveOffer { NONE, AD, FREE }
 
 sealed interface AdDecision {
     data class Show(val format: AdFormat) : AdDecision

@@ -1,8 +1,8 @@
 package com.example.ui.screens
 
-import com.example.ads.AdConfig
-import com.example.ads.Revive
-import com.example.ads.ReviveOffer
+import com.example.shared.LocalReviveGate
+import com.example.shared.ReviveGate
+import com.example.shared.ReviveOffer
 import kotlinx.coroutines.delay
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
@@ -715,7 +715,7 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
         camY = py - vh * 0.6f
     }
 
-    /** Продолжений после гибели на этом уровне (не больше [AdConfig.REVIVES_PER_RUN]). */
+    /** Продолжений после гибели на этом уровне (не больше [ReviveGate.PER_RUN]). */
     var revives = 0
         private set
 
@@ -2556,7 +2556,8 @@ fun ZelikAdventureScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
-    LaunchedEffect(Unit) { Revive.prepare(context) }
+    val reviveGate = LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
     val density = LocalDensity.current.density
     val frames = rememberZFrames()
     val fireA = rememberFireA()
@@ -2927,17 +2928,17 @@ fun ZelikAdventureScreen(
                     var offer by remember { mutableStateOf(ReviveOffer.NONE) }
                     LaunchedEffect(won) {
                         while (!won) {
-                            offer = Revive.offer(context)
+                            offer = reviveGate.offer()
                             delay(1000) // ролик мог ещё не загрузиться
                         }
                     }
-                    if (!won && offer != ReviveOffer.NONE && (world?.revives ?: 0) < AdConfig.REVIVES_PER_RUN) {
+                    if (!won && offer != ReviveOffer.NONE && (world?.revives ?: 0) < ReviveGate.PER_RUN) {
                         KitLongButton(
                             R.drawable.ui_btn_long_green,
                             if (offer == ReviveOffer.AD) "Продолжить (реклама)" else "Продолжить ▶",
                             210.dp, 13.sp
                         ) {
-                            Revive.run(context) {
+                            reviveGate.run {
                                 world?.revive()
                                 screen = ZScreen.PLAY
                             }

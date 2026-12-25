@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ads.*
+import com.example.shared.ReviveOffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

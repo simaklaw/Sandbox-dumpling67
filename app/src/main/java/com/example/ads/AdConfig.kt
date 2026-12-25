@@ -8,6 +8,5 @@ object AdConfig {
     const val CLICKABILITY_DELAY_MS = 1500L          // тапы по креативу включаются через 1,5 с после показа
     const val EXIT_PROBABILITY = 0.4f                // шанс показа при выходе из игры
     const val HOME_DAILY_LIMIT = 1                   // на главном экране не более 1 раза в сутки
-    const val REVIVES_PER_RUN = 3                    // продолжений за рекламу в одном забеге
     const val CLOSE_BUTTON_MIN_DP = 48               // кнопка закрытия не меньше 48dp и видна сразу
 }

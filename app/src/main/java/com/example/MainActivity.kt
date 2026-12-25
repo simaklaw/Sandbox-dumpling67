@@ -302,7 +302,10 @@ fun MainAppScreen(
         exitGame(pageIndex)
     }
 
-    CompositionLocalProvider(LocalAgeProfile provides UNIVERSAL_PROFILE) {
+    CompositionLocalProvider(
+        LocalAgeProfile provides UNIVERSAL_PROFILE,
+        com.example.shared.LocalReviveGate provides remember(adContext) { com.example.ads.AdReviveGate(adContext) },
+    ) {
         // Multi-touch & Back Button Toddler Protection
         BackHandler {
             soundManager.play("tap")

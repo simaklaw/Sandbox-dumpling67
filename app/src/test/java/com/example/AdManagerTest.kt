@@ -138,6 +138,29 @@ class AdManagerTest {
     }
 
     @Test
+    fun reviveShowsLoadingUntilAdArrives() {
+        val e = Env().apply {
+            launches(1)
+            provider = object : AdProvider by NoopProvider {
+                override val supportsRewarded get() = true
+            }
+        }
+        assertEquals(ReviveOffer.LOADING, e.manager().reviveOffer())
+    }
+
+    @Test
+    fun testModeSkipsLimitsButNotRemoveAds() {
+        val e = Env().apply { launches(1) }
+        var removed = false
+        val m = AdManager(e.store, Ready(), { removed }, { true }, { e.now }, { e.day }, { 0.99f }, testMode = true)
+        assertEquals(AdDecision.Show(AdFormat.APP_OPEN), m.decide(AdTrigger.LAUNCH))
+        m.markShown(AdTrigger.LAUNCH)
+        assertEquals(AdDecision.Show(AdFormat.INTERSTITIAL), m.decide(AdTrigger.EXIT))
+        removed = true
+        assertEquals(skip(SkipReason.ADS_REMOVED), m.decide(AdTrigger.EXIT))
+    }
+
+    @Test
     fun reviveIsFreeWithoutAdsAndNeedsNetworkOtherwise() {
         val e = Env().apply { launches(10) }
         assertEquals(ReviveOffer.AD, e.manager().reviveOffer())

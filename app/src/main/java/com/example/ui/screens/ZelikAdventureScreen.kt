@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
 import com.example.shared.LocalReviveGate
-import com.example.shared.ReviveGate
-import com.example.shared.ReviveOffer
+import com.example.shared.ReviveButton
 import kotlinx.coroutines.delay
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
@@ -98,7 +97,7 @@ import kotlin.random.Random
  *  • лучевой пистолет (быстрые выстрелы),
  *  • плазменная граната (отскакивает и взрывается),
  *  • звёздные ракеты с самонаведением (присесть + огонь; патроны выпадают из монстров).
- * У Зелика 10 единиц здоровья и 3 жизни; когда здоровье кончается, он красиво падает.
+ * У Зелика 10 единиц здоровья и одна жизнь; когда здоровье кончается, он красиво падает.
  *
  * Враги: скелеты с оружием (ходят, замахиваются, стреляют из лука) и герои из модульного набора ch_*.
  * Босс каждой локации — гигантский скелет с огромным мечом. Один раз за игру, в одной случайной локации,
@@ -129,7 +128,7 @@ private const val HOMING_FUSE = 300
 private const val HOMING_RADIUS = GRENADE_RADIUS * 1.15f
 private const val MORTAR_COOLDOWN = 90
 private const val PLAYER_MAX_HP = 10
-private const val START_LIVES = 3
+private const val START_LIVES = 1
 private const val SPRITE_H = 84f
 private const val BOSS_H = 190f          // рост гигантского скелета-босса
 
@@ -2901,7 +2900,7 @@ fun ZelikAdventureScreen(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
                 KitWindow(width = 350.dp, title = if (won) "Победа!" else "Ой!") {
                     if (won) {
-                        val st = hud.lives.coerceIn(1, 3)
+                        val st = if (hud.hp >= 7) 3 else if (hud.hp >= 4) 2 else 1 // звёзды за оставшееся здоровье
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (si in 0 until 3) ToyIconStar(modifier = Modifier.size(28.dp), color = if (si < st) Color(0xFFF2B64A) else Color(0xFFBDB8CC))
                         }
@@ -2924,25 +2923,10 @@ fun ZelikAdventureScreen(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    // продолжение после гибели: за просмотр рекламы (без рекламы, если она отключена покупкой)
-                    var offer by remember { mutableStateOf(ReviveOffer.NONE) }
-                    LaunchedEffect(won) {
-                        while (!won) {
-                            offer = reviveGate.offer()
-                            delay(1000) // ролик мог ещё не загрузиться
-                        }
-                    }
-                    if (!won && offer != ReviveOffer.NONE && (world?.revives ?: 0) < ReviveGate.PER_RUN) {
-                        KitLongButton(
-                            R.drawable.ui_btn_long_green,
-                            if (offer == ReviveOffer.AD) "Продолжить (реклама)" else "Продолжить ▶",
-                            210.dp, 13.sp
-                        ) {
-                            reviveGate.run {
-                                world?.revive()
-                                screen = ZScreen.PLAY
-                            }
-                        }
+                    // продолжение после гибели: одно, за просмотр рекламы
+                    if (!won) ReviveButton(world?.revives ?: 0) {
+                        world?.revive()
+                        screen = ZScreen.PLAY
                     }
                     KitLongButton(R.drawable.ui_btn_long_green, if (won) "Дальше ▶" else "Ещё раз ↻", 160.dp, 14.sp) {
                         val cur = world

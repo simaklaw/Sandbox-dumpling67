@@ -174,6 +174,16 @@ private class SkWorld {
         onEvent("start", 0f)
     }
 
+    /** Вырваться из пасти: акула отстаёт, мины поблизости убраны, пара секунд неуязвимости. */
+    fun revive() {
+        if (!over) return
+        over = false; state = 0; eatT = 0f; snapped = false
+        invuln = 3f; stun = 0f; telT = 0f; stunT = 0f; snapCd = 3f
+        rageT = 0f; warnT = 0f; rageCd = 10f
+        gap = SK_GAP_MAX * 0.8f; energy = 100f; sharkY = hy
+        obs.removeAll { it.x < dist + w }
+    }
+
     fun dash() {
         if (!running || over || state == 3) return
         if (energy >= 35f && dashT <= 0.15f) {
@@ -662,7 +672,12 @@ fun SharkChaseScreen(
         }
     }
 
+    var revives by remember { mutableIntStateOf(0) }
+    val reviveGate = com.example.shared.LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
+
     fun begin() {
+        revives = 0
         bank(); banked = 0
         world.reset()
         screen = SkScreen.PLAY
@@ -822,6 +837,11 @@ fun SharkChaseScreen(
                         Text("$resultP", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF6A1B4D))
                     }
                     Spacer(Modifier.height(8.dp))
+                    com.example.shared.ReviveButton(revives) {
+                        world.revive()
+                        revives++
+                        screen = SkScreen.PLAY
+                    }
                     KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 15.sp) { begin() }
                     KitLongButton(R.drawable.ui_btn_long_blue, "В меню", 170.dp, 15.sp) { screen = SkScreen.MENU }
                 }

@@ -90,4 +90,16 @@ class JetBotRulesTest {
         run(down, 0.5f) { false }
         assertTrue(down.playerY > y1)
     }
+
+    @Test
+    fun reviveRestoresHealthAndClearsObstacles() {
+        val w = com.example.ui.screens.JetWorld(780f)
+        w.lives = 0
+        w.state = com.example.ui.screens.JET_LOST
+        w.revive()
+        assertEquals(com.example.ui.screens.JET_PLAY, w.state)
+        assertEquals(JetCfg.LIVES, w.lives)
+        assertTrue(w.obs.none { it.kind != com.example.ui.screens.JetKind.FLAG })
+        assertTrue(w.invuln > 0f)
+    }
 }

@@ -2872,7 +2872,7 @@ function gameOver(){
   reviveButton();
 }
 /* ═══════ продолжение после гибели (ролик показывает приложение) ═══════ */
-const REVIVES_PER_RUN=3;
+const REVIVES_PER_RUN=1;
 let reviveTimer=0;
 function reviveButton(){
   const b=$('btnRevive'),A=window.AndroidRevive;
@@ -2880,7 +2880,8 @@ function reviveButton(){
   const upd=()=>{
     const o=(A&&G.mode==='over'&&G.revives<REVIVES_PER_RUN)?A.offer():'NONE';
     b.style.display=o==='NONE'?'none':'';
-    b.innerHTML=o==='AD'?'ПРОДОЛЖИТЬ ▶<small>смотреть рекламу</small>':'ПРОДОЛЖИТЬ ▶';
+    b.disabled=o==='LOADING';b.style.opacity=o==='LOADING'?'.55':'';
+    b.innerHTML=o==='AD'?'ПРОДОЛЖИТЬ ▶<small>смотреть рекламу</small>':o==='LOADING'?'РЕКЛАМА ЗАГРУЖАЕТСЯ…'+(A.error&&A.error()?'<small>'+A.error()+'</small>':''):'ПРОДОЛЖИТЬ ▶';
     if(G.mode!=='over')clearInterval(reviveTimer);
   };
   upd();reviveTimer=setInterval(upd,1000); /* ролик мог ещё не загрузиться */

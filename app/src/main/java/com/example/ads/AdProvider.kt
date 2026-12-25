@@ -26,6 +26,12 @@ interface AdProvider {
      */
     fun show(activity: Activity, format: AdFormat, onShown: () -> Unit, onFinished: () -> Unit)
 
+    /** true, если провайдер вообще умеет ролики «за продолжение» (есть блок). */
+    val supportsRewarded: Boolean get() = false
+
+    /** Текст последней неудачной загрузки (для debug). */
+    val lastError: String? get() = null
+
     /** Подгрузить ролик «за продолжение». */
     fun preloadRewarded(activity: Activity) {}
 

@@ -34,7 +34,9 @@ class AdManager(
     private val online: () -> Boolean,
     private val now: () -> Long = System::currentTimeMillis,
     private val today: () -> String,
-    private val random: () -> Float = { kotlin.random.Random.nextFloat() }
+    private val random: () -> Float = { kotlin.random.Random.nextFloat() },
+    /** Debug-сборка: реклама (демо-блоки) с первого запуска и без пауз и лимитов, чтобы её можно было проверить. */
+    private val testMode: Boolean = false
 ) {
     /** Вызывать один раз за запуск процесса (из `onCreate`): считает запуски. */
     fun onAppLaunch() {
@@ -47,13 +49,15 @@ class AdManager(
      */
     fun reviveOffer(): ReviveOffer = when {
         adsRemoved() -> ReviveOffer.FREE
-        online() && provider.isAvailable(AdFormat.REWARDED) -> ReviveOffer.AD
+        !online() -> ReviveOffer.NONE
+        provider.isAvailable(AdFormat.REWARDED) -> ReviveOffer.AD
+        provider.supportsRewarded -> ReviveOffer.LOADING
         else -> ReviveOffer.NONE
     }
 
-    /** Подгрузка ролика заранее; в самый первый запуск приложения рекламы нет. */
+    /** Подгрузка ролика заранее. Ролик только по кнопке, поэтому доступен и в первые запуски. */
     fun preloadRewarded(activity: android.app.Activity) {
-        if (adsRemoved() || !online() || store.launchCount <= 1) return
+        if (adsRemoved() || !online()) return
         provider.preloadRewarded(activity)
     }
 
@@ -66,11 +70,14 @@ class AdManager(
         })
     }
 
+    val lastError: String? get() = provider.lastError
+
     fun decide(trigger: AdTrigger): AdDecision {
         if (adsRemoved()) return skip(SkipReason.ADS_REMOVED)
         val format = if (trigger == AdTrigger.LAUNCH) AdFormat.APP_OPEN else AdFormat.INTERSTITIAL
         if (!provider.isAvailable(format)) return skip(SkipReason.NO_PROVIDER)
         if (!online()) return skip(SkipReason.OFFLINE)
+        if (testMode) return AdDecision.Show(format)
         if (store.launchCount <= AdConfig.MIN_LAUNCH_BEFORE_FIRST_AD) return skip(SkipReason.TOO_EARLY)
         val t = now()
         if (store.lastShownMs != 0L && t - store.lastShownMs < AdConfig.GLOBAL_COOLDOWN_MS) return skip(SkipReason.COOLDOWN)
@@ -89,7 +96,7 @@ class AdManager(
      * запуски (в эти запуски SDK вообще не создаётся). Вызывать после первого кадра, не из `onCreate`.
      */
     fun preload(activity: android.app.Activity) {
-        if (adsRemoved() || !online() || store.launchCount <= AdConfig.MIN_LAUNCH_BEFORE_FIRST_AD) return
+        if (adsRemoved() || !online() || (!testMode && store.launchCount <= AdConfig.MIN_LAUNCH_BEFORE_FIRST_AD)) return
         provider.preload(activity)
     }
 

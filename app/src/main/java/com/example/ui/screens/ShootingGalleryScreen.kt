@@ -182,6 +182,15 @@ private class GalleryWorld(val density: Float) {
         if (w > 0f) populate()
     }
 
+    /** Продолжить испытание: здоровье полное, мишени расставлены заново, счёт прежний. */
+    fun revive() {
+        if (!over) return
+        over = false; lives = 3; lifeFlash = 0f; bannerReady = 1.1f
+        lanes.forEach { it.clear() }
+        shots.clear(); tracers.clear(); golden = null; goldenTimer = 9f
+        if (w > 0f) populate()
+    }
+
     private fun respawn(o: GalObj, lane: Int) {
         o.kind = laneKinds[lane][Random.nextInt(laneKinds[lane].size)]
         o.hitT = -1f
@@ -446,7 +455,11 @@ fun ShootingGalleryScreen(
     var overShown by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("playground_prefs", android.content.Context.MODE_PRIVATE) }
     fun bestOf(m: Int): Int = try { prefs.getInt("sg_best_$m", 0) } catch (e: Exception) { 0 }
+    var revives by remember { mutableIntStateOf(0) }
+    val reviveGate = com.example.shared.LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
     fun choose(m: Int) {
+        revives = 0
         world.reset(m); modeUi = m; best = bestOf(m); newRecord = false; overFlag = false; overShown = false
     }
     fun noteScore(sc: Int) {
@@ -573,7 +586,12 @@ fun ShootingGalleryScreen(
                 Text("Рекорд: $best", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6A1B4D))
                 if (newRecord && best > 0) IconText(TablerIcons.Trophy, "Новый рекорд!", 16.sp, Color(0xFFE65100), FontWeight.Black)
                 Spacer(Modifier.height(4.dp))
-                KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 14.sp) { choose(2) }
+                com.example.shared.ReviveButton(revives) {
+                    world.revive()
+                    revives++
+                    overFlag = false; overShown = false
+                }
+                KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 14.sp) { choose(world.mode) }
                 KitLongButton(R.drawable.ui_btn_long_blue, "Режимы", 130.dp, 13.sp) { modeUi = -1; world.reset(-1); overFlag = false; overShown = false }
             }
         }

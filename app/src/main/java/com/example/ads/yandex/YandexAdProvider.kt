@@ -39,6 +39,10 @@ class YandexAdProvider(
     private var rewardedWanted = false
     private var rewardedLoader: RewardedAdLoader? = null
     private var initStarted = false
+    private var fullscreenWanted = false
+    override var lastError: String? = null
+        private set
+    override val supportsRewarded get() = rewardedUnitId.isNotBlank()
     private var ready = false
     private var appOpen: AppOpenAd? = null
     private var interstitial: InterstitialAd? = null
@@ -53,34 +57,40 @@ class YandexAdProvider(
         AdFormat.REWARDED -> rewarded != null
     }
 
+    // Инициализация одна и асинхронная, поэтому «что грузить» запоминается флагами: иначе запрос,
+    // пришедший во время инициализации, пропадал.
     override fun preload(activity: Activity) {
-        val app = activity.applicationContext
-        if (ready) {
-            loadAppOpen(app)
-            loadInterstitial(app)
-        } else init(app) {
-            loadAppOpen(app)
-            loadInterstitial(app)
-        }
+        fullscreenWanted = true
+        loadWanted(activity.applicationContext)
     }
 
     override fun preloadRewarded(activity: Activity) {
         // без ID блока ролик не запрашивается
         if (rewardedUnitId.isBlank()) return
-        val app = activity.applicationContext
         rewardedWanted = true
-        if (ready) loadRewarded(app) else init(app) {}
+        loadWanted(activity.applicationContext)
     }
 
-    private fun init(app: Context, onReady: () -> Unit) {
+    private fun loadWanted(app: Context) {
+        if (!ready) {
+            init(app)
+            return
+        }
+        if (fullscreenWanted) {
+            loadAppOpen(app)
+            loadInterstitial(app)
+        }
+        if (rewardedWanted) loadRewarded(app)
+    }
+
+    private fun init(app: Context) {
         if (initStarted) return
         initStarted = true
         YandexAds.setAgeRestricted(true)
         MyTargetPrivacy.setUserAgeRestricted(true) // VK Реклама в медиации: тоже детский режим
         YandexAds.initialize(app) {
             ready = true
-            onReady()
-            if (rewardedWanted) loadRewarded(app)
+            loadWanted(app)
         }
     }
 
@@ -104,8 +114,8 @@ class YandexAdProvider(
         rewardedLoading = true
         val loader = rewardedLoader ?: RewardedAdLoader(app).also { rewardedLoader = it }
         loader.loadAd(AdRequest.Builder(rewardedUnitId).build(), object : RewardedAdLoadListener {
-            override fun onAdLoaded(rewardedAd: RewardedAd) { rewarded = rewardedAd; rewardedLoading = false }
-            override fun onAdFailedToLoad(adRequestError: AdRequestError) { rewardedLoading = false }
+            override fun onAdLoaded(rewardedAd: RewardedAd) { rewarded = rewardedAd; rewardedLoading = false; lastError = null }
+            override fun onAdFailedToLoad(adRequestError: AdRequestError) { rewardedLoading = false; failed("с вознаграждением", adRequestError) }
         })
     }
 
@@ -147,8 +157,13 @@ class YandexAdProvider(
         loader.loadAd(AdRequest.Builder(appOpenUnitId).build(), object : AppOpenAdLoadListener {
             override fun onAdLoaded(appOpenAd: AppOpenAd) { appOpen = appOpenAd; appOpenLoading = false }
             // Без повторных попыток: ошибка загрузки — просто нет рекламы до следующей подгрузки.
-            override fun onAdFailedToLoad(adRequestError: AdRequestError) { appOpenLoading = false }
+            override fun onAdFailedToLoad(adRequestError: AdRequestError) { appOpenLoading = false; failed("при открытии", adRequestError) }
         })
+    }
+
+    private fun failed(kind: String, error: AdRequestError) {
+        lastError = "$kind: ${error.code} ${error.description}"
+        android.util.Log.w("Ads", "Реклама не загрузилась, $lastError")
     }
 
     private fun loadInterstitial(app: Context) {
@@ -157,7 +172,7 @@ class YandexAdProvider(
         val loader = interstitialLoader ?: InterstitialAdLoader(app).also { interstitialLoader = it }
         loader.loadAd(AdRequest.Builder(interstitialUnitId).build(), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) { interstitial = interstitialAd; interstitialLoading = false }
-            override fun onAdFailedToLoad(adRequestError: AdRequestError) { interstitialLoading = false }
+            override fun onAdFailedToLoad(adRequestError: AdRequestError) { interstitialLoading = false; failed("между играми", adRequestError) }
         })
     }
 }

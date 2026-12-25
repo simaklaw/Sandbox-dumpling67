@@ -228,6 +228,7 @@ dependencies {
 
     implementation(libs.yandex.mobileads)
   implementation(libs.yandex.mediation.mytarget) // VK Реклама (myTarget) через медиацию Яндекса
+  implementation(libs.mytarget.sdk) // нужен напрямую: детский режим MyTargetPrivacy
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

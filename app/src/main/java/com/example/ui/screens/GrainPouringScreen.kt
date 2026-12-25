@@ -453,7 +453,7 @@ private class PourWorld(val dp: Float) {
         return baseCx(j) - side * (jw * 0.30f * cos(maxTiltRad) + jh / 2f * sin(maxTiltRad))
     }
 
-    private fun setAim(j: Int) {
+    private fun takeAim(j: Int) {
         if (j == aim) return
         aim = j
         stopPouring()
@@ -559,7 +559,7 @@ private class PourWorld(val dp: Float) {
                         if (jars[j].volume() >= 0.995f) {
                             shake = 0.5f; shakeJar = j; onEvent("empty")
                         } else {
-                            setAim(j)
+                            takeAim(j)
                             jars[i].goalX = aimX(i, j)
                         }
                         break
@@ -679,7 +679,7 @@ private class PourWorld(val dp: Float) {
                 val d = abs(jars[lifted].hoverX - aimX(lifted, j))
                 if (d < best) { best = d; near = j }
             }
-            setAim(near)
+            takeAim(near)
         }
     }
 

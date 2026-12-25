@@ -101,9 +101,10 @@ internal class FireWorld {
     }
 
     fun zelikSize() = min(h * 0.32f, w * 0.35f)
-    fun truckWidth() = min(w * 0.215f, (w * 0.30f - zelikSize() * 0.80f).coerceIn(h * 0.14f, h * 0.32f))
-    fun truckX() = w * 0.012f
-    fun truckBase() = h * 0.974f
+    /** Машина стоит на траве перед домом, ниже ног Зелика: крупная, ничего не закрывает. */
+    fun truckWidth() = min(w * 0.31f, h * 0.19f)
+    fun truckX() = w * 0.014f
+    fun truckBase() = h * 0.988f
     fun zelikX() = maxOf(truckX(), min(truckX() + truckWidth(), houseX() - zelikSize() * 0.96f))
     fun hop(): Float {
         val phase = ((CELEBRATION - joy) / CELEBRATION).coerceIn(0f, 1f)

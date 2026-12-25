@@ -45,6 +45,19 @@ class BackgroundMusicManager(context: Context? = null) {
     /** Пока идёт заставка, музыка не стартует (иначе она накладывается на ноты заставки). */
     @Volatile var held: Boolean = true
 
+    private val holds = mutableSetOf<String>()
+
+    /** Комната или оверлей просит тишину; пока есть хоть одна причина, мелодия молчит (и после onResume тоже). */
+    fun hold(reason: String) {
+        holds.add(reason)
+        syncPlayback()
+    }
+
+    fun unhold(reason: String) {
+        holds.remove(reason)
+        syncPlayback()
+    }
+
     /** Включает/выключает фоновую музыку целиком (настройка родителя). */
     fun setMusicEnabled(on: Boolean) {
         isEnabled = on
@@ -77,7 +90,7 @@ class BackgroundMusicManager(context: Context? = null) {
         player = null
     }
 
-    private fun shouldPlay(): Boolean = isEnabled && _isPlaying.value && !held && !released
+    private fun shouldPlay(): Boolean = isEnabled && _isPlaying.value && !held && !released && holds.isEmpty()
 
     private fun syncPlayback() {
         val ctx = appContext ?: return

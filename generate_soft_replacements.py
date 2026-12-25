@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Чистка звука: Смешинки/Зелик/раннер/успех + все клиппующие семьи (lw2_*, cw2_*, sw_*, btn_*).
+"""Чистка звука: Смешинки/Зелик/раннер/успех + все клиппующие семьи (lw2_*, sw_*, btn_*).
 Имена НЕ меняются. Погоду/музыку/лупы/bb2_/животных/голоса/_en НЕ трогаем.
 Стандарт: моно 44.1k OGG q4, пик<=0.72, RMS -22..-13.
 Запуск: --dry | (боевой) | --verify | --only=zb_
@@ -147,7 +147,7 @@ RECIPES = {
     "zb_victory": fanfare(), "zb_down": mix(glide(C5, C4, .7, 2.5), thud(.35, 60)), "zb_charge": glide(C4, C5, .7, 2.),
     "zb_dash": glide(G5, C5, .25, 4.), "zb_fire": glide(E5, A4, .3, 4.), "zb_boom": mix(thud(.5, 80), mallet(C4, .4)),
     "zb_coinrain": seq([C6, A5, G5, E5, C5, G4], .09, .25),
-    "cw2_reward": seq([C5, E5, G5, C6], .1, .35), "lw2_reward": seq([G4, C5, E5, G5], .1, .35),
+    "lw2_reward": seq([G4, C5, E5, G5], .1, .35),
     "lw2_success": mix(seq([C5, E5, G5], .1, .3), mallet(C6, .4)), "btn_tada": seq([C5, E5, G5, C6], .09, .3),
     "star_collect": mallet(A5, .25, 7.), "pet_mouse_1": glide(A5, C6, .12, 9.), "pet_mouse_2": glide(G5, A5, .14, 9.),
     "pet_mouse_3": glide(A5, E5, .12, 9.), "btn_cymbal": mix(puff(.5, 2200), mallet(E5, .4, 5.)),
@@ -161,10 +161,9 @@ NORMALIZE = {
     "fx_magic_sparkle", "fx_sparkle_chime", "fx_chime", "star_burst", "rainbow_chime", "chime", "pickup",
     "sw_rage", "sw_warn", "sw_hit",
 }
-# Шаг 0 (аудит): всё, что реально клиппует (пик > 1.0) вне исключений: lw2_*, cw2_*, sw_*, btn_*, sg_shot, fx_bd_flap, decor_*, шумовые.
+# Шаг 0 (аудит): всё, что реально клиппует (пик > 1.0) вне исключений: lw2_*, sw_*, btn_*, sg_shot, fx_bd_flap, decor_*, шумовые.
 NORMALIZE |= {
- "btn_cymbal", "btn_magic", "btn_rocket", "btn_zip", "cw2_arrive", "cw2_foam", "cw2_honk",
- "cw2_reward", "cw2_rinse", "cw2_scrub", "cw2_sparkle", "decor_cloud", "decor_crayon", "decor_kite",
+ "btn_cymbal", "btn_magic", "btn_rocket", "btn_zip",  "decor_cloud", "decor_crayon", "decor_kite",
  "fx_bd_flap", "fx_ui_click", "kite_swoosh", "lw2_drop", "lw2_open", "lw2_pin",
  "lw2_pop", "lw2_powder", "lw2_reward", "lw2_stain", "lw2_start", "lw2_success", "parachute_open",
  "sg_shot", "shoot", "sm_giggle", "sm_hic", "sm_party", "sm_smooch", "sm_sneeze", "sm_tickle",
@@ -173,8 +172,7 @@ NORMALIZE |= {
 }
 # Шаг 0 (аудит): очень громкие файлы (RMS > -8 дБ при норме около -17), не клиппующие.
 NORMALIZE |= {
- "bird_tweet", "btn_honk", "btn_kazoo", "btn_rocket", "btn_siren", "btn_whistle", "cw2_honk",
- "decor_bee", "decor_bird", "decor_mouse", "decor_tree", "dino_soft", "fx_cw_beep", "fx_sh_pick",
+ "bird_tweet", "btn_honk", "btn_kazoo", "btn_rocket", "btn_siren", "btn_whistle",  "decor_bee", "decor_bird", "decor_mouse", "decor_tree", "dino_soft", "fx_sh_pick",
  "fx_squeak", "lw2_start", "sm_hic", "sm_honk", "sm_oops", "sm_sneeze", "sm_tada", "sm_tickle",
  "sm_wee", "sm_yawn", "sw_dash", "zb_charge", "zb_dash"
 }

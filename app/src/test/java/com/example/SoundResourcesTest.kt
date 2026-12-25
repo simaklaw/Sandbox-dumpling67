@@ -126,7 +126,7 @@ class SoundResourcesTest {
             .map { it.removeSuffix(".ogg") }
         assertTrue("Не нашли sm_*/zb_* в res/raw", names.size >= 40)
         for (n in names + listOf("fx_fanfare", "fx_chime", "fx_legendary_fanfare", "fx_magic_sparkle", "fx_sparkle_chime",
-            "fanfare_short", "star_burst", "cw2_reward", "lw2_reward", "lw2_success", "btn_tada")) {
+            "fanfare_short", "star_burst", "cw4_reward", "lw2_reward", "lw2_success", "btn_tada")) {
             val d = durationSec(n)
             assertTrue("$n: ${"%.2f".format(d)} с, ожидалось до 3 с", d in 0.05..3.0)
         }

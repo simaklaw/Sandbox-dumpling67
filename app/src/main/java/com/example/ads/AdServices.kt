@@ -21,7 +21,7 @@ object AdServices {
     /** Яндекс-провайдер только при `ADS_ENABLED`; сам SDK создаётся лениво, при первом preload. */
     private val provider: AdProvider by lazy {
         if (BuildConfig.ADS_ENABLED) {
-            com.example.ads.yandex.YandexAdProvider(BuildConfig.AD_UNIT_APP_OPEN, BuildConfig.AD_UNIT_INTERSTITIAL)
+            com.example.ads.yandex.YandexAdProvider(BuildConfig.AD_UNIT_APP_OPEN, BuildConfig.AD_UNIT_INTERSTITIAL, BuildConfig.AD_UNIT_REWARDED)
         } else NoopProvider
     }
 

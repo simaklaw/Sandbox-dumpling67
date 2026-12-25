@@ -12,37 +12,18 @@ import kotlin.math.sign
 
 internal const val BB_ROOMS = 3
 
-/** Девять деталей доски: за каждую — одна звёздочка. Порядок объявления = номер бита в маске звёзд. */
+/** Детали доски; комната — где деталь стоит. */
 internal enum class BbElement(val room: Int) {
     LATCH(0), SWITCH(0), ZIPPER(0), KEYLOCK(0),
     GEARS(1), ABACUS(1), XYLOPHONE(1), WHEEL(1),
     PANEL(2)
 }
 
-internal val BB_STARS: Int = BbElement.values().size
-
-private val BB_ALL_MASK: Int = (1 shl BbElement.values().size) - 1
-
-// ─────────────────────── звёздочки (битовая маска — хорошо переживает поворот экрана) ───────────────────────
-
-internal fun bbHas(mask: Int, e: BbElement): Boolean = mask and (1 shl e.ordinal) != 0
-
-internal fun bbAward(mask: Int, e: BbElement): Int = mask or (1 shl e.ordinal)
-
-internal fun bbCount(mask: Int): Int = Integer.bitCount(mask and BB_ALL_MASK)
-
-internal fun bbComplete(mask: Int): Boolean = bbCount(mask) == BB_STARS
-
-internal fun bbRoomSize(room: Int): Int = BbElement.values().count { it.room == room }
-
-internal fun bbRoomCount(mask: Int, room: Int): Int = BbElement.values().count { it.room == room && bbHas(mask, it) }
-
-/** «Настроение комнаты»: 0 — все звёзды впереди (приглушённый свет), 1 — всё собрано (тёплое сияние). */
-internal fun bbMood(mask: Int): Float = bbCount(mask).toFloat() / BB_STARS
-
-/** Какую деталь подсветить подсказкой: первая ещё не заработавшая в этой комнате. */
-internal fun bbNextHint(mask: Int, room: Int): BbElement? =
-    BbElement.values().firstOrNull { it.room == room && !bbHas(mask, it) }
+/** Какую деталь комнаты подсветить подсказкой: по кругу, номер подсказки — [step]. */
+internal fun bbNextHint(room: Int, step: Int): BbElement? {
+    val list = BbElement.values().filter { it.room == room }
+    return if (list.isEmpty()) null else list[Math.floorMod(step, list.size)]
+}
 
 /** Колесо: сколько вращений нужно для звёздочки (малышу достаточно двух). */
 internal fun bbSpinsNeeded(toddler: Boolean): Int = if (toddler) 2 else 3

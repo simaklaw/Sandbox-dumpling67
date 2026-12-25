@@ -1,6 +1,17 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Canvas
+import com.example.shared.PuzikSprite
+import com.example.shared.PuzikPose
+import com.example.shared.PuzikCostumes
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.Alignment
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,6 +69,9 @@ private class RopeWorld {
     var dragFrom = 0
     var fx = 0f; var fy = 0f
     var celebrate = 0f
+    var finale = false        // все шесть верёвок распутаны
+    var onFinale: (Boolean) -> Unit = {}
+    var onLevel: (Int) -> Unit = {}
     var ready = false
     val sparks = ArrayList<Spark>()
     var sound: (String, Float) -> Unit = { _, _ -> }
@@ -133,7 +147,9 @@ private class RopeWorld {
         }
         if (!solved(i) && !wasSolvedI) sound("bead_3", 0.4f)
         if ((0 until n).all { solved(it) }) {
-            celebrate = 2.4f
+            finale = n >= MAX_ROPES
+            celebrate = if (finale) 7f else 2.4f
+            if (finale) onFinale(true)
             sound("fanfare_short", 0.8f)
             for (r in 0 until n) burst(holeX(r), (topY() + botY()) / 2f, ROPE_COLORS[r], 18)
         }
@@ -153,7 +169,17 @@ private class RopeWorld {
         }
         if (celebrate > 0f) {
             celebrate -= dt
-            if (celebrate <= 0f) { n = min(MAX_ROPES, n + 1); newRound() }
+            if (celebrate <= 0f) {
+                // после большого финала игра начинается заново с трёх верёвок
+                n = if (finale) 3 else min(MAX_ROPES, n + 1)
+                if (finale) { finale = false; onFinale(false) }
+                onLevel(n)
+                newRound()
+            } else if (finale && rnd.nextFloat() < dt * 5f) {
+                val j = rnd.nextInt(n)
+                burst(w * (0.1f + 0.8f * rnd.nextFloat()), h * (0.1f + 0.35f * rnd.nextFloat()), ROPE_COLORS[j], 14)
+                sound("xyl_${j + 1}", 0.35f)
+            }
         }
     }
 }
@@ -162,7 +188,16 @@ private class RopeWorld {
 fun RopesScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
-    val world = remember { RopeWorld() }
+    val prefs = remember { context.getSharedPreferences("ropes_save", android.content.Context.MODE_PRIVATE) }
+    var finale by remember { mutableStateOf(false) }
+    val costume = remember { PuzikCostumes.load(context) }
+    val world = remember {
+        RopeWorld().apply {
+            n = prefs.getInt("ropes", 3).coerceIn(3, MAX_ROPES)
+            onLevel = { prefs.edit().putInt("ropes", it).apply() }
+            onFinale = { finale = it }
+        }
+    }
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -201,6 +236,35 @@ fun RopesScreen(repository: GameRepository, soundPlayer: SoundEffectPlayer) {
             @Suppress("UNUSED_VARIABLE") val redraw = tick
             world.init(size.width, size.height, density)
             drawRopes(world)
+            if (world.finale) drawGarland(world.t)
+        }
+        AnimatedVisibility(
+            visible = finale,
+            enter = scaleIn(transformOrigin = TransformOrigin(0.5f, 1f)),
+            exit = scaleOut(transformOrigin = TransformOrigin(0.5f, 1f)),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            PuzikSprite(PuzikPose.JOY, Modifier.size(180.dp), costume)
+        }
+    }
+}
+
+/** Гирлянда финала: два провисающих шнура с мигающими лампочками цветов верёвок. */
+private fun DrawScope.drawGarland(t: Float) {
+    val w = size.width; val h = size.height
+    for (row in 0..1) {
+        val y0 = h * (0.035f + 0.075f * row)
+        val sag = h * 0.045f
+        val path = Path().apply { moveTo(0f, y0); quadraticTo(w / 2f, y0 + sag * 2f, w, y0) }
+        drawPath(path, Color(0xFF4E342E), style = Stroke(h * 0.004f))
+        for (k in 1..8) {
+            val f = k / 9f
+            val c = ROPE_COLORS[(k + row) % ROPE_COLORS.size]
+            val p = Offset(w * f, y0 + sag * 4f * f * (1f - f) + h * 0.014f)
+            val glow = 0.5f + 0.5f * sin(t * 6f + k * 1.7f + row * 3f)
+            drawCircle(c.copy(alpha = 0.35f * glow), h * 0.026f, p)
+            drawCircle(c, h * 0.012f, p)
+            drawCircle(Color.White.copy(alpha = 0.8f * glow), h * 0.004f, p)
         }
     }
 }

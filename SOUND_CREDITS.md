@@ -18,7 +18,7 @@
 
 ## Музыка автомойки
 
-- `cw2_dance_car.ogg`, `cw2_dance_bus.ogg`, `cw2_dance_train.ogg` — три оригинальные мелодии для танца чистой игрушки. Сочинены для проекта и синтезируются скриптом `generate_carwash_music.py` (numpy + ffmpeg), чужих записей, мотивов и текстов в них нет. Права принадлежат владельцу проекта.
+- `cw4_*.ogg` — весь звук «Автомойки игрушек», `generate_carwash_sounds.py`: мелодии и сигналы сыграны инструментами FluidR3_GM (MIT, Frank Wen), вода, щётка, фен, пузыри и клаксон — собственный синтез.
 
 ## Графика
 
@@ -72,8 +72,8 @@ sand_press_*, sand_scrape_*, sand_wave (кинетический песок) —
 
 ## Комната «Зверята» (картинки и голоса)
 - Картинки (res/drawable-nodpi/ra_*.png): набор «RoundAnimals» — lemmling, StudioFibonacci, bloodsong (clker.com / OpenClipart, общественное достояние).
-- Голоса ar_baa/ar_bark/ar_bleat/ar_meow/ar_moo/ar_mwa/ar_peeps/ar_squeal/ar_whinny: набор «baby-animals» (лицензия не указана автором — уточнить перед публикацией).
-- Голоса ar_moo2, ar_baa2, ar_lamb, ar_oink1–3: «Mudchute Animals» — Secretlondon, OpenGameArt.org, GFDL 1.2+ / CC-BY-SA 3.0+ (нужна атрибуция).
+- Голоса ar_baa/ar_bark/ar_bleat/ar_meow/ar_moo/ar_peeps/ar_squeal/ar_whinny: набор «baby-animals» (лицензия не указана автором — уточнить перед публикацией).
+- Голоса ar_moo2, ar_baa2, ar_oink1–3: «Mudchute Animals» — Secretlondon, OpenGameArt.org, GFDL 1.2+ / CC-BY-SA 3.0+ (нужна атрибуция).
 
 ## Звуки Kenney (CC0, `import_kenney_sounds.py`)
 
@@ -88,7 +88,7 @@ sand_press_*, sand_scrape_*, sand_wave (кинетический песок) —
 `ck_step1/2` (шаги), `ck_sizzle` (шипение: стайка тихих «пузырьков», не шум), `ck_order`, `ck_serve`, `ck_pick`, `ck_cheer` сгенерированы скриптом `generate_cook_sounds.py` (синтез, лицензии не нужны). Остальное в комнате — Kenney CC0 и звуки «Магазинчика».
 
 ## Чистка звука (2026-11): мягкие замены и мелодия меню
-Скрипт `generate_soft_replacements.py` (синтез numpy + ffmpeg, оригинал, лицензии не нужны) заменяет резкие звуки Смешинок (`sm_*`), Зелика (`zb_*`), наград (`cw2_reward`, `lw2_reward`, `lw2_success`, `btn_tada`), `star_collect`, `pet_mouse_*`, `btn_cymbal` мелодичными (маллет, глиссандо) и приводит остальные клиппующие и слишком громкие файлы к стандарту: моно 44,1 кГц, пик не выше 0,72, RMS около -18 дБ. Имена файлов не менялись. Оригиналы остаются в `app/src/main/raw_backup/` (в git не попадают): повторный запуск читает исходник оттуда. `--verify` проверяет итог и запускается в CI.
+Скрипт `generate_soft_replacements.py` (синтез numpy + ffmpeg, оригинал, лицензии не нужны) заменяет резкие звуки Смешинок (`sm_*`), Зелика (`zb_*`), наград (`lw2_reward`, `lw2_success`, `btn_tada`), `star_collect`, `pet_mouse_*`, `btn_cymbal` мелодичными (маллет, глиссандо) и приводит остальные клиппующие и слишком громкие файлы к стандарту: моно 44,1 кГц, пик не выше 0,72, RMS около -18 дБ. Имена файлов не менялись. Оригиналы остаются в `app/src/main/raw_backup/` (в git не попадают): повторный запуск читает исходник оттуда. `--verify` проверяет итог и запускается в CI.
 
 
 Фоны уровней «Комнаты Зелика» (zr_bg_*.webp) — Tom Wood, «Pixel Landscape Library»; собирает tools/landscapes/export.py из unitypackage.

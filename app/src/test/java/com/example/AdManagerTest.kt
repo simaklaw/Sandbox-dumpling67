@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ads.*
+import com.example.shared.ReviveOffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -134,5 +135,19 @@ class AdManagerTest {
         assertTrue(AdConfig.CLOSE_BUTTON_MIN_DP >= 48)
         assertTrue(AdConfig.MIN_LAUNCH_BEFORE_FIRST_AD >= 2)
         assertFalse(AdConfig.EXIT_PROBABILITY > 0.5f)
+    }
+
+    @Test
+    fun reviveIsFreeWithoutAdsAndNeedsNetworkOtherwise() {
+        val e = Env().apply { launches(10) }
+        assertEquals(ReviveOffer.AD, e.manager().reviveOffer())
+        e.online = false
+        assertEquals(ReviveOffer.NONE, e.manager().reviveOffer())
+        e.removed = true
+        assertEquals(ReviveOffer.FREE, e.manager().reviveOffer())
+        e.removed = false
+        e.online = true
+        e.provider = NoopProvider
+        assertEquals(ReviveOffer.NONE, e.manager().reviveOffer())
     }
 }

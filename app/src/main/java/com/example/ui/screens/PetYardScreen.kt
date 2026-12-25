@@ -246,7 +246,7 @@ fun PetYardScreen(
     }
     fun setRain(v: Boolean) {
         rain = v; snd("fx_ui_menu_open", 0.6f)
-        if (v) { if (loops["rain_loop"] == null) sm.startLoop("rain_loop")?.let { loops["rain_loop"] = it } }
+        if (v) { if (loops["rain_loop"]?.let { sm.isLoopActive(it) } != true) sm.startLoop("rain_loop")?.let { loops["rain_loop"] = it } }
         else { loops.remove("rain_loop")?.let { sm.stopLoop(it, 300) } }
         loops["rain_loop"]?.let { sm.setLoopVolume(it, 0.4f) }
     }

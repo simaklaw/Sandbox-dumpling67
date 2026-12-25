@@ -264,6 +264,8 @@ fun MainAppScreen(
 
                     if (limitMinutes > 0 && activePlaySeconds >= limitMinutes * 60L) {
                         showRestTimerOverlay = true
+                        // игра закрывается (без рекламы): её циклы и звуки не должны идти под оверлеем
+                        activeScreenState = AppScreenState.Home
                     }
                 }
             }
@@ -300,7 +302,10 @@ fun MainAppScreen(
         exitGame(pageIndex)
     }
 
-    CompositionLocalProvider(LocalAgeProfile provides UNIVERSAL_PROFILE) {
+    CompositionLocalProvider(
+        LocalAgeProfile provides UNIVERSAL_PROFILE,
+        com.example.shared.LocalReviveGate provides remember(adContext) { com.example.ads.AdReviveGate(adContext) },
+    ) {
         // Multi-touch & Back Button Toddler Protection
         BackHandler {
             soundManager.play("tap")
@@ -423,12 +428,16 @@ fun MainAppScreen(
                                     35 -> SharkChaseScreen(repository = repository, soundPlayer = soundPlayer)
                                     36 -> VeggieCuttingScreen(repository = repository, soundPlayer = soundPlayer)
                                     37 -> KastrulyaScreen(repository = repository, soundPlayer = soundPlayer)
-                                    38 -> LaundryScreen(repository = repository, soundPlayer = soundPlayer)
+                                    38 -> LaundryScreen(
+                                        repository = repository,
+                                        soundPlayer = soundPlayer,
+                                        onParty = { on -> if (on) viewModel.musicManager.hold("laundry") else viewModel.musicManager.unhold("laundry") }
+                                    )
                                     39 -> {
                                         // Колыбелька играет свою колыбельную: фоновую мелодию на это время ставим на паузу
                                         DisposableEffect(Unit) {
-                                            viewModel.musicManager.pauseMusic()
-                                            onDispose { viewModel.musicManager.resumeMusic() }
+                                            viewModel.musicManager.hold("cradle")
+                                            onDispose { viewModel.musicManager.unhold("cradle") }
                                         }
                                         CradleRoomScreen(repository = repository, soundPlayer = soundPlayer)
                                     }
@@ -438,7 +447,7 @@ fun MainAppScreen(
                                         soundPlayer = soundPlayer,
                                         // на время танца игрушки фоновая музыка приложения ставится на паузу
                                         bgMusicPlaying = { viewModel.musicManager.isEnabled && viewModel.musicManager.isPlaying.value },
-                                        setBgMusic = { on -> if (on) viewModel.musicManager.resumeMusic() else viewModel.musicManager.pauseMusic() }
+                                        setBgMusic = { on -> if (on) viewModel.musicManager.unhold("dance") else viewModel.musicManager.hold("dance") }
                                     )
                                     42 -> ShopRoomScreen(repository = repository, soundPlayer = soundPlayer)
                                     43 -> WeatherRoomScreen(repository = repository, soundPlayer = soundPlayer)
@@ -494,6 +503,9 @@ fun MainAppScreen(
                 onToggleMusic = toggleMusic,
                 onResetProgress = {
                     viewModel.resetProgress()
+                    for (name in listOf("zelik_save", "ropes_save")) {
+                        adContext.getSharedPreferences(name, android.content.Context.MODE_PRIVATE).edit().clear().apply()
+                    }
                     // Рекорды и альбом WebView-игр лежат в localStorage — сбрасываем и их.
                     try { android.webkit.WebStorage.getInstance().deleteAllData() } catch (e: Exception) { android.util.Log.w("Reset", "WebStorage", e) }
                     soundManager.play("chime")
@@ -528,13 +540,28 @@ fun MainAppScreen(
         }
 
         // Rest Timer Night Overlay
+        var showRestLock by remember { mutableStateOf(false) }
         RestTimerOverlay(
             visible = showRestTimerOverlay,
             soundManager = soundManager,
-            onParentUnlock = {
-                showRestTimerOverlay = false
-                activePlaySeconds = 0L
-            }
+            onParentUnlock = { showRestLock = true }
         )
+        if (showRestTimerOverlay) {
+            DisposableEffect(Unit) {
+                viewModel.musicManager.hold("rest")
+                onDispose { viewModel.musicManager.unhold("rest") }
+            }
+            BackHandler { }
+        }
+        if (showRestLock) {
+            com.example.shared.ParentLockDialog(
+                onUnlocked = {
+                    showRestLock = false
+                    showRestTimerOverlay = false
+                    activePlaySeconds = 0L
+                },
+                onDismiss = { showRestLock = false }
+            )
+        }
     }
 }

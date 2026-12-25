@@ -198,6 +198,30 @@ def menu_music():
     return loop * min(0.6 / pk, 10 ** (-20 / 20) / rms)
 
 
+def party_loop():
+    """Весёлая полечка для финала «Стиралки»: 4 такта, 5,5 с (влезает в SoundPool), петля без шва."""
+    beat = 60.0 / 176
+    bar = 4 * beat
+    chords = [(48, 64, 67, 72), (53, 65, 69, 72), (55, 62, 67, 71), (48, 64, 67, 72)]
+    tune = [[76, 79, 84, 79], [81, 84, 81, 77], [79, 83, 86, 83], [84, 79, 76, 72]]
+    notes = []
+    for i, (bass, x, y, z) in enumerate(chords):
+        t = i * bar
+        for k in range(4):
+            if k % 2 == 0:
+                notes.append((t + k * beat, beat * 0.8, MARIMBA, bass if k == 0 else bass + 7, 74))
+            else:
+                notes += [(t + k * beat, beat * 0.5, PIZZ, n, 58) for n in (x, y, z)]
+            notes.append((t + k * beat, beat * 0.9, KALIMBA, tune[i][k], 84))
+        notes.append((t, beat * 2, GLOCK, tune[i][0] + 12, 40))
+    total = int(4 * bar * SR)
+    x = render(notes, tail=2.0)
+    loop = x[:total].copy()
+    rest = x[total:total + total]
+    loop[: len(rest)] += rest
+    return loop * min(0.62 / np.abs(loop).max(), 10 ** (-19 / 20) / np.sqrt(np.mean(loop ** 2)))
+
+
 def water_loop():
     """Шум воды из шланга: мягкий поток (фильтрованный шум) и капли-пузырьки; петля без шва."""
     rng = np.random.default_rng(7)
@@ -226,6 +250,8 @@ def main():
                 encode(finish(render(notes), max_len=length, fade=min(0.2, length * 0.3)), name)
     if not only or "menu_music" in only:
         encode(menu_music(), "menu_music")
+    if not only or "lw_party_loop" in only:
+        encode(party_loop(), "lw_party_loop")
     if not only or "fz_water_loop" in only:
         encode(water_loop(), "fz_water_loop")
 

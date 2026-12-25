@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.shared.LoopHandle
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
 import android.content.Context
@@ -97,7 +98,7 @@ private val LW_STICKERS = listOf(
 
 private val LW_TEMP_COLORS = listOf(Color(0xFF4AA8FF), Color(0xFFFF6FA5), Color(0xFFFFC93C))
 
-private class LwImgs(private val r: Resources) {
+internal class LwImgs(private val r: Resources) {
     private fun load(id: Int): ImageBitmap = ImageBitmap.imageResource(r, id)
     val sockDirty = load(R.drawable.wl_sock_dirty)
     val sockClean = load(R.drawable.wl_sock_blue)
@@ -182,11 +183,6 @@ private class LwModel {
     var afterT = 0f
     var bubT = 0f
 
-    // финал: пельмешек танцует и целует
-    var nextKissT = 0f
-    var nextSparkT = 0f
-    var smackDone = false
-    var smackT = 0f
     var pendingSticker: LwSticker? = null
 
     var cupX = 0f
@@ -236,7 +232,8 @@ private fun lwEase(t: Float): Float { val k = t.coerceIn(0f, 1f); return k * k *
 @Composable
 fun LaundryScreen(
     repository: GameRepository,
-    soundPlayer: SoundEffectPlayer
+    soundPlayer: SoundEffectPlayer,
+    onParty: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val sm = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
@@ -248,8 +245,9 @@ fun LaundryScreen(
         sm.preloadRaw(
             listOf(
                 "lw2_kiss", "wl_drop", "wl_open", "wl_pin", "wl_pop", "wl_pop2", "wl_powder",
-                "wl_sparkle", "wl_splash", "wl_wash", "wl_win",
-                "lw2_drop", "lw2_open", "lw2_pin", "lw2_powder", "lw2_start", "lw2_stain", "lw2_success", "lw2_reward", "lw2_wash_loop"
+                "wl_sparkle", "wl_splash", "wl_wash", "wl_win", "fanfare_short",
+                *(1..8).map { "xyl_$it" }.toTypedArray(), *(1..6).map { "bw_pop_$it" }.toTypedArray(),
+                "lw2_drop", "lw2_open", "lw2_pin", "lw2_powder", "lw2_start", "lw2_stain", "lw2_success", "lw2_reward", "lw2_wash_loop", "lw_party_loop"
             )
         )
     }
@@ -334,7 +332,6 @@ fun LaundryScreen(
         m.stage = s
         m.stageT = 0f
         uiStage = s
-        if (s == ST_DONE) { m.nextKissT = 0.9f; m.nextSparkT = 0.6f; m.smackDone = false; m.smackT = 0f }
         setHint(
             when (s) {
                 ST_COLLECT -> "Брось грязное бельё в барабан"
@@ -494,9 +491,6 @@ fun LaundryScreen(
                     m.lastAng = atan2(p.y - c.y, p.x - c.x)
                 }
                 if (popped) haptics.vibrateShort()
-            }
-            ST_DONE -> {
-                if (real && m.stageT > 2.5f && rewardSticker == null) startRound()
             }
         }
     }
@@ -806,43 +800,6 @@ fun LaundryScreen(
             }
         }
 
-        // финал: пельмешек танцует, шлёт воздушные поцелуи и в конце целует «в экран»
-        if (m.stage == ST_DONE) {
-            val ft = m.stageT
-            val pose = lwFinalePose(ft, w, h, dumplingPos(), m.clock)
-            val mouthX = pose[0] - pose[2] * 0.05f
-            val mouthY = pose[1] + pose[2] * 0.02f
-            if (ft >= m.nextSparkT && ft < 5.4f) {
-                m.nextSparkT = ft + 0.18f
-                burst(2, pose[0], pose[1] - pose[2] * 0.1f, 2, Color(0xFFFFE066), w * 0.35f, w * 0.014f, up = 40f, life = 0.9f)
-            }
-            if (ft >= m.nextKissT && ft < 3.3f) {
-                m.nextKissT = ft + 0.55f
-                for (k in 0 until 2) {
-                    m.parts.add(
-                        LwPart(
-                            4, mouthX, mouthY, (Random.nextFloat() - 0.5f) * w * 0.5f, -h * (0.12f + Random.nextFloat() * 0.1f),
-                            1.5f, 1.5f, w * 0.016f, if (k == 0) Color(0xFFFF5C8A) else Color(0xFFFF8FB1),
-                            0f, (Random.nextFloat() - 0.5f) * 2f
-                        )
-                    )
-                }
-            }
-            if (!m.smackDone && ft > 3.5f) {
-                m.smackDone = true
-                m.smackT = 0f
-                sm.playFxRaw("lw2_kiss", volume = 0.9f)
-                haptics.vibrateShort()
-                burst(4, w * 0.5f, h * 0.33f, 6, Color(0xFFFF5C8A), w * 0.4f, w * 0.016f, up = 120f, life = 1.5f)
-                burst(2, w * 0.5f, h * 0.33f, 18, Color(0xFFFFE066), w * 0.7f, w * 0.02f, up = 80f, life = 1.2f)
-            }
-            if (m.smackDone) m.smackT += dt
-        }
-        // награда-наклейка выезжает после танца (или сразу, если ребёнок уже начал новую стирку)
-        m.pendingSticker?.let { st ->
-            if (m.stage != ST_DONE || m.stageT > 5.6f) { rewardSticker = st; m.pendingSticker = null }
-        }
-
         // пузыри: движение
         val bi = m.bubbles.iterator()
         while (bi.hasNext()) {
@@ -893,10 +850,16 @@ fun LaundryScreen(
     // звук стирки: короткий фрагмент повторяется, пока идёт стирка (отменяется при смене этапа/выходе)
     LaunchedEffect(uiStage) {
         if (uiStage == ST_WASH) {
-            val h = sm.startLoop("lw2_wash_loop")
+            var h = sm.startLoop("lw2_wash_loop")
             if (h != null) {
-                sm.setLoopVolume(h, 0.3f)
-                try { awaitCancellation() } finally { sm.stopLoop(h, 300) }
+                try {
+                    while (true) {
+                        h?.let { sm.setLoopVolume(it, 0.3f) }
+                        delay(500L)
+                        // пауза приложения останавливает все петли: запускаем заново
+                        if (h?.let { sm.isLoopActive(it) } != true) h = sm.startLoop("lw2_wash_loop")
+                    }
+                } finally { h?.let { sm.stopLoop(it, 300) } }
             } else {
                 while (true) {
                     snd("wl_wash", 0.45f)
@@ -1030,54 +993,7 @@ fun LaundryScreen(
 
             // пельмешек-помощник; на финале сам «одевается» в выстиранное, танцует и целует игрока
             val dp = dumplingPos()
-            if (m.stage == ST_DONE) {
-                val pose = lwFinalePose(m.stageT, w, h, dp, t)
-                val cell = pose[2] * LW_ZK
-                val beat = (m.stageT * 7.2f).toInt()
-                val puck = lwPucker(m.stageT)
-                // только позы с неподвижным корпусом (0–3): одежда нарисована по корпусу и не «съезжает»
-                val idx = if (puck > 0.01f) 0 else if (m.stageT < 0.5f) 1 else listOf(1, 0, 2, 1, 0, 3)[beat % 6]
-                lwZelik(imgs, idx, pose[0], pose[1], cell, pose[3], pose[4], pose[5], emptyList(), -1f, foam = false)
-                // мини-Зелик и «кузнечик» радуются вместе с пельмешком: втроём в один ряд, на одной линии «пола»
-                val enter = lwEase((m.stageT - 0.3f) / 0.6f) * (1f - lwEase((m.stageT - 5.4f) / 0.9f))
-                if (enter > 0.01f) {
-                    val bt = m.stageT * 7.2f
-                    val baseline = pose[1] + cell * 0.40f
-                    for (side in intArrayOf(-1, 1)) {
-                        val hop = abs(sin(bt + if (side < 0) 0.9f else 2.3f)) * h * 0.055f * enter
-                        val sway = sin(bt * 0.5f + side) * 9f * enter
-                        val bx = pose[0] + side * w * 0.30f * enter
-                        val squash = 1f + 0.06f * sin(bt * 2f + side)
-                        if (side < 0) {
-                            val cellPx = imgs.zelik.width / 3
-                            val sz = (w * 0.27f).toInt()
-                            withTransform({ translate(bx, baseline - hop - sz * 0.5f); rotate(sway, Offset(0f, sz * 0.45f)); scale(1f / squash, squash, Offset(0f, sz * 0.45f)) }) {
-                                drawImage(
-                                    imgs.zelik, srcOffset = IntOffset(0, 0), srcSize = IntSize(cellPx, cellPx),
-                                    dstOffset = IntOffset(-sz / 2, -sz / 2), dstSize = IntSize(sz, sz), filterQuality = FilterQuality.Medium
-                                )
-                            }
-                        } else {
-                            val sh = (w * 0.33f).toInt()
-                            val swd = (sh * imgs.funny.width / imgs.funny.height.toFloat()).toInt()
-                            withTransform({ translate(bx, baseline - hop - sh * 0.5f); rotate(-sway, Offset(0f, sh * 0.45f)); scale(1f / squash, squash, Offset(0f, sh * 0.45f)) }) {
-                                drawImage(
-                                    imgs.funny, dstOffset = IntOffset(-swd / 2, -sh / 2), dstSize = IntSize(swd, sh),
-                                    filterQuality = FilterQuality.Medium
-                                )
-                            }
-                        }
-                        // тень под прыгуном
-                        drawOval(Color(0x22000000), Offset(bx - w * 0.07f * (1f - hop / (h * 0.1f)), baseline - 2f), Size(w * 0.14f * (1f - hop / (h * 0.1f)), w * 0.02f))
-                    }
-                }
-                // «губки бантиком» вместо открытой улыбки, пока пельмешек целует
-                if (puck > 0.01f) {
-                    withTransform({ translate(pose[0], pose[1]); rotate(pose[3], Offset.Zero) }) {
-                        lwLips(Offset(-cell * 0.045f, cell * 0.03f), cell * 0.2f * puck, Color(0xFFE8456B))
-                    }
-                }
-            } else {
+            if (m.stage != ST_DONE) {
                 val cell = w * 0.2f * LW_ZK
                 val a = lwIdle(m.stage, t)
                 lwZelik(imgs, a.pose, dp.x, dp.y - a.hop * h, cell, a.rot, 1f, a.sy, emptyList(), -1f, foam = false)
@@ -1102,18 +1018,6 @@ fun LaundryScreen(
                     4 -> lwHeart(Offset(p.x, p.y), p.size * (0.6f + (1f - a) * 1.7f), p.color.copy(alpha = (a * 1.4f).coerceIn(0f, 1f)))
                     else -> withTransform({ translate(p.x, p.y); rotate(p.rot * 40f, Offset.Zero) }) {
                         drawRect(p.color.copy(alpha = a), Offset(-p.size * 0.5f, -p.size * 0.25f), Size(p.size, p.size * 0.5f))
-                    }
-                }
-            }
-
-            // большой «чмок» на экране
-            if (m.stage == ST_DONE && m.smackDone) {
-                val pop = lwEase(m.smackT / 0.16f) * (1f + 0.08f * sin(m.smackT * 9f))
-                val fade = (1f - (m.smackT - 1.2f) / 0.9f).coerceIn(0f, 1f)
-                if (fade > 0.01f) {
-                    val c0 = Offset(w * 0.5f, h * 0.33f)
-                    withTransform({ rotate(-12f, c0) }) {
-                        lwLips(c0, w * 0.2f * pop, Color(0xFFE8456B).copy(alpha = 0.88f * fade))
                     }
                 }
             }
@@ -1236,6 +1140,37 @@ fun LaundryScreen(
             }
         }
 
+        // финал: бельё в корзину и праздник втроём
+        if (uiStage == ST_DONE) {
+            // танец идёт под свою музыку, даже если фоновая выключена; фоновую на это время глушим
+            val party by rememberUpdatedState(onParty)
+            var music by remember { mutableStateOf<LoopHandle?>(null) }
+            DisposableEffect(Unit) {
+                onDispose {
+                    music?.let { sm.stopLoop(it) }
+                    party(false)
+                }
+            }
+            LaunchedEffect(Unit) {
+                delay((PARTY_AT * 1000).toLong())
+                party(true)
+                while (true) {
+                    if (music?.let { sm.isLoopActive(it) } != true) music = sm.startLoop("lw_party_loop")
+                    delay(400)
+                }
+            }
+            LaundryFinale(
+                kinds = remember { m.items.map { it.kind } },
+                washed = washed,
+                onSound = { name, v -> sm.playFxRaw(name, v) },
+                onDone = {
+                    // наклейка (если заслужена) показывается уже над новой стиркой
+                    m.pendingSticker?.let { rewardSticker = it; m.pendingSticker = null }
+                    startRound()
+                }
+            )
+        }
+
         // награда
         val rs = rewardSticker
         if (rs != null) {
@@ -1353,34 +1288,6 @@ private fun DrawScope.lwZelik(
     }
 }
 
-/**
- * Поза пельмешка в финале: 0–0.9 с выезжает в центр и растёт, до 3.3 с танцует (прыжки с растяжением,
- * покачивание), 3.3–4.2 с «целует» (наклон к зрителю и пульс), к 5.4 с уезжает домой.
- * Возвращает [x, y, размер, поворот°, scaleX, scaleY].
- */
-private fun lwFinalePose(ft: Float, w: Float, h: Float, home: Offset, t: Float): FloatArray {
-    val inK = lwEase(ft / 0.9f)
-    val outK = lwEase((ft - 5.4f) / 0.9f)
-    val k = inK * (1f - outK)
-    val dance = lwEase((ft - 0.5f) / 0.5f) * (1f - outK) * (1f - lwPucker(ft))
-    val beat = ft * 7.2f
-    val s = abs(sin(beat))
-    val hop = s * h * 0.05f * dance
-    val sway = sin(beat * 0.5f) * w * 0.07f * dance
-    val rot = sin(beat * 0.5f) * 13f * dance
-    var size = lwLerp(w * 0.2f, w * 0.38f, k)
-    val kissPulse = lwPucker(ft)
-    size *= 1f + 0.12f * kissPulse
-    val x = lwLerp(home.x, w * 0.5f, k) + sway
-    val y = lwLerp(home.y, h * 0.46f, k) - hop - kissPulse * h * 0.02f
-    val sy = 1f + (s - 0.5f) * 0.16f * dance + 0.04f * sin(t * 2f) * (1f - k)
-    val sx = 1f - (s - 0.5f) * 0.12f * dance
-    return floatArrayOf(x, y, size, rot - kissPulse * 6f, sx, sy)
-}
-
-/** 0..1: насколько пельмешек «сложил губки» (плавный вход и выход вокруг 3.3–4.2 с). */
-private fun lwPucker(ft: Float): Float = lwEase((ft - 3.2f) / 0.2f) * (1f - lwEase((ft - 4.0f) / 0.3f))
-
 private fun DrawScope.lwSprXY(img: ImageBitmap, cx: Float, cy: Float, maxDim: Float, rot: Float, sx: Float, sy: Float) {
     val k = maxDim / max(img.width, img.height).toFloat()
     val w = max(1, (img.width * k).toInt())
@@ -1411,28 +1318,6 @@ private fun DrawScope.lwHeart(c: Offset, r: Float, color: Color) {
     }
     drawPath(p, color)
     drawCircle(Color.White.copy(alpha = color.alpha * 0.6f), r * 0.14f, Offset(c.x - r * 0.55f, c.y - r * 0.45f))
-}
-
-/** Губы-«поцелуйчик»: две дольки верхней губы и нижняя, с бликом. c — центр линии рта, wd — ширина. */
-private fun DrawScope.lwLips(c: Offset, wd: Float, color: Color) {
-    if (wd <= 1f) return
-    val hh = wd * 0.55f
-    val upper = Path().apply {
-        moveTo(c.x - wd / 2f, c.y)
-        cubicTo(c.x - wd * 0.32f, c.y - hh * 0.62f, c.x - wd * 0.08f, c.y - hh * 0.62f, c.x, c.y - hh * 0.28f)
-        cubicTo(c.x + wd * 0.08f, c.y - hh * 0.62f, c.x + wd * 0.32f, c.y - hh * 0.62f, c.x + wd / 2f, c.y)
-        cubicTo(c.x + wd * 0.25f, c.y + hh * 0.08f, c.x - wd * 0.25f, c.y + hh * 0.08f, c.x - wd / 2f, c.y)
-        close()
-    }
-    val lower = Path().apply {
-        moveTo(c.x - wd / 2f, c.y)
-        cubicTo(c.x - wd * 0.25f, c.y + hh * 0.08f, c.x + wd * 0.25f, c.y + hh * 0.08f, c.x + wd / 2f, c.y)
-        cubicTo(c.x + wd * 0.3f, c.y + hh * 0.62f, c.x - wd * 0.3f, c.y + hh * 0.62f, c.x - wd / 2f, c.y)
-        close()
-    }
-    drawPath(lower, color)
-    drawPath(upper, Color(color.red * 0.88f, color.green * 0.88f, color.blue * 0.88f, color.alpha))
-    drawOval(Color.White.copy(alpha = color.alpha * 0.4f), Offset(c.x - wd * 0.17f, c.y + hh * 0.14f), Size(wd * 0.34f, hh * 0.13f))
 }
 
 private fun DrawScope.lwSpr(img: ImageBitmap, cx: Float, cy: Float, maxDim: Float, rot: Float = 0f, alpha: Float = 1f) {

@@ -127,18 +127,35 @@ android {
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"\"")
     }
 
+    // Подпись релиза: ключ хранится вне репозитория (секреты CI или переменные окружения).
+    // Без них релиз собирается неподписанным — так CI проверяет, что он вообще собирается.
+    val releaseStore = System.getenv("RELEASE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Только демо-блоки Яндекса: боевые ID в debug не используются, чтобы не накручивать показы и не ловить блокировку.
             buildConfigField("String", "AD_UNIT_APP_OPEN", "\"demo-appopenad-yandex\"")
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"demo-interstitial-yandex\"")
+            buildConfigField("String", "AD_UNIT_REWARDED", "\"demo-rewarded-yandex\"")
         }
         release {
-            buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20423624-1\"")
-            buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20423624-2\"")
+            buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20738870-1\"")
+            buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20738870-2\"")
+            // Блок «с вознаграждением» ещё не заведён: пока ID пустой, кнопки продолжения за рекламу в release нет.
+            buildConfigField("String", "AD_UNIT_REWARDED", "\"R-M-20738870-3\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Подпись релиза: ключи хранить ВНЕ репозитория и подключать через переменные окружения/CI-секреты
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -210,6 +227,8 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     implementation(libs.yandex.mobileads)
+  implementation(libs.yandex.mediation.mytarget) // VK Реклама (myTarget) через медиацию Яндекса
+  implementation(libs.mytarget.sdk) // нужен напрямую: детский режим MyTargetPrivacy
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

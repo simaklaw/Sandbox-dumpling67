@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.shared.LocalReviveGate
+import com.example.shared.ReviveGate
+import com.example.shared.ReviveOffer
+import kotlinx.coroutines.delay
 import com.example.shared.FrameDt
 import com.example.shared.withFrameDtEco
 import androidx.compose.foundation.Canvas
@@ -388,7 +392,7 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
 
     // «Злой дух и 10 героев»: один раз за игру, в одной случайной локации
     private val spiritBiome = Random.nextInt(ZBIOME_COUNT)
-    private var spiritDone = false
+    var spiritDone = false
     var forceSpirit = false          // отладка: финал на первом же уровне
     var spiritLevel = false
     private val roster = ArrayList<Int>()   // герои, которые ещё не вышли
@@ -468,6 +472,7 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
     fun startLevel(n: Int) {
         level = n
         levelDone = false
+        revives = 0
         val rng = Random(n * 1337 + Random.nextInt(99999))
         levelLength = 8200f + n * 1500f
         arenaLeft = levelLength - 700f
@@ -708,6 +713,17 @@ private class ZelikWorld(val diff: Int, val input: ZInput) {
         hp = PLAYER_MAX_HP
         camX = px - vw / 2f
         camY = py - vh * 0.6f
+    }
+
+    /** Продолжений после гибели на этом уровне (не больше [ReviveGate.PER_RUN]). */
+    var revives = 0
+        private set
+
+    /** Вернуться в бой с одной жизнью с того же места: враги и монеты остаются как были. */
+    fun revive() {
+        revives++
+        lives = 1
+        respawn()
     }
 
     fun restartLevel() {
@@ -2540,6 +2556,8 @@ fun ZelikAdventureScreen(
 ) {
     val context = LocalContext.current
     val soundManager = remember(soundPlayer) { SoundManager.getInstance(context, soundPlayer) }
+    val reviveGate = LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
     val density = LocalDensity.current.density
     val frames = rememberZFrames()
     val fireA = rememberFireA()
@@ -2561,6 +2579,8 @@ fun ZelikAdventureScreen(
     zHeroes = rememberHeroSet()
     val helperGfx = remember(helperImgs, helperSpec) { ZHelperGfx(helperImgs, helperSpec, helperAnim) }
 
+    val savePrefs = remember { context.getSharedPreferences("zelik_save", android.content.Context.MODE_PRIVATE) }
+    var savedLevel by remember { mutableIntStateOf(savePrefs.getInt("level", 1)) }
     var screen by remember { mutableStateOf(ZScreen.MENU) }
     var diff by remember { mutableIntStateOf(0) }
     var startBiome by remember { mutableIntStateOf(0) }
@@ -2605,6 +2625,9 @@ fun ZelikAdventureScreen(
             "levelDone" -> {
                 soundPlayer.playFanfare()
                 hud = w.hud()
+                savedLevel = w.level + 1
+                savePrefs.edit().putInt("level", savedLevel).putInt("coins", w.coinCount)
+                    .putInt("diff", diff).putBoolean("spirit", w.spiritDone).apply()
                 screen = ZScreen.LEVEL_DONE
             }
             "gameover" -> {
@@ -2630,13 +2653,15 @@ fun ZelikAdventureScreen(
         }
     }
 
-    fun beginGame(d: Int, spirit: Boolean = false) {
+    fun beginGame(d: Int, spirit: Boolean = false, level: Int = 1 + startBiome, coins: Int = 0) {
         diff = d
         val w = ZelikWorld(d, input)
         w.onEvent = { ev -> playEvent(ev, w) }
         w.helperOn = helperIdx >= 0
         w.forceSpirit = spirit
-        w.startLevel(1 + startBiome)
+        w.spiritDone = !spirit && savePrefs.getBoolean("spirit", false) // финал со «Злым духом» — один раз за игру
+        w.coinCount = coins
+        w.startLevel(level)
         world = w
         screen = ZScreen.PLAY
     }
@@ -2837,7 +2862,18 @@ fun ZelikAdventureScreen(
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    KitLongButton(R.drawable.ui_btn_long_green, "СТАРТ ▶", 210.dp, 22.sp) { beginGame(diff) }
+                    if (savedLevel > 1) {
+                        KitLongButton(R.drawable.ui_btn_long_green, "Дальше: уровень $savedLevel ▶", 230.dp, 16.sp) {
+                            beginGame(savePrefs.getInt("diff", diff), level = savedLevel, coins = savePrefs.getInt("coins", 0))
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        KitLongButton(R.drawable.ui_btn_long_blue, "Сначала", 160.dp, 14.sp) {
+                            savePrefs.edit().clear().apply(); savedLevel = 1
+                            beginGame(diff)
+                        }
+                    } else {
+                        KitLongButton(R.drawable.ui_btn_long_green, "СТАРТ ▶", 210.dp, 22.sp) { beginGame(diff) }
+                    }
                     if (BuildConfig.DEBUG) {
                         Spacer(Modifier.height(4.dp))
                         KitLongButton(R.drawable.ui_btn_long_red, "ФИНАЛ: дух + 10 героев (отладка)", 250.dp, 11.sp) { beginGame(diff, spirit = true) }
@@ -2888,6 +2924,26 @@ fun ZelikAdventureScreen(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
+                    // продолжение после гибели: за просмотр рекламы (без рекламы, если она отключена покупкой)
+                    var offer by remember { mutableStateOf(ReviveOffer.NONE) }
+                    LaunchedEffect(won) {
+                        while (!won) {
+                            offer = reviveGate.offer()
+                            delay(1000) // ролик мог ещё не загрузиться
+                        }
+                    }
+                    if (!won && offer != ReviveOffer.NONE && (world?.revives ?: 0) < ReviveGate.PER_RUN) {
+                        KitLongButton(
+                            R.drawable.ui_btn_long_green,
+                            if (offer == ReviveOffer.AD) "Продолжить (реклама)" else "Продолжить ▶",
+                            210.dp, 13.sp
+                        ) {
+                            reviveGate.run {
+                                world?.revive()
+                                screen = ZScreen.PLAY
+                            }
+                        }
+                    }
                     KitLongButton(R.drawable.ui_btn_long_green, if (won) "Дальше ▶" else "Ещё раз ↻", 160.dp, 14.sp) {
                         val cur = world
                         if (cur != null) {

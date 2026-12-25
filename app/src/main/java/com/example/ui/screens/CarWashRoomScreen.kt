@@ -76,7 +76,7 @@ import kotlin.random.Random
 // Грязная игрушка въезжает на мойку -> губка (пена стирает грязь) -> душ (смывает пену) -> фен (сушит и наводит блеск)
 // -> игрушка сигналит и ТАНЦУЕТ под музыку (качается с боку на бок, поднимая то один, то другой бок, прыгает, крутится),
 // потом танцуя уезжает. Награды: наклейки альбома «Главный мойщик» и тюнинг (диски, корона, неон).
-// Музыка — три оригинальные мелодии cw2_dance_*.ogg (generate_carwash_music.py); на пять машинок они чередуются.
+// Музыка — три оригинальные мелодии cw4_dance_*.ogg (generate_carwash_sounds.py); на пять машинок они чередуются.
 
 private const val CW_PREFS = "carwash_prefs"
 private const val CW_GX = 36
@@ -91,14 +91,14 @@ private const val CW_SHOWER = 1
 private const val CW_DRYER = 2
 
 
-// Танец чистой игрушки. Темп каждой мелодии (cw2_dance_*.ogg), 6 тактов по 4 доли:
+// Танец чистой игрушки. Темп каждой мелодии (cw4_dance_*.ogg), 6 тактов по 4 доли:
 // 16 долей игрушка танцует на месте, ещё 8 долей танцуя уезжает; меняя темп, перегенерируй музыку.
 // порядок как в CW_CARS: спорткар, мороженщик, монстр-трак, полиция, пожарная
 private val CW_BPM = floatArrayOf(130f, 126f, 120f, 130f, 126f)
 private const val CW_LEAD = 0.5f          // пауза перед музыкой: успевают прозвучать «ура» и гудок
 private const val CW_SHOW_BEATS = 16f
 private const val CW_GO_BEATS = 8f
-private val CW_DANCE_RES = intArrayOf(R.raw.cw2_dance_car, R.raw.cw2_dance_train, R.raw.cw2_dance_bus, R.raw.cw2_dance_car, R.raw.cw2_dance_train)
+private val CW_DANCE_RES = intArrayOf(R.raw.cw4_dance_car, R.raw.cw4_dance_train, R.raw.cw4_dance_bus, R.raw.cw4_dance_car, R.raw.cw4_dance_train)
 
 private val CW_CHEER = listOf("Блестит!", "Чистюля!", "Красота!", "Ура!")
 private val CW_NOTE_COLORS = listOf(Color(0xFFFF4DA6), Color(0xFF3FD0FF), Color(0xFFFFC21A), Color(0xFF3FD07A), Color(0xFF9B6BFF))
@@ -200,7 +200,6 @@ private class CwModel {
     var tScrub = 0f
     var tSpray = 0f
     var tBlow = 0f
-    var tRinse = 0f
     var tFoam = 0f
     var tSpark = 0f
     var tDrip = 0f
@@ -607,9 +606,9 @@ fun CarWashRoomScreen(
     LaunchedEffect(Unit) {
         sm.preloadRaw(
             listOf(
-                "fx_cw_scrub", "fx_cw_spray", "fx_cw_blow", "fx_cw_beep", "fx_cw_sigh", "fx_cw_drive",
-                "wl_pin", "wl_pop",
-                "cw2_arrive", "cw2_brush_loop", "cw2_dryer_loop", "cw2_foam", "cw2_honk", "cw2_reward", "cw2_rinse", "cw2_scrub", "cw2_sparkle", "cw2_spray"
+                "wl_pop",
+                "cw4_arrive", "cw4_brush_loop", "cw4_shower_loop", "cw4_dryer_loop", "cw4_foam", "cw4_horn", "cw4_pick",
+                "cw4_reward", "cw4_sad", "cw4_scrub", "cw4_sparkle"
             )
         )
     }
@@ -795,7 +794,7 @@ fun CarWashRoomScreen(
         m.phase = 3
         m.phaseT = 0f
         fadeOutMusic()
-        snd("cw2_arrive", 0.8f)
+        snd("cw4_arrive", 0.8f)
     }
 
     fun contactOffset(kind: Int): Offset = when (kind) {
@@ -881,10 +880,10 @@ fun CarWashRoomScreen(
                     m.gridDirty = true
                     if (rub > 0.1f) {
                         m.tScrub -= dt
-                        hold("cw2_brush_loop", 0.5f)
+                        hold("cw4_brush_loop", 0.5f)
                         m.tFoam -= dt
-                        if (m.tFoam <= 0f) { m.tFoam = 3f; snd("cw2_foam", 0.35f) }
-                        if (m.tScrub <= 0f) { m.tScrub = 1.25f; snd("cw2_scrub", 0.45f); if (real) haptics.vibrateWater() }
+                        if (m.tFoam <= 0f) { m.tFoam = 3f; snd("cw4_foam", 0.35f) }
+                        if (m.tScrub <= 0f) { m.tScrub = 1.25f; snd("cw4_scrub", 0.45f); if (real) haptics.vibrateWater() }
                         if (Random.nextFloat() < 0.6f) burst(0, px + (Random.nextFloat() - 0.5f) * s * 0.4f, py, 1, Color.White, s * 0.25f, s * 0.06f, up = s * 0.3f, life = 0.8f)
                     }
                 }
@@ -894,10 +893,9 @@ fun CarWashRoomScreen(
                 m.using = true
                 val nx = m.cx
                 val ny = m.cy - H() * 0.03f
+                hold("cw4_shower_loop", 0.55f)
                 m.tSpray -= dt
-                if (m.tSpray <= 0f) { m.tSpray = 1.0f; snd("cw2_spray", 0.5f); if (real) haptics.vibrateWater() }
-                m.tRinse -= dt
-                if (over && m.tRinse <= 0f) { m.tRinse = 1.8f; snd("cw2_rinse", 0.4f) }
+                if (m.tSpray <= 0f) { m.tSpray = 1.0f; if (real) haptics.vibrateWater() }
                 repeat(2) {
                     m.parts.add(
                         CwPart(1, nx + (Random.nextFloat() - 0.5f) * W() * 0.12f, ny, (Random.nextFloat() - 0.5f) * 20f, H() * 0.15f, 1f, 1f, W() * 0.011f, Color(0xFF5CC0FF), 0f, 0f, py + (Random.nextFloat() - 0.5f) * H() * 0.04f)
@@ -917,7 +915,7 @@ fun CarWashRoomScreen(
             else -> {
                 m.using = true
                 m.tBlow -= dt
-                hold("cw2_dryer_loop", 0.5f)
+                hold("cw4_dryer_loop", 0.5f)
                 if (m.tBlow <= 0f) { m.tBlow = 0.7f; if (real) haptics.vibrateShort() }
                 if (Random.nextFloat() < 0.7f) {
                     m.parts.add(CwPart(3, px - W() * 0.12f + Random.nextFloat() * W() * 0.12f, py - H() * 0.07f + Random.nextFloat() * H() * 0.05f, W() * 0.5f, H() * 0.12f, 0.35f, 0.35f, W() * 0.06f, Color.White, 0f, 0f, 1e9f))
@@ -943,7 +941,7 @@ fun CarWashRoomScreen(
 
     fun toyTap() {
         if (m.phase == 2 || m.phase == 3) { // пока игрушка танцует, на неё можно жать — она сигналит и сыплет звёздами
-            snd("cw2_honk", 0.7f, 0.9f + Random.nextFloat() * 0.4f)
+            snd("cw4_horn", 0.7f, 0.9f + Random.nextFloat() * 0.4f)
             burst(2, toyPx(0f), toyPy(-0.5f), 6, Color(0xFFFFF3A0), toyS() * 0.6f, toyS() * 0.1f, life = 0.7f)
             haptics.vibratePop()
             return
@@ -951,11 +949,11 @@ fun CarWashRoomScreen(
         if (m.phase != 1) return
         if (m.dirtF > 0.3f) {
             m.sadShake = 1f
-            snd("fx_cw_sigh", 0.8f)
+            snd("cw4_sad", 0.8f)
             haptics.vibrateShort()
         } else {
             m.hop = 1f
-            snd("cw2_honk", 0.7f)
+            snd("cw4_horn", 0.7f)
             burst(2, toyPx(0f), toyPy(-0.5f), 5, Color(0xFFFFF3A0), toyS() * 0.5f, toyS() * 0.1f, life = 0.7f)
             haptics.vibratePop()
         }
@@ -971,7 +969,7 @@ fun CarWashRoomScreen(
             m.carryFromBar = true
             m.cx = x
             m.cy = y - H() * 0.07f
-            snd("wl_pin", 0.5f)
+            snd("cw4_pick", 0.5f)
             return
         }
         m.carryFromBar = false
@@ -1006,8 +1004,8 @@ fun CarWashRoomScreen(
         m.skipped = false
         m.lastBeat = -1
         burst(2, toyPx(0f), toyPy(-0.3f), 18, Color(0xFFFFF3A0), toyS() * 1.4f, toyS() * 0.14f, up = toyS() * 0.4f, life = 1.0f)
-        snd("cw2_sparkle", 0.9f)
-        snd("cw2_honk", 0.8f)
+        snd("cw4_sparkle", 0.9f)
+        snd("cw4_horn", 0.8f)
         haptics.vibratePop()
         bannerText = CW_CHEER.random()
         bannerPhase = 0f
@@ -1088,8 +1086,8 @@ fun CarWashRoomScreen(
                 m.offX = cwLerp(-W() * 1.3f, 0f, k)
                 m.wheelRot += dt * 14f * (1f - k + 0.1f)
                 m.barrier = if (m.phaseT < 1.1f) 1f else 0f
-                if (m.phaseT < dt * 1.5f) snd("cw2_arrive", 0.8f)
-                if (m.phaseT >= d) { m.phase = 1; m.phaseT = 0f; m.offX = 0f; snd("fx_cw_sigh", 0.8f); m.sadShake = 0.8f }
+                if (m.phaseT < dt * 1.5f) snd("cw4_arrive", 0.8f)
+                if (m.phaseT >= d) { m.phase = 1; m.phaseT = 0f; m.offX = 0f; snd("cw4_sad", 0.8f); m.sadShake = 0.8f }
             }
             1 -> {
                 m.offX = 0f
@@ -1110,7 +1108,7 @@ fun CarWashRoomScreen(
                 }
                 hopY = -m.dHop * toyS()
                 if (Random.nextFloat() < 0.12f) burst(2, toyPx(Random.nextFloat() * 2f - 1f), toyPy(-0.7f + Random.nextFloat() * 0.8f), 1, Color(0xFFFFF3A0), toyS() * 0.2f, toyS() * 0.12f, life = 0.7f)
-                if (m.phaseT >= CW_LEAD + CW_SHOW_BEATS * spb) { m.phase = 3; m.phaseT = 0f; snd("cw2_arrive", 0.8f) }
+                if (m.phaseT >= CW_LEAD + CW_SHOW_BEATS * spb) { m.phase = 3; m.phaseT = 0f; snd("cw4_arrive", 0.8f) }
             }
             else -> {
                 val spb = 60f / CW_BPM[m.toyType]
@@ -1130,7 +1128,7 @@ fun CarWashRoomScreen(
                     if (st != null && rewardSticker == null && !overlay) {
                         m.rewardPending = null
                         rewardSticker = st
-                        snd("cw2_reward", 0.9f)
+                        snd("cw4_reward", 0.9f)
                     } else if (st == null && !overlay) {
                         loadToy(m.toyIdx + 1)
                     }
@@ -1141,7 +1139,7 @@ fun CarWashRoomScreen(
         m.showK += ((if (m.phase == 2 || m.phase == 3) 1f else 0f) - m.showK) * min(1f, dt * 4f)
         if (m.starT > 0f) {
             m.starT += dt
-            if (m.starT >= 1.2f) { m.starT = 0f; counterPulse = 1f; snd("cw2_sparkle", 0.5f, 1.4f) }
+            if (m.starT >= 1.2f) { m.starT = 0f; counterPulse = 1f; snd("cw4_sparkle", 0.5f, 1.4f) }
         }
         if (counterPulse > 0f) counterPulse = max(0f, counterPulse - dt * 1.6f)
         if (m.bannerT > 0f) {
@@ -1186,7 +1184,7 @@ fun CarWashRoomScreen(
             m.wetF > 0.1f -> 3
             else -> 4
         }
-        if (m.phase == 1 && m.stage != oldStage && m.stage in 2..3) { snd("cw2_sparkle", 0.6f); burst(2, toyPx(0f), toyPy(-0.2f), 6, Color(0xFFFFF3A0), toyS() * 0.8f, toyS() * 0.1f, life = 0.7f) }
+        if (m.phase == 1 && m.stage != oldStage && m.stage in 2..3) { snd("cw4_sparkle", 0.6f); burst(2, toyPx(0f), toyPy(-0.2f), 6, Color(0xFFFFF3A0), toyS() * 0.8f, toyS() * 0.1f, life = 0.7f) }
         if (m.phase == 1 && m.stage == 4) finishToy()
         val prog = 0.4f * (1f - m.dirtF) +
             0.3f * (if (m.dirtF < 0.1f) 1f - m.foamF else 0f) +
@@ -1628,7 +1626,7 @@ fun CarWashRoomScreen(
                 .clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Color(0xFF7FC8FF), Color(0xFF3B8EE8))))
                 .border(3.dp, Color.White, CircleShape)
-                .clickable { stopDemo(); m.lastTouch = m.clock; showAlbum = true; snd("wl_pin", 0.8f) },
+                .clickable { stopDemo(); m.lastTouch = m.clock; showAlbum = true; snd("cw4_pick", 0.8f) },
             contentAlignment = Alignment.Center
         ) {
             Canvas(Modifier.size(40.dp)) { cwStickerArt(0, Offset(size.width / 2, size.height / 2), size.width * 0.42f) }
@@ -1661,7 +1659,7 @@ fun CarWashRoomScreen(
                     musicOn = !musicOn
                     prefs.edit().putBoolean("dance_music", musicOn).apply()
                     if (!musicOn) fadeOutMusic()
-                    snd("wl_pin", 0.6f)
+                    snd("cw4_pick", 0.6f)
                 },
             contentAlignment = Alignment.Center
         ) {

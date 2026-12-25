@@ -196,9 +196,6 @@ balloon_pop_1.ogg,P3,Шарики,0.25,лопнул шарик,balloon pop,Proce
 balloon_pop_2.ogg,P3,Шарики,0.25,лопнул шарик,balloon pop,Procedural synthesis (Python wave gen + ffmpeg),CC0 / Generated,да
 balloon_pop_3.ogg,P3,Шарики,0.25,лопнул шарик,balloon pop,Procedural synthesis (Python wave gen + ffmpeg),CC0 / Generated,да
 rainbow_salute.ogg,P3,Шарики,1.5,весёлый салют,cheerful fireworks short,Procedural synthesis (Python wave gen + ffmpeg),CC0 / Generated,да
-cw2_dance_car.ogg,P2,Автомойка,11.8,"музыка танца чистой машинки: до мажор, 130 уд/мин, полька «ум-па», маримба",(оригинальная композиция),generate_carwash_music.py (синтез numpy; оригинал для проекта),CC0 / Generated,да
-cw2_dance_bus.ogg,P2,Автомойка,12.8,"музыка танца чистого автобуса: соль мажор, 120 уд/мин, свинг, укулеле и свист",(оригинальная композиция),generate_carwash_music.py (синтез numpy; оригинал для проекта),CC0 / Generated,да
-cw2_dance_train.ogg,P2,Автомойка,12.2,"музыка танца чистого паровозика: ре мажор, 126 уд/мин, «чух-чух», банджо и гудок",(оригинальная композиция),generate_carwash_music.py (синтез numpy; оригинал для проекта),CC0 / Generated,да
 fx_zone_transition.ogg,P1,Общие,0.62,"выход из игры / вход в меню: подъём до-ми-соль + колокольчик (раньше — шум, «помехи»)",(оригинальный синтез),generate_polish_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 bp_pop1.ogg,P1,Шарики,0.34,лопание шарика 1-го цвета: мягкий «поп» + нота «до»,(оригинальный синтез),generate_polish_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 bp_pop2.ogg,P1,Шарики,0.34,лопание шарика 2-го цвета: мягкий «поп» + нота «ре»,(оригинальный синтез),generate_polish_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
@@ -228,7 +225,6 @@ phone_hi_rooster.ogg,P2,Голос,1.0,«Привет!» от друга по т
 phone_hi_sheep.ogg,P2,Голос,1.0,«Привет!» от друга по телефону (sheep): мотив из трёх нот вместо слов (см. VOICES.md),(записать самим),generate_polish_sounds.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",заглушка (ждёт запись)
 btn_cymbal.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 btn_tada.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
-cw2_reward.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 lw2_reward.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 lw2_success.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
 pet_mouse_1.ogg,P2,Эффект,до 1.5,мягкая замена: мелодичный звук вместо резкого,(синтез),generate_soft_replacements.py (синтез numpy + ffmpeg; оригинал),"Оригинал, CC0",да
@@ -364,3 +360,17 @@ fz_siren.ogg,P1,Зелик-пожарный,1.20,"мягкая сирена пр
 fz_cheer.ogg,P1,Зелик-пожарный,1.10,"все огоньки потушены",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
 fz_water_loop.ogg,P1,Зелик-пожарный,2.00,"вода из шланга, петля (фильтрованный шум и капли)",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
 lw_party_loop.ogg,P1,Пузырьковая стиралка,5.45,"музыка танца в финале, петля",(оригинал),generate_sf2_sounds.py (инструменты FluidR3_GM через fluidsynth),"MIT (банк FluidR3_GM, Frank Wen)",да
+cw4_dance_car.ogg,P2,Автомойка,11.6,"музыка танца машинки: 130 уд/мин, маримба, бас, ударные",(синтез),generate_carwash_sounds.py
+cw4_dance_bus.ogg,P2,Автомойка,12.5,"музыка танца автобуса: 120 уд/мин, свинг, свисток и укулеле",(синтез),generate_carwash_sounds.py
+cw4_dance_train.ogg,P2,Автомойка,11.9,"музыка танца паровозика: 126 уд/мин, ксилофон и банджо",(синтез),generate_carwash_sounds.py
+cw4_brush_loop.ogg,P2,Автомойка,1.5,"щётка «шух-шух» с пеной, петля",(синтез),generate_carwash_sounds.py
+cw4_shower_loop.ogg,P2,Автомойка,2.0,"душ, петля",(синтез),generate_carwash_sounds.py
+cw4_dryer_loop.ogg,P2,Автомойка,2.0,"фен, петля",(синтез),generate_carwash_sounds.py
+cw4_foam.ogg,P2,Автомойка,0.4,"лопается пена",(синтез),generate_carwash_sounds.py
+cw4_scrub.ogg,P2,Автомойка,0.35,"скрип чистого бока",(синтез),generate_carwash_sounds.py
+cw4_horn.ogg,P2,Автомойка,0.5,"игрушечный клаксон «би-бип»",(синтез),generate_carwash_sounds.py
+cw4_arrive.ogg,P2,Автомойка,1.0,"игрушка подъезжает",(синтез),generate_carwash_sounds.py
+cw4_sad.ogg,P2,Автомойка,0.9,"игрушка грустит: грязная",(синтез),generate_carwash_sounds.py
+cw4_pick.ogg,P2,Автомойка,0.3,"взял инструмент",(синтез),generate_carwash_sounds.py
+cw4_sparkle.ogg,P2,Автомойка,0.8,"блеск чистоты",(синтез),generate_carwash_sounds.py
+cw4_reward.ogg,P2,Автомойка,1.7,"награда-наклейка",(синтез),generate_carwash_sounds.py

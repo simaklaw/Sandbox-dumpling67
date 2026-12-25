@@ -149,10 +149,10 @@ android {
             buildConfigField("String", "AD_UNIT_REWARDED", "\"demo-rewarded-yandex\"")
         }
         release {
-            buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20423624-1\"")
-            buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20423624-2\"")
+            buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20738870-1\"")
+            buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20738870-2\"")
             // Блок «с вознаграждением» ещё не заведён: пока ID пустой, кнопки продолжения за рекламу в release нет.
-            buildConfigField("String", "AD_UNIT_REWARDED", "\"\"")
+            buildConfigField("String", "AD_UNIT_REWARDED", "\"R-M-20738870-3\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
@@ -227,6 +227,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     implementation(libs.yandex.mobileads)
+  implementation(libs.yandex.mediation.mytarget) // VK Реклама (myTarget) через медиацию Яндекса
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

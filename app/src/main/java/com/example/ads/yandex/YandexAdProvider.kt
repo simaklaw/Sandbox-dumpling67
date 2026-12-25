@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import com.example.ads.AdFormat
 import com.example.ads.AdProvider
+import com.my.target.common.MyTargetPrivacy
 import com.yandex.mobile.ads.appopenad.AppOpenAd
 import com.yandex.mobile.ads.appopenad.AppOpenAdEventListener
 import com.yandex.mobile.ads.appopenad.AppOpenAdLoadListener
@@ -64,7 +65,7 @@ class YandexAdProvider(
     }
 
     override fun preloadRewarded(activity: Activity) {
-        // пока владелец не выдал блок «с вознаграждением» (ID пустой), ролик не запрашивается
+        // без ID блока ролик не запрашивается
         if (rewardedUnitId.isBlank()) return
         val app = activity.applicationContext
         rewardedWanted = true
@@ -75,6 +76,7 @@ class YandexAdProvider(
         if (initStarted) return
         initStarted = true
         YandexAds.setAgeRestricted(true)
+        MyTargetPrivacy.setUserAgeRestricted(true) // VK Реклама в медиации: тоже детский режим
         YandexAds.initialize(app) {
             ready = true
             onReady()

@@ -3333,6 +3333,7 @@ function nearMiss(o,sx,z){
   if(G.btCd<=0&&!RM){G.bt=.16;G.btCd=.8;G.fovKick=Math.max(G.fovKick,5);SFX.whoosh();}
 }
 let ringHinted=false;
+const RING_HIT_DX=1.9; /* полуширина кольца; соседняя полоса — на 3 */
 function ringTick(o,z,sx,sy){
   o.orbit.rotation.z=G.t*1.3+o.ph;
   const fk=Math.max(0,1-(G.t-o.flashT)/.4);
@@ -3353,7 +3354,8 @@ function ringTick(o,z,sx,sy){
     G.shake=Math.min(1.4,G.shake+(RM?.01:.06));vib(12);
   }else if(sy>4.4&&Math.abs(dx)<1.6){
     /* перелетел поверх кольца: без штрафа и без бонуса */
-  }else if(!(G.invuln>0||G.ghost>0)){
+  }else if(Math.abs(dx)<RING_HIT_DX&&!(G.invuln>0||G.ghost>0)){
+    /* авария только если корабль задел само кольцо; объехать его по соседней полосе можно */
     o.hit=true;takeHit(o);
   }
 }

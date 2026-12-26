@@ -87,6 +87,10 @@ class YandexAdProvider(
         if (initStarted) return
         initStarted = true
         YandexAds.setAgeRestricted(true)
+        // детское приложение: без персонализации и без местоположения
+        YandexAds.setUserConsent(false)
+        YandexAds.setLocationTracking(false)
+        MyTargetPrivacy.setUserConsent(false)
         MyTargetPrivacy.setUserAgeRestricted(true) // VK Реклама в медиации: тоже детский режим
         YandexAds.initialize(app) {
             ready = true

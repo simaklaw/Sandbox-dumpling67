@@ -117,7 +117,7 @@ class AdManagerTest {
     }
 
     @Test
-    fun exitShowsOnlyEveryFifthTime() {
+    fun exitShowsOnlyEveryFourthTime() {
         val e = Env().apply { launches(10) }
         val m = e.manager()
         repeat(2) {

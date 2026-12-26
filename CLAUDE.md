@@ -77,4 +77,5 @@ Android-приложение (Kotlin, Compose, Room, JBox2D), офлайн, дл
 - Финал «Стиралки» — `LaundryFinale.kt`; кадры снимает `LaundryFinaleShotTest`, CI печатает их в лог (`SHOT-BEGIN`).
 
 ## Юридические документы
-- Источник текстов — `docs/legal/*.md`; страницы сайта `simaklaw.github.io/{privacy,terms,offer,payment}/detskaya-ploshchadka/` собирает `tools/legal_site/build.py <каталог сайта>`, руками HTML не править. Ссылки в приложении — `shared/LegalLinks.kt` (только в настройках родителей). Менять рекламу, разрешения или сбор данных — вместе с этими документами.
+- В первом релизе платёжной системы нет и реклама не отключается (решение владельца 26.12.2026): оферта и «Оплата и возврат» лежат черновиками в `docs/legal/drafts/` и не публикуются.
+- Источник текстов — `docs/legal/*.md`; страницы сайта `simaklaw.github.io/{privacy,terms}/detskaya-ploshchadka/` собирает `tools/legal_site/build.py <каталог сайта>`, руками HTML не править. Ссылки в приложении — `shared/LegalLinks.kt` (только в настройках родителей). Менять рекламу, разрешения или сбор данных — вместе с этими документами.

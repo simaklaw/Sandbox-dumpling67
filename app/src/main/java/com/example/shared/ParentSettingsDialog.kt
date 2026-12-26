@@ -213,6 +213,28 @@ fun ParentSettingsDialog(
 
                 HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
 
+                // Документы на сайте разработчика (открываются в браузере; настройки уже за замком для взрослых)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "Конфиденциальность" to LegalLinks.PRIVACY,
+                        "Соглашение" to LegalLinks.TERMS
+                    ).forEach { (title, url) ->
+                        OutlinedButton(
+                            onClick = { LegalLinks.open(context, url) },
+                            border = BorderStroke(2.dp, ColorInk),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ColorInk)
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = ColorInk.copy(alpha = 0.2f), thickness = 2.dp)
+
                 // 📦 Legacy Sections Toggle ("Старые разделы")
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(

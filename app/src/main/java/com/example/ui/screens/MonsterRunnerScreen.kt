@@ -178,6 +178,15 @@ private class RunWorld {
         nextX = dist + visibleW + 300f
     }
 
+    /** Продолжить после гибели: здоровье полное, всё опасное вокруг убрано. */
+    fun revive(visibleW: Float) {
+        if (!over) return
+        over = false
+        lives = 3; invuln = 3f; slow = 0f; hy = 0f; vy = 0f; shake = 0f
+        obs.clear(); foes.clear(); fires.clear(); shots.clear()
+        if (bossState == 0) nextX = dist + visibleW + 300f
+    }
+
     fun jump() {
         if (over || paused) return
         if (hy <= 0.5f) {
@@ -775,7 +784,12 @@ internal fun MonsterRunnerScreen(
         }
     }
 
+    var revives by remember { mutableIntStateOf(0) }
+    val reviveGate = com.example.shared.LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
+
     fun begin() {
+        revives = 0
         bank()
         banked = 0
         world.start(startLoc, sizeW / density)
@@ -1225,6 +1239,12 @@ internal fun MonsterRunnerScreen(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
+                    com.example.shared.ReviveButton(revives) {
+                        world.revive(sizeW / density)
+                        hudLives = world.lives
+                        revives++
+                        screen = RunScreen.PLAY
+                    }
                     KitLongButton(R.drawable.ui_btn_long_green, "Ещё раз ↻", 170.dp, 15.sp) { begin() }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         KitLongButton(R.drawable.ui_btn_long_blue, "В меню", 100.dp, 11.sp) { screen = RunScreen.MENU }

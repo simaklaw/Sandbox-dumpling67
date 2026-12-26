@@ -12,13 +12,15 @@ class AdReviveGate(private val context: Context) : ReviveGate {
 
     override fun offer(): ReviveOffer = AdServices.manager(context).reviveOffer()
 
+    override fun lastError(): String? = AdServices.manager(context).lastError
+
     override fun run(onGranted: () -> Unit) {
         val activity = context.findActivity() ?: return
         val manager = AdServices.manager(activity)
         when (manager.reviveOffer()) {
             ReviveOffer.FREE -> onGranted()
             ReviveOffer.AD -> manager.showRewarded(activity, onGranted)
-            ReviveOffer.NONE -> Unit
+            ReviveOffer.NONE, ReviveOffer.LOADING -> Unit
         }
     }
 }

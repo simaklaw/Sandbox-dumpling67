@@ -53,7 +53,7 @@ import kotlin.random.Random
 // Комната «Ракетный робот» (индекс 50). Идея взята из веб-игры Supersonic-bot (там управление голосом),
 // здесь она переписана на Compose Canvas: без интернета, без микрофона, все картинки нарисованы кодом.
 // Управление: палец на экране — ракетный ранец тянет робота вверх, отпустил — падает. Правила — в JetBotRules.kt (с тестами).
-// Малышам: стены пещеры безопасны, три сердечка, после удара — «призрак» на пару секунд, щит спасает от удара.
+// Малышам: стены пещеры безопасны, одна жизнь (дальше — продолжение за ролик), щит спасает от удара.
 
 private const val JB_PREFS = "jetbot_prefs"
 private const val JB_READY = 0
@@ -125,6 +125,9 @@ fun JetBotScreen(
     var shieldUi by remember { mutableStateOf(false) }
     var boostUi by remember { mutableStateOf(false) }
     var bestUi by remember { mutableIntStateOf(prefs.getInt("best", 0)) }
+    var revivesUi by remember { mutableIntStateOf(0) }
+    val reviveGate = com.example.shared.LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
 
     LaunchedEffect(Unit) {
         sm.preloadRaw(listOf("fx_bd_hit", "fx_bd_pickup", "fx_bd_drop", "fx_bd_star", "fx_bd_reward", "fx_bd_whoosh"))
@@ -154,6 +157,7 @@ fun JetBotScreen(
         ref.parts.clear()
         ref.touching = false
         ref.world = JetWorld(logicalH())
+        revivesUi = 0
         livesUi = JetCfg.LIVES; progressUi = 0f; levelUi = 0; shieldUi = false; boostUi = false
         phase = JB_PLAY
         snd("fx_bd_whoosh", 0.7f)
@@ -317,6 +321,12 @@ fun JetBotScreen(
                         Text("Лучший полёт: $bestUi%", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA83C7B))
                     }
                     Spacer(Modifier.height(16.dp))
+                    if (phase == JB_LOST) com.example.shared.ReviveButton(revivesUi) {
+                        ref.world?.let { w -> w.revive(); livesUi = w.lives; shieldUi = false; boostUi = false }
+                        ref.touching = false
+                        revivesUi++
+                        phase = JB_PLAY
+                    }
                     Box(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 200.dp, minHeight = 64.dp)

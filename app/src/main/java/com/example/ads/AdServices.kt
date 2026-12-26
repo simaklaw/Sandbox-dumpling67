@@ -34,7 +34,8 @@ object AdServices {
                 provider = provider(),
                 adsRemoved = { adsRemoved },
                 online = { isOnline(context.applicationContext) },
-                today = { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+                today = { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) },
+                testMode = BuildConfig.DEBUG
             ).also { instance = it }
         }
 

@@ -43,18 +43,6 @@ class JetBotRulesTest {
         assertTrue(w.events.any { it.type == JetEvent.WIN })
     }
 
-    @Test fun hitCostsHeartThenGivesGhostTime() {
-        val w = JetWorld(780f, Random(1))
-        w.obs.add(JetObs(JetKind.GEAR, w.playerX, w.playerY, 34f, 34f, w.playerY, 0f, 0f, 0f, false))
-        w.step(1f / 60f, false)
-        assertEquals(JetCfg.LIVES - 1, w.lives)
-        assertTrue(w.invuln > 1f)
-        // второй удар во время «призрака» ничего не отнимает
-        w.obs.add(JetObs(JetKind.GEAR, w.playerX, w.playerY, 34f, 34f, w.playerY, 0f, 0f, 0f, false))
-        w.step(1f / 60f, false)
-        assertEquals(JetCfg.LIVES - 1, w.lives)
-    }
-
     @Test fun shieldAbsorbsHitWithoutLosingHeart() {
         val w = JetWorld(780f, Random(1)); w.shield = true
         w.obs.add(JetObs(JetKind.GEAR, w.playerX, w.playerY, 34f, 34f, w.playerY, 0f, 0f, 0f, false))
@@ -62,13 +50,11 @@ class JetBotRulesTest {
         assertEquals(JetCfg.LIVES, w.lives); assertFalse(w.shield)
     }
 
-    @Test fun threeHitsEndRunSoftly() {
+    @Test fun singleHitEndsRun() {
         val w = JetWorld(780f, Random(1))
-        repeat(3) {
-            w.invuln = 0f
-            w.obs.add(JetObs(JetKind.GEAR, w.playerX, w.playerY, 34f, 34f, w.playerY, 0f, 0f, 0f, false))
-            w.step(1f / 60f, false)
-        }
+        w.obs.add(JetObs(JetKind.GEAR, w.playerX, w.playerY, 34f, 34f, w.playerY, 0f, 0f, 0f, false))
+        w.step(1f / 60f, false)
+        assertEquals(1, JetCfg.LIVES)
         assertEquals(JET_LOST, w.state)
     }
 
@@ -89,5 +75,17 @@ class JetBotRulesTest {
         val down = JetWorld(780f, Random(1)); val y1 = down.playerY
         run(down, 0.5f) { false }
         assertTrue(down.playerY > y1)
+    }
+
+    @Test
+    fun reviveRestoresHealthAndClearsObstacles() {
+        val w = com.example.ui.screens.JetWorld(780f)
+        w.lives = 0
+        w.state = com.example.ui.screens.JET_LOST
+        w.revive()
+        assertEquals(com.example.ui.screens.JET_PLAY, w.state)
+        assertEquals(JetCfg.LIVES, w.lives)
+        assertTrue(w.obs.none { it.kind != com.example.ui.screens.JetKind.FLAG })
+        assertTrue(w.invuln > 0f)
     }
 }

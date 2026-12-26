@@ -2872,7 +2872,7 @@ function gameOver(){
   reviveButton();
 }
 /* ═══════ продолжение после гибели (ролик показывает приложение) ═══════ */
-const REVIVES_PER_RUN=3;
+const REVIVES_PER_RUN=1;
 let reviveTimer=0;
 function reviveButton(){
   const b=$('btnRevive'),A=window.AndroidRevive;
@@ -2880,7 +2880,8 @@ function reviveButton(){
   const upd=()=>{
     const o=(A&&G.mode==='over'&&G.revives<REVIVES_PER_RUN)?A.offer():'NONE';
     b.style.display=o==='NONE'?'none':'';
-    b.innerHTML=o==='AD'?'ПРОДОЛЖИТЬ ▶<small>смотреть рекламу</small>':'ПРОДОЛЖИТЬ ▶';
+    b.disabled=o==='LOADING';b.style.opacity=o==='LOADING'?'.55':'';
+    b.innerHTML=o==='AD'?'ПРОДОЛЖИТЬ ▶<small>смотреть рекламу</small>':o==='LOADING'?'РЕКЛАМА ЗАГРУЖАЕТСЯ…'+(A.error&&A.error()?'<small>'+A.error()+'</small>':''):'ПРОДОЛЖИТЬ ▶';
     if(G.mode!=='over')clearInterval(reviveTimer);
   };
   upd();reviveTimer=setInterval(upd,1000); /* ролик мог ещё не загрузиться */
@@ -3401,7 +3402,8 @@ function collisions(){
       }
     }
   }
-  const magR=(G.boosting?52:30)+(G.magnet>0?150:0);
+  /* орбы притягиваются только при подобранном магните, без него их надо собирать самому */
+  const magR=G.magnet>0?(G.boosting?202:180):0;
   for(const o of orbs){
     if(!o.active)continue;
     const p=o.g.position;
@@ -3409,7 +3411,7 @@ function collisions(){
     o.g.children[1].rotation.y-=.09;
     p.y=o.baseY+Math.sin(G.t*3+o.ph)*.10;
     const dx=p.x-sx,dy=p.y-sy,dz=p.z,d2=dx*dx+dy*dy+dz*dz;
-    if(d2<magR&&d2>1){const k=G.magnet>0?.24:.13;p.x-=dx*k;p.y-=dy*k;p.z-=dz*k*.8;}
+    if(d2<magR&&d2>1){const k=.24;p.x-=dx*k;p.y-=dy*k;p.z-=dz*k*.8;}
     if(Math.abs(p.z)<1.6&&Math.abs(p.x-sx)<1.25&&Math.abs(p.y-sy)<1.45){
       o.active=false;o.g.visible=false;G.orbsGot++;
       const b=26*G.mult*(G.boosting?2:1);addScore(b);addHeat(1);gainBoost(5);
@@ -3431,11 +3433,16 @@ function collisions(){
     }
   }
 }
+/* Чем дальше проехал, тем быстрее, без потолка: разгон до D.max за 1500 м, дальше +6 за каждые 1000 м.
+   В «Дзене» разгон мягкий. */
+function speedAt(D,dist){
+  if(D.zen)return dist<2700?D.base+dist*(D.max-D.base)/2700:D.max+8*Math.sqrt((dist-2700)/1000);
+  return dist<1500?D.base+dist*(D.max-D.base)/1500:D.max+(dist-1500)*.006;
+}
 function runSim(dt){
   const D=DIFFS[diffKey];
   const slowK=G.slow>0?.52:1;
-  /* до 2700 м — прежний разгон до D.max, дальше скорость растёт всё время, без потолка */
-  G.speed=G.dist<2700?D.base+G.dist*(D.max-D.base)/2700:D.max+8*Math.sqrt((G.dist-2700)/1000);
+  G.speed=speedAt(D,G.dist);
   if(G.boosting){G.boost-=27*dt;if(G.boost<=0){G.boost=0;G.boosting=false;SFX.boostOff();}}
   G.effSpeed=G.speed*(G.boosting?1.52:1)*slowK;
   const dz=G.effSpeed*dt;

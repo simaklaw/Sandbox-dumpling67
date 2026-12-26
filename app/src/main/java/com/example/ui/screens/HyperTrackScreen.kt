@@ -57,7 +57,14 @@ fun HyperTrackScreen(
             val web = this
             addJavascriptInterface(object {
                 @JavascriptInterface
-                fun offer(): String = reviveGate.offer().name
+                fun offer(): String {
+                    val offer = reviveGate.offer()
+                    if (offer == com.example.shared.ReviveOffer.LOADING) web.post { reviveGate.prepare() } // повтор неудачной загрузки
+                    return offer.name
+                }
+
+                @JavascriptInterface
+                fun error(): String = if (com.example.BuildConfig.DEBUG) reviveGate.lastError().orEmpty() else ""
 
                 @JavascriptInterface
                 fun revive() {

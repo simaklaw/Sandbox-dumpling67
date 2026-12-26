@@ -25,7 +25,7 @@ object JetCfg {
     const val TERMINAL = 360f
     const val SEG = 90f                 // ширина звена пещеры
     const val WANDER = 26f
-    const val LIVES = 3
+    const val LIVES = 1
     const val INVULN = 1.7f
     const val BOOST_TIME = 5f
     const val BOOST_MUL = 1.45f
@@ -98,6 +98,18 @@ class JetWorld(val lh: Float, val rnd: Random = Random.Default, val god: Boolean
     private var nextPow = 700f
     private var nextSpike = 500f
     private var flagSpawned = false
+
+    /** Продолжить после крушения: здоровье полное, препятствия убраны, пара секунд неуязвимости. */
+    fun revive() {
+        if (state != JET_LOST) return
+        state = JET_PLAY
+        lives = JetCfg.LIVES
+        invuln = 3f
+        vy = 0f
+        obs.removeAll { it.kind != JetKind.FLAG }
+        cave.minByOrNull { kotlin.math.abs(it.x - playerX) }?.let { playerY = (it.ceil + it.floor) / 2f - JetCfg.PLAYER / 2f }
+        events.clear()
+    }
 
     val playerX get() = lw * JetCfg.PLAYER_X - JetCfg.PLAYER / 2f
     val boosting get() = boostLeft > 0f

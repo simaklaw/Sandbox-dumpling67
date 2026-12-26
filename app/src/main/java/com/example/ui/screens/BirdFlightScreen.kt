@@ -100,6 +100,7 @@ private class BfP(var kind: Int, var x: Float, var y: Float, var vx: Float, var 
 private class BfModel {
     var clock = 0f
     var state = BF_READY
+    var resume = false // продолжение после гибели: первый тап не обнуляет счёт
     var by = 0f
     var vy = 0f
     var tilt = 0f
@@ -310,6 +311,9 @@ fun BirdFlightScreen(
     var recBanner by remember { mutableStateOf(false) }
     var showModes by remember { mutableStateOf(false) }
     var showOver by remember { mutableStateOf(false) }
+    var revives by remember { mutableIntStateOf(0) }
+    val reviveGate = com.example.shared.LocalReviveGate.current
+    LaunchedEffect(Unit) { reviveGate.prepare() }
     var overScore by remember { mutableIntStateOf(0) }
     var overCoins by remember { mutableIntStateOf(0) }
     var overNew by remember { mutableStateOf(false) }
@@ -391,18 +395,21 @@ fun BirdFlightScreen(
 
     // Птичка снова в центре, мир пустой, счёт нулевой: ждём первого тапа.
     fun resetToReady() {
-        m.state = BF_READY
+        m.state = BF_READY; m.resume = false
         m.pipes.clear(); m.coins.clear(); m.lastGy = -1f
         m.runPipes = 0; m.runCoins = 0; m.streak = 0
         m.by = yF() * 0.45f; m.vy = 0f; m.tilt = 0f; m.inv = 0f
         m.lives = BF_LIVES; m.flash = 0f; m.deadT = 0f; m.landed = false
         m.recBase = m.rec[m.mode]; m.recMsgT = 0f; m.recMsgDone = false
+        revives = 0
         livesUi = BF_LIVES; scoreUi = 0; recUi = m.rec[m.mode]; recBanner = false
     }
 
     fun flap(real: Boolean) {
         if (m.state == BF_DEAD) return
-        if (m.state == BF_READY) {
+        if (m.state == BF_READY && m.resume) {
+            m.resume = false; m.state = BF_PLAY; m.inv = 2f
+        } else if (m.state == BF_READY) {
             m.state = BF_PLAY; m.pipes.clear(); m.coins.clear(); m.lastGy = -1f; m.runPipes = 0; m.runCoins = 0; m.streak = 0; m.dist = 0f
             m.lives = BF_LIVES; livesUi = BF_LIVES; scoreUi = 0
             m.recBase = m.rec[m.mode]; m.recMsgT = 0f; m.recMsgDone = false
@@ -491,12 +498,23 @@ fun BirdFlightScreen(
         snd("fx_bd_pickup", 0.6f, 1.3f)
     }
 
+    // Продолжить с тем же счётом: птичка ждёт тапа в середине, трубы убраны.
+    fun revive() {
+        showOver = false
+        m.state = BF_READY; m.resume = true
+        m.pipes.clear(); m.coins.clear(); m.lastGy = -1f
+        m.by = yF() * 0.45f; m.vy = 0f; m.tilt = 0f; m.inv = 0f
+        m.lives = BF_LIVES; livesUi = BF_LIVES; m.flash = 0f; m.deadT = 0f; m.landed = false
+        m.lastTouch = m.clock
+        revives++
+    }
+
     fun update(dt: Float) {
         if (W() <= 0f) return
         m.clock += dt
         val w = W(); val pf = yF(); val b = br()
         val overlay = showAlbum || rewardSticker != null || showModes || showOver
-        if (!m.demo && !overlay && m.state != BF_DEAD && m.clock - m.lastTouch > 5f) startDemo()
+        if (!m.demo && !m.resume && !overlay && m.state != BF_DEAD && m.clock - m.lastTouch > 5f) startDemo()
         if (overlay) return
 
         m.flapT = max(0f, m.flapT - dt); m.inv = max(0f, m.inv - dt); m.cd = max(0f, m.cd - dt); m.groundSnd = max(0f, m.groundSnd - dt)
@@ -1067,6 +1085,7 @@ fun BirdFlightScreen(
                         }
                     }
                     Spacer(Modifier.height(14.dp))
+                    com.example.shared.ReviveButton(revives) { revive() }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier

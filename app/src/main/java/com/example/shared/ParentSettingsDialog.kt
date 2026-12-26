@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import com.example.shared.i18n.I18n
 import com.example.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -218,9 +219,11 @@ fun ParentSettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val privacyUrl = if (I18n.isEnglish) LegalLinks.PRIVACY_EN else LegalLinks.PRIVACY
+                    val termsUrl = if (I18n.isEnglish) LegalLinks.TERMS_EN else LegalLinks.TERMS
                     listOf(
-                        "Конфиденциальность" to LegalLinks.PRIVACY,
-                        "Соглашение" to LegalLinks.TERMS
+                        "Конфиденциальность" to privacyUrl,
+                        "Соглашение" to termsUrl
                     ).forEach { (title, url) ->
                         OutlinedButton(
                             onClick = { LegalLinks.open(context, url) },

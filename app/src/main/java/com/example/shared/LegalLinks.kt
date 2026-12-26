@@ -9,6 +9,8 @@ import android.util.Log
 object LegalLinks {
     const val PRIVACY = "https://simaklaw.github.io/privacy/detskaya-ploshchadka/"
     const val TERMS = "https://simaklaw.github.io/terms/detskaya-ploshchadka/"
+    const val PRIVACY_EN = "https://simaklaw.github.io/privacy/detskaya-ploshchadka/en/"
+    const val TERMS_EN = "https://simaklaw.github.io/terms/detskaya-ploshchadka/en/"
 
     fun open(context: Context, url: String) {
         try {

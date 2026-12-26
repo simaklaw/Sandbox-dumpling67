@@ -21,4 +21,7 @@ class AdPrefsStore(context: Context) : AdStateStore {
     override var homeShownDate: String
         get() = prefs.getString("home_shown_date", "") ?: ""
         set(v) { prefs.edit().putString("home_shown_date", v).apply() }
+    override var exitsSinceAd: Int
+        get() = prefs.getInt("exits_since_ad", 0)
+        set(v) { prefs.edit().putInt("exits_since_ad", v).apply() }
 }

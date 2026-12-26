@@ -25,7 +25,7 @@ object JetCfg {
     const val TERMINAL = 360f
     const val SEG = 90f                 // ширина звена пещеры
     const val WANDER = 26f
-    const val LIVES = 3
+    const val LIVES = 1
     const val INVULN = 1.7f
     const val BOOST_TIME = 5f
     const val BOOST_MUL = 1.45f

@@ -7,8 +7,6 @@ SLUG = "detskaya-ploshchadka"
 PAGES = [  # файл, раздел сайта, заголовок, индексировать
     ("PRIVACY_POLICY.md", "privacy", "Политика конфиденциальности", True),
     ("LICENSE_AGREEMENT.md", "terms", "Лицензионное соглашение", True),
-    ("OFFER.md", "offer", "Публичная оферта", False),
-    ("PAYMENT_AND_REFUND.md", "payment", "Оплата и возврат", False),
 ]
 
 

@@ -151,7 +151,7 @@ android {
         release {
             buildConfigField("String", "AD_UNIT_APP_OPEN", "\"R-M-20738870-1\"")
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"R-M-20738870-2\"")
-            // Блок «с вознаграждением» ещё не заведён: пока ID пустой, кнопки продолжения за рекламу в release нет.
+            // Rewarded ad unit: перед выпуском проверьте, что этот ID активен и привязан к нужному приложению в кабинете Яндекса.
             buildConfigField("String", "AD_UNIT_REWARDED", "\"R-M-20738870-3\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
